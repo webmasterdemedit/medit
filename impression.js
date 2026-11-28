@@ -1574,6 +1574,9 @@ body { font-size: 12pt; }
 
 .enonce-description { font-style: italic; font-size: 11.5pt; color: #3b352b; text-align: justify; margin-bottom: 6px; }
 .enonce-texte + .enonce-texte { margin-top: 6px; }
+
+/* Vocabulaire sur 3 colonnes */
+.vocab-haut .vocab-liste { column-count: 3 !important; column-gap: 12px; }
 </style>
 </head>
 <body>
