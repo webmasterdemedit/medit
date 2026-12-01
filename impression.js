@@ -463,6 +463,16 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
     }
   });
 
+  // === Commande "colonne:2" (ou colonnes:3) : le TEXTE se met en colonnes ===
+  var nbColonnesTexte = 1;
+  paragraphesArray = paragraphesArray.map(function(p) {
+    return p.split('\n').filter(function(l) {
+      var mc = l.trim().match(/^colonnes?\s*:\s*(\d)\s*$/i);
+      if (mc) { nbColonnesTexte = Math.max(1, Math.min(4, parseInt(mc[1], 10))); return false; }
+      return true;
+    }).join('\n').trim();
+  });
+  // on garde les index (ordreBlocs) : un paragraphe vidé reste, mais ne s'affichera pas
   var quizsParsed = quizTexte ? parserQuizsPourImpression(quizTexte) : [];
   var opensParsed = [];
   if (openTexte) {
@@ -1577,6 +1587,12 @@ body { font-size: 12pt; }
 
 /* Vocabulaire sur 3 colonnes */
 .vocab-haut .vocab-liste { column-count: 3 !important; column-gap: 12px; }
+
+/* Texte en colonnes : commande colonne:2 dans le fichier */
+.texte-colonnes { column-gap: 22px; column-rule: 0.5px solid #d9cfba; column-fill: balance; }
+.texte-colonnes .paragraphe p { hyphens: auto; }
+.texte-colonnes .print-img { max-width: 100% !important; }
+.texte-colonnes .paragraphe p .source-marge { max-width: 40%; }
 </style>
 </head>
 <body>
@@ -1627,7 +1643,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
 ` : ''}
 
 <div class="corps-contenu">
-  <div class="texte-zone">
+  <div class="texte-zone${nbColonnesTexte > 1 ? ' texte-colonnes' : ''}"${nbColonnesTexte > 1 ? ' style="column-count:' + nbColonnesTexte + '"' : ''}>
 `;
 
   var exoNum = 0;
@@ -1891,6 +1907,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       return;
     }
 
+    if (bloc.type === 'paragraphe' && !String(bloc.data).trim()) return;
     if (bloc.type === 'paragraphe') {
       printHtml += '<div class="paragraphe' + (premierParagraphe ? ' lettrine' : '') + '">';
       premierParagraphe = false;
