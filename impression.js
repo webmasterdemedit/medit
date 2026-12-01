@@ -1593,6 +1593,20 @@ body { font-size: 12pt; }
 .texte-colonnes .paragraphe p { hyphens: auto; }
 .texte-colonnes .print-img { max-width: 100% !important; }
 .texte-colonnes .paragraphe p .source-marge { max-width: 40%; }
+
+/* Lecture dense : texte plus serré, façon livre de poche */
+.texte-zone { margin-top: 14px !important; margin-bottom: 6px !important; }
+.paragraphe { margin-bottom: 4px !important; }
+.paragraphe p {
+  font-size: 12pt !important; line-height: 1.38 !important;
+  text-indent: 1.2em !important; margin-bottom: 0 !important;
+}
+.paragraphe.lettrine p:first-child { text-indent: 0 !important; }
+.paragraphe.lettrine p:first-child::first-letter { font-size: 3em !important; padding: 3px 6px 0 0 !important; }
+/* encore un peu plus serré en colonnes */
+.texte-colonnes { column-gap: 16px !important; }
+.texte-colonnes .paragraphe p { font-size: 11.3pt !important; line-height: 1.33 !important; text-indent: 1em !important; }
+.texte-colonnes .paragraphe { margin-bottom: 2px !important; }
 </style>
 </head>
 <body>
