@@ -465,10 +465,12 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
 
   // === Commande "colonne:2" (ou colonnes:3) : le TEXTE se met en colonnes ===
   var nbColonnesTexte = 1;
+  var texteSerre = false;
   paragraphesArray = paragraphesArray.map(function(p) {
     return p.split('\n').filter(function(l) {
       var mc = l.trim().match(/^colonnes?\s*:\s*(\d)\s*$/i);
       if (mc) { nbColonnesTexte = Math.max(1, Math.min(4, parseInt(mc[1], 10))); return false; }
+      if (/^texte\s*:\s*serr[ée]\s*$/i.test(l.trim())) { texteSerre = true; return false; }
       return true;
     }).join('\n').trim();
   });
@@ -1594,23 +1596,44 @@ body { font-size: 12pt; }
 .texte-colonnes .print-img { max-width: 100% !important; }
 .texte-colonnes .paragraphe p .source-marge { max-width: 40%; }
 
-/* Lecture dense : texte plus serré, façon livre de poche */
-.texte-zone { margin-top: 14px !important; margin-bottom: 6px !important; }
-.paragraphe { margin-bottom: 4px !important; }
-.paragraphe p {
-  font-size: 12pt !important; line-height: 1.38 !important;
-  text-indent: 1.2em !important; margin-bottom: 0 !important;
-}
-.paragraphe.lettrine p:first-child { text-indent: 0 !important; }
-.paragraphe.lettrine p:first-child::first-letter { font-size: 3em !important; padding: 3px 6px 0 0 !important; }
-/* encore un peu plus serré en colonnes */
-.texte-colonnes { column-gap: 16px !important; }
-.texte-colonnes .paragraphe p { font-size: 11.3pt !important; line-height: 1.33 !important; text-indent: 1em !important; }
-.texte-colonnes .paragraphe { margin-bottom: 2px !important; }
+/* Lecture dense : commande texte:serré — toute la feuille (texte + exercices) */
+.page-serree .entete-eleve { margin-bottom: 2px; padding: 2px 0; }
+.page-serree .bandeau-titre { padding: 2px 0; margin-bottom: 2px; }
+.page-serree .bandeau-titre h1 { font-size: 19pt !important; }
+.page-serree .vocab-haut { margin: 4px 0 4px !important; padding-top: 4px !important; padding-bottom: 4px !important; }
+.page-serree .vocab-haut .vocab-liste li { font-size: 9.5pt !important; margin-bottom: 1px !important; line-height: 1.3 !important; }
+.page-serree .texte-zone { margin-top: 12px !important; margin-bottom: 4px !important; }
+.page-serree .paragraphe { margin-bottom: 3px !important; }
+.page-serree .paragraphe p { font-size: 12pt !important; line-height: 1.36 !important; text-indent: 1.2em !important; margin-bottom: 0 !important; }
+.page-serree .paragraphe.lettrine p:first-child { text-indent: 0 !important; }
+.page-serree .paragraphe.lettrine p:first-child::first-letter { font-size: 3em !important; padding: 3px 6px 0 0 !important; }
+.page-serree .texte-colonnes { column-gap: 16px !important; }
+.page-serree .texte-colonnes .paragraphe p { font-size: 11.3pt !important; line-height: 1.32 !important; text-indent: 1em !important; }
+/* exercices */
+.page-serree .zone-exercices { margin-top: 10px !important; }
+.page-serree .zone-exercices .titre-questions-filets { margin-bottom: 8px !important; }
+.page-serree .enonce-exo { margin: 8px 0 6px !important; }
+.page-serree .enonce-texte, .page-serree .enonce-description { font-size: 11pt !important; line-height: 1.4 !important; }
+.page-serree .exo { margin-bottom: 5px !important; padding-bottom: 4px !important; }
+.page-serree .consigne-exo { font-size: 10pt !important; margin-bottom: 2px !important; }
+.page-serree .exo-ligne { margin-top: 1px !important; gap: 6px !important; }
+.page-serree .exo-texte, .page-serree .quiz-rep, .page-serree .tt-phrase-print,
+.page-serree .exo-texte-vf, .page-serree .memo-texte, .page-serree .relier-ligne-item,
+.page-serree .ordre-grille, .page-serree .col-mot { font-size: 10.5pt !important; line-height: 1.32 !important; }
+.page-serree .quiz-reponses { margin-top: 2px !important; row-gap: 1px !important; }
+.page-serree .open-ligne { height: 18px !important; margin-bottom: 8px !important; }
+.page-serree .carte-ligne-courte { height: 12px !important; margin-top: 2px !important; }
+.page-serree .col-cell { min-height: 24px !important; }
+.page-serree .exos-2col-flex { margin-bottom: 6px !important; }
+.page-serree .zone-memo { margin: 10px 0 6px !important; padding: 8px 14px !important; }
+.page-serree .zone-memorisation { margin-top: 10px !important; }
+.page-serree .memo-item { padding: 3px 0 !important; }
+.page-serree .note-bas { margin-top: 10px !important; padding-top: 6px !important; }
+.page-serree .pied-page { margin: 8px 0 4px !important; padding-top: 4px !important; }
 </style>
 </head>
 <body>
-<div class="page">
+<div class="page${texteSerre ? ' page-serree' : ''}">
 
 <div class="entete-eleve">
   <div class="ligne-eleve">
@@ -1657,7 +1680,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
 ` : ''}
 
 <div class="corps-contenu">
-  <div class="texte-zone${nbColonnesTexte > 1 ? ' texte-colonnes' : ''}"${nbColonnesTexte > 1 ? ' style="column-count:' + nbColonnesTexte + '"' : ''}>
+  <div class="texte-zone${nbColonnesTexte > 1 ? ' texte-colonnes' : ''}${texteSerre ? ' texte-serre' : ''}"${nbColonnesTexte > 1 ? ' style="column-count:' + nbColonnesTexte + '"' : ''}>
 `;
 
   var exoNum = 0;
