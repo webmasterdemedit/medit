@@ -542,6 +542,10 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
         blocsOrdonnes.push({ type: 'exo', data: { texte: enoncesParsed[idx].texte || '', source: enoncesParsed[idx].source || '' } });
       } else if (type === 'qc' && qcsParsed[idx] !== undefined) {
         blocsOrdonnes.push({ type: 'qcourt', data: qcsParsed[idx] });
+      } else if (type === 'st') {
+        var st = '';
+        try { st = decodeURIComponent(item.substring(3)); } catch (e) { st = item.substring(3); }
+        if (st) blocsOrdonnes.push({ type: 'st', data: st });
       }
     });
   }
@@ -563,6 +567,17 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
     qcsParsed.forEach(function(q) { nouveaux.push({ type: 'qcourt', data: q }); });
     blocsOrdonnes = nouveaux;
   }
+
+  // === SOUS-TITRES "/..." : rattachés à l'exercice qui suit ===
+  (function() {
+    var res = [], enAttente = [];
+    blocsOrdonnes.forEach(function(b) {
+      if (b.type === 'st') { enAttente.push(b.data); return; }
+      if (enAttente.length && b.type !== 'paragraphe' && b.type !== 'exo') { b._sousTitres = enAttente; enAttente = []; }
+      res.push(b);
+    });
+    blocsOrdonnes = res;
+  })();
 
   // === ÉNONCÉS : rattachés à la première question qui suit (numérotation auto) ===
   (function() {
@@ -1630,6 +1645,14 @@ body { font-size: 12pt; }
 .page-serree .memo-item { padding: 3px 0 !important; }
 .page-serree .note-bas { margin-top: 10px !important; padding-top: 6px !important; }
 .page-serree .pied-page { margin: 8px 0 4px !important; padding-top: 4px !important; }
+/* Sous-titre d'exercice : ligne "/..." dans le fichier */
+.sous-titre-exo {
+  font-family:'Cormorant SC','EB Garamond',serif; font-weight:600; font-size:12pt;
+  letter-spacing:1.5px; color:#1a1712; margin:6px 0 4px; padding-bottom:2px;
+  border-bottom:0.5px solid #d9cfba; break-after:avoid; page-break-after:avoid;
+}
+.page-serree .sous-titre-exo { margin:3px 0 2px; font-size:11pt; }
+
 /* Deux colonnes qui se remplissent page par page */
 .exos-2col-pages { column-count: 2; column-gap: 24px; column-fill: balance; column-rule: 0.5px dotted #d6cbb4; }
 .exos-2col-pages .exo { break-inside: avoid !important; page-break-inside: avoid !important; display: block !important; }
@@ -1760,6 +1783,12 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
   }
 
   function afficherConsigne(bloc) {
+    if (bloc._sousTitres) {
+      bloc._sousTitres.forEach(function(st) {
+        printHtml += '<div class="sous-titre-exo">' + appliquerGrasItalique(embellirFormulesReligieuses(st)) + '</div>';
+      });
+      bloc._sousTitres = null;
+    }
     if (bloc._consigne) printHtml += '<div class="consigne-exo">' + bloc._consigne + '</div>';
   }
 
