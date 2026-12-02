@@ -1659,6 +1659,12 @@ body { font-size: 12pt; }
 .exos-2col-pages .ordre-cell-texte, .exos-2col-pages .ordre-cell-pointille { white-space: normal; }
 .exos-2col-pages .relier-zone-lignes { margin-left: 22px; }
 .exos-2col-pages .relier-lignes-grid { gap: 24px; }
+/* Remettre dans l'ordre : peut se couper entre deux pages/colonnes (ligne par ligne) */
+.exo.exo-ordre, .exos-2col .exo.exo-ordre, .exos-2col-pages .exo.exo-ordre {
+  break-inside: auto !important; page-break-inside: auto !important;
+}
+.exo.exo-ordre .exo-ligne { break-after: avoid; page-break-after: avoid; }
+.ordre-cell-texte, .ordre-cell-pointille { break-inside: avoid; page-break-inside: avoid; }
 </style>
 </head>
 <body>
@@ -2087,7 +2093,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       }
       var lettres = ['A','B','C','D','E','F','G','H'];
       exoNum++;
-      printHtml += '<div class="exo">';
+      printHtml += '<div class="exo exo-ordre">';
       afficherConsigne(bloc);
       printHtml += '<div class="exo-ligne">';
       printHtml += '<span class="exo-num-inline">' + exoNum + '</span>';
