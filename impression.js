@@ -1630,6 +1630,12 @@ body { font-size: 12pt; }
 .page-serree .memo-item { padding: 3px 0 !important; }
 .page-serree .note-bas { margin-top: 10px !important; padding-top: 6px !important; }
 .page-serree .pied-page { margin: 8px 0 4px !important; padding-top: 4px !important; }
+/* Deux colonnes qui se remplissent page par page */
+.exos-2col-pages { column-count: 2; column-gap: 24px; column-fill: balance; column-rule: 0.5px dotted #d6cbb4; }
+.exos-2col-pages .exo { break-inside: avoid !important; page-break-inside: avoid !important; display: block !important; }
+.exos-2col-pages .ordre-cell-texte, .exos-2col-pages .ordre-cell-pointille { white-space: normal; }
+.exos-2col-pages .relier-zone-lignes { margin-left: 22px; }
+.exos-2col-pages .relier-lignes-grid { gap: 24px; }
 </style>
 </head>
 <body>
@@ -1809,10 +1815,8 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       if (cumul >= total / 2) { coupe = m + 1; break; }
     }
     if (coupe >= morceaux.length) coupe = morceaux.length - 1;
-    printHtml += '<div class="exos-2col-flex">'
-      + '<div class="col-gauche">' + morceaux.slice(0, coupe).join('') + '</div>'
-      + '<div class="col-droite">' + morceaux.slice(coupe).join('') + '</div>'
-      + '</div>';
+    // Vraies colonnes : page 1 (gauche puis droite), puis page 2, etc.
+    printHtml += '<div class="exos-2col exos-2col-pages">' + morceaux.join('') + '</div>';
   }
 
   // Énoncés : la numérotation des questions repart à 1 à chaque exercice
