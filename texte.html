@@ -191,6 +191,12 @@
     .feuille-texte .print-img-moyen  { max-width: 180px; }
     .feuille-texte .print-img-grand  { max-width: 230px; }
     .feuille-texte .print-img-plein  { width: 100%; max-width: 100%; float: none; margin: 12px 0; }
+
+    /* ---- PDF ---- */
+    .feuille-texte .pdf-cadre {
+      width: 100%; height: 85vh; margin-top: 20px;
+      border: 1px solid var(--border); display: block;
+    }
     .feuille-texte .img-manquante {
       display: block; padding: 8px; border: 1px dashed var(--border-hover);
       color: var(--text-muted); font-size: 9pt; text-align: center;
@@ -2120,6 +2126,23 @@
       var contenu = texte.contenu || '';
       if (!aDuContenu(texte)) return '<div class="feuille-texte"><p><em>Texte vide.</em></p></div>';
 
+      // 📄 Cas PDF (contenu "pdf:ID" venant du Drive)
+      var mPdf = contenu.trim().match(/^pdf:\s*([\w-]+)/i);
+      if (mPdf) {
+        texte._pdfId = mPdf[1];
+        htmlExercicesPopup = '';
+        var numPdf = extraireNumeroTexte(texte.titre);
+        var hPdf = '<div class="feuille-texte"><div class="bandeau-titre"><div class="ligne-titre">';
+        if (texte.niveau !== '' && texte.niveau !== null && texte.niveau !== undefined) hPdf += '<div class="meta-niveau">Niveau ' + texte.niveau + '</div>';
+        if (numPdf !== Infinity) hPdf += '<span class="numero-texte">' + numPdf + '</span>';
+        hPdf += '<h1>' + echapperHtml(extraireTitreSansNumero(texte.titre) || 'Document') + '</h1>';
+        hPdf += '<div class="sous-titre-filets"></div>';
+        hPdf += '<div class="meta-droite">' + echapperHtml(texte.categorie ? 'Thème : ' + texte.categorie : '') + '</div>';
+        hPdf += '</div></div>';
+        hPdf += '<iframe class="pdf-cadre" src="https://drive.google.com/file/d/' + texte._pdfId + '/preview" allow="autoplay"></iframe></div>';
+        return hPdf;
+      }
+
       var ordreBlocs = texte.ordreBlocs || [];
       if (typeof ordreBlocs === 'string') {
         ordreBlocs = ordreBlocs.split(',').map(function(s) { return s.trim(); }).filter(function(s) { return s !== ''; });
@@ -2538,6 +2561,16 @@
     function construireBlocActions(texte) {
       var titreEsc = (texte.titre || '').replace(/'/g, "\\'");
 
+      // 📄 Cas PDF : un seul bouton pour ouvrir / imprimer le PDF
+      if (texte._pdfId) {
+        return '<div class="bloc-actions-texte">'
+          + '<a class="btn-action-lateral btn-imprimer" '
+          + 'style="display:block;text-align:center;text-decoration:none;border:1px solid var(--border);border-radius:0;box-shadow:none;" '
+          + 'href="https://drive.google.com/file/d/' + texte._pdfId + '/view" target="_blank" rel="noopener">'
+          + 'Ouvrir / imprimer le PDF'
+          + '</a></div>';
+      }
+
       var html = '<div class="bloc-actions-texte">';
 
       // Bouton 1 : impression complète (texte + exercices + rappel + note)
@@ -2865,6 +2898,7 @@
 
     function afficherExercicesFeuille(texte) {
       var zone = document.getElementById('zoneExercicesFeuille');
+      if (zone && texte._pdfId) { zone.parentNode.style.display = 'none'; return; }
       if (!zone || typeof genererImpression !== 'function' || !aDuContenu(texte)) return;
       var html = '';
       try {
