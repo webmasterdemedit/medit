@@ -1946,7 +1946,10 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
 
     if (bloc.type === 'paragraphe' && !String(bloc.data).trim()) return;
     if (bloc.type === 'paragraphe') {
-      printHtml += '<div class="paragraphe' + (premierParagraphe ? ' lettrine' : '') + '">';
+      // Pas de grosse lettrine si le paragraphe commence par de l'arabe
+      var premiereLigneTexte = String(bloc.data).split('\n').filter(function(l) { return l.trim() && !/^img:/i.test(l.trim()); })[0] || '';
+      var debutArabe = /^[\s"«“(\[]*[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(premiereLigneTexte);
+      printHtml += '<div class="paragraphe' + (premierParagraphe && !debutArabe ? ' lettrine' : '') + '">';
       premierParagraphe = false;
       var lignesPara = bloc.data.split('\n');
       var bufferTexte = '';
