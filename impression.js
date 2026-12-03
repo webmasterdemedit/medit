@@ -1620,6 +1620,10 @@ body { font-size: 12pt; }
 .texte-colonnes { column-gap: 22px; column-rule: 0.5px solid #d9cfba; column-fill: balance; }
 .texte-colonnes .paragraphe p { hyphens: auto; }
 .texte-colonnes .print-img { max-width: 100% !important; }
+.texte-colonnes .print-img-petit { max-width: 35% !important; }
+.texte-colonnes .print-img-moyen { max-width: 50% !important; }
+.texte-colonnes .print-img-grand { max-width: 75% !important; }
+.texte-colonnes .print-img-plein { max-width: 100% !important; width: 100% !important; }
 .texte-colonnes .paragraphe p .source-marge { max-width: 40%; }
 
 /* Taille par défaut : entre normal et serré */
