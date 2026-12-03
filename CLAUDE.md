@@ -70,3 +70,10 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 ## Page thème
 
 - Sommaire divisé par niveau, comme le sommaire des livrets (`livret.html`).
+
+## Synchronisation avec le Drive
+
+- À chaque F5, `header.html` (`synchroniserTextes`) appelle
+  `SCRIPT_URL?action=synchroniser`. Réponse attendue : `{ success, misesAJour: n }`.
+  Si n > 0 : bandeau « Mise à jour des textes… », cache vidé, rechargement,
+  puis « Textes mis à jour ✓ ». L'action doit exister dans le script Google.

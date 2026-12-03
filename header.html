@@ -125,6 +125,42 @@ function afficherEchecChargement(err) {
     + '<button class="k-btn" onclick="location.reload()">Réessayer</button>';
 }
 
+// ============================================================
+// SYNCHRONISATION AVEC LE DRIVE (à chaque F5)
+// Comme l'enclencheur à l'ouverture du Sheet : on demande au script Google
+// de relire les fichiers du Drive. S'il en trouve de modifiés, on affiche
+// « Mise à jour des textes… » puis on recharge la page avec les nouveaux textes.
+// Côté Apps Script : action=synchroniser → { success, misesAJour: n }.
+// ============================================================
+function synchroniserTextes() {
+  var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+  var estF5 = nav.type === 'reload' || (performance.navigation && performance.navigation.type === 1);
+  var apres = false;
+  try { apres = sessionStorage.getItem('apres_synchro') === '1'; sessionStorage.removeItem('apres_synchro'); } catch (e) {}
+  if (apres) { bandeauSynchro('Textes mis à jour ✓', 3500); return; }
+  if (!estF5) return;
+  var url = (window.CONFIG && CONFIG.SCRIPT_URL);
+  var pret = url ? Promise.resolve() : assurerDataManager();
+  pret.then(function() {
+    return fetch(CONFIG.SCRIPT_URL + '?action=synchroniser');
+  }).then(function(r) { return r.json(); }).then(function(d) {
+    var n = d && d.success ? (parseInt(d.misesAJour, 10) || 0) : 0;
+    if (n <= 0) return;
+    bandeauSynchro('Mise à jour des textes…');
+    try { if (window.DataManager && DataManager.viderTout) DataManager.viderTout(); } catch (e) {}
+    try { sessionStorage.setItem('apres_synchro', '1'); } catch (e) {}
+    setTimeout(function() { location.reload(); }, 600);
+  }).catch(function() { /* script ancien ou hors ligne : on ne bloque rien */ });
+}
+
+function bandeauSynchro(texte, duree) {
+  var b = document.getElementById('bandeauSynchro');
+  if (!b) { b = document.createElement('div'); b.id = 'bandeauSynchro'; b.className = 'bandeau-synchro'; document.body.appendChild(b); }
+  b.textContent = texte; b.classList.add('visible');
+  clearTimeout(b._t);
+  if (duree) b._t = setTimeout(function() { b.classList.remove('visible'); }, duree);
+}
+
 // Précédent / suivant : voir calculerNav() (suit le choix Par date / Par thème du menu)
 var navGlobale = { precedent: null, suivant: null };
 
@@ -383,6 +419,8 @@ document.addEventListener('DOMContentLoaded', function() {
   var h = document.documentElement;
 
   if (h.classList.contains('redirection-accueil')) { allerAuDernierTexte(); return; }
+
+  synchroniserTextes();
 
   // Pied de page (toutes les pages)
   var pied = document.createElement('footer');
