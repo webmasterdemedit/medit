@@ -99,6 +99,12 @@ var DataManager = {
             .then(function(r) { return r.json(); })
             .then(function(data) {
                 if (!data.success) {
+                    // Compte enregistré dans ce navigateur mais inconnu du Sheet :
+                    // on affiche quand même les textes, comme pour un visiteur.
+                    if (/introuvable/i.test(data.message || '')) {
+                        console.warn('⚠️ Compte « ' + id + ' » introuvable dans le Sheet → textes publics');
+                        return self._fetchInvite().then(function(d) { d.compteIntrouvable = true; return d; });
+                    }
                     throw new Error(data.message || 'Erreur de chargement');
                 }
 
