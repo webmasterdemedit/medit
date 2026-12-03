@@ -19,57 +19,7 @@
     } catch (e) {}
   })();
 </script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+SC:wght@500;600&display=swap">
-
-<header class="site-header">
-  <div class="header-inner">
-
-    <div class="header-center">
-      <a href="/medit/index.html" class="header-logo-link">
-        <span class="header-logo-icone">☪︎</span>
-        <strong class="header-logo-nom">Kitab wa Hikmah</strong>
-      </a>
-      <span class="header-sous-titre">Des textes méthodiques et pratiques pour apprendre la religion et la langue arabe.</span>
-    </div>
-
-    <button class="header-burger" id="headerBurger" onclick="toggleMenuMobile()" aria-label="Ouvrir le menu" aria-expanded="false">
-      <span class="burger-bar"></span>
-      <span class="burger-bar"></span>
-      <span class="burger-bar"></span>
-    </button>
-
-    <nav class="header-nav" id="headerNav">
-      <a href="/medit/les-textes.html" class="header-link">Textes</a>
-      <a href="/medit/thèmes.html" class="header-link">Thèmes</a>
-      <a href="/medit/mots-cles.html" class="header-link">Mots-clés</a>
-      <a href="/medit/carnet.html" class="header-link">Carnet</a>
-      <a href="/medit/a-propos.html" class="header-link">À propos</a>
-
-      <span id="headerActions"></span>
-    </nav>
-
-  </div>
-</header>
-
-<div class="header-mobile-overlay" id="headerMobileOverlay" onclick="fermerMenuMobile()"></div>
-
 <script>
-function majActionsHeader() {
-  var container = document.getElementById('headerActions');
-  if (!container) return;
-  var id = localStorage.getItem('etudiant_id');
-  var lune = '<button type="button" class="header-btn-lune" id="btnModeSimple" onclick="basculerModeSimple()" title="Mode lecture">☾</button>';
-  if (id) {
-    container.innerHTML = lune +
-      '<a href="/medit/mes-textes.html" class="header-btn-compte" style="margin-right:12px;">Mes prochains textes</a>' +
-      '<a href="/medit/mon-espace.html" class="header-btn-compte">Mon espace</a>' +
-      '<button onclick="window.deconnecter()" class="header-btn-deconnexion" style="margin-left:12px;">Déconnexion</button>';
-  } else {
-    container.innerHTML = lune +
-      '<button type="button" class="header-btn-creer" onclick="ouvrirConnexionHeader()">Compte lecteur</button>';
-  }
-}
-
 // Ouvre le popup de connexion de index.html si présent sur la page courante,
 // sinon redirige vers index.html#connexion
 function ouvrirConnexionHeader() {
@@ -80,33 +30,6 @@ function ouvrirConnexionHeader() {
   window.location.href = '/medit/index.html#connexion';
 }
 
-function toggleMenuMobile() {
-  var nav = document.getElementById('headerNav');
-  var burger = document.getElementById('headerBurger');
-  var overlay = document.getElementById('headerMobileOverlay');
-  if (!nav || !burger) return;
-  var ouvert = nav.classList.toggle('open');
-  burger.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
-  if (overlay) overlay.classList.toggle('visible', ouvert);
-}
-
-function fermerMenuMobile() {
-  var nav = document.getElementById('headerNav');
-  var burger = document.getElementById('headerBurger');
-  var overlay = document.getElementById('headerMobileOverlay');
-  if (nav) nav.classList.remove('open');
-  if (burger) burger.setAttribute('aria-expanded', 'false');
-  if (overlay) overlay.classList.remove('visible');
-}
-
-document.addEventListener('click', function(e) {
-  var nav = document.getElementById('headerNav');
-  if (!nav) return;
-  if (e.target.closest('.header-link') || e.target.closest('#headerActions a') || e.target.closest('#headerActions button')) {
-    fermerMenuMobile();
-  }
-});
-
 window.deconnecter = function() {
   if (confirm('Se déconnecter ?')) {
     localStorage.removeItem('etudiant_id');
@@ -116,15 +39,11 @@ window.deconnecter = function() {
   }
 };
 
-majActionsHeader();
-
+// Après connexion / déconnexion : on met à jour le menu de gauche
+window.majActionsHeader = function() { if (document.body) afficherSommaire(); };
 window.addEventListener('storage', function(e) {
-  if (e.key === 'etudiant_id' || e.key === 'etudiant_nom') {
-    majActionsHeader();
-  }
+  if (e.key === 'etudiant_id' || e.key === 'etudiant_nom') window.majActionsHeader();
 });
-
-window.majActionsHeader = majActionsHeader;
 
 /* ============================================================
    SITE SIMPLE
@@ -135,17 +54,6 @@ window.majActionsHeader = majActionsHeader;
    ============================================================ */
 function estSurUnTexte() {
   return /texte\.html$/.test(location.pathname) && !!new URLSearchParams(location.search).get('id');
-}
-
-function majBoutonModeSimple() {
-  var b = document.getElementById('btnModeSimple');
-  if (b) b.textContent = '☾';
-}
-
-// Gardé pour compatibilité : plus de sortie du mode lecture, on va au dernier texte
-function basculerModeSimple() {
-  if (estSurUnTexte()) return;
-  allerAuDernierTexte();
 }
 
 function chargerScript(src) {
@@ -163,11 +71,9 @@ function assurerDataManager() {
 }
 
 function allerAuDernierTexte() {
-  var b = document.getElementById('btnModeSimple');
-  if (b) b.textContent = 'Chargement…';
   function echec(msg) {
     document.documentElement.classList.remove('redirection-accueil');
-    alert(msg); majBoutonModeSimple();
+    alert(msg);
   }
   assurerDataManager()
     .then(function() { return DataManager.charger(); })
@@ -217,14 +123,11 @@ function htmlNavSite() {
   }
   var html = '<a href="/medit/index.html" class="som-logo">☪︎ Kitab wa Hikmah</a>'
     + '<div class="som-nav">'
-    + l('/medit/les-textes.html', 'Textes')
     + l('/medit/thèmes.html', 'Thèmes')
     + l('/medit/mots-cles.html', 'Mots-clés')
-    + l('/medit/carnet.html', 'Carnet')
-    + l('/medit/a-propos.html', 'À propos');
+    + l('/medit/carnet.html', 'Carnet');
   if (localStorage.getItem('etudiant_id')) {
-    html += l('/medit/mes-textes.html', 'Mes prochains textes')
-      + l('/medit/mon-espace.html', 'Mon espace')
+    html += l('/medit/mon-espace.html', 'Mon espace')
       + '<a href="#" onclick="window.deconnecter();return false;">Déconnexion</a>';
   } else {
     html += '<a href="#" onclick="ouvrirConnexionHeader();return false;">Compte lecteur</a>';
@@ -328,7 +231,6 @@ function installerBords() {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
-  majBoutonModeSimple();
   var h = document.documentElement;
 
   if (h.classList.contains('redirection-accueil')) { allerAuDernierTexte(); return; }
