@@ -139,6 +139,39 @@
     background: transparent !important; color: var(--lect-txt, #222) !important;
   }
 
+  /* Liste des textes à gauche */
+  .lecture-sommaire {
+    display: none; position: fixed; top: 0; left: 0; bottom: 0; width: 270px; z-index: 9000;
+    background: var(--lect-bg, #fff); border-right: 1px solid var(--lect-trait, #ddd);
+    padding: 20px 14px 30px; box-sizing: border-box; overflow-y: auto;
+    font-family: 'EB Garamond', Georgia, serif; color: var(--lect-txt, #222);
+  }
+  html.mode-simple .lecture-sommaire { display: block; }
+  .lecture-sommaire .som-choix { display: flex; gap: 4px; margin-bottom: 14px; }
+  .lecture-sommaire .som-choix button {
+    flex: 1; padding: 5px 0; border: 1px solid var(--lect-trait, #ddd); background: transparent;
+    color: var(--lect-doux, #777); cursor: pointer; font-family: inherit; font-size: 14px;
+  }
+  .lecture-sommaire .som-choix button.actif { color: var(--lect-txt, #222); border-color: var(--lect-txt, #222); }
+  .lecture-sommaire .som-cat {
+    font-family: 'Cormorant SC', serif; font-size: 15px; letter-spacing: 1.5px;
+    margin: 16px 0 6px; color: var(--lect-txt, #222); border-bottom: 1px solid var(--lect-trait, #ddd);
+  }
+  .lecture-sommaire a {
+    display: block; padding: 4px 6px; font-size: 15px; line-height: 1.3;
+    color: var(--lect-doux, #777); text-decoration: none; border-left: 2px solid transparent;
+  }
+  .lecture-sommaire a:hover { color: var(--lect-txt, #222); }
+  .lecture-sommaire a.actuel { color: var(--lect-txt, #222); font-weight: 600; border-left-color: var(--lect-txt, #222); }
+  html.mode-simple .simple-fleche.gauche { left: 286px; }
+  @media (max-width: 1250px) {
+    html.mode-simple .lecture-sommaire { display: none; box-shadow: 4px 0 20px rgba(0,0,0,.12); }
+    html.mode-simple.lecture-sommaire-ouvert .lecture-sommaire { display: block; }
+    html.mode-simple .simple-fleche.gauche { left: 16px; }
+  }
+  .outil-sommaire { display: none !important; }
+  @media (max-width: 1250px) { html.mode-simple .outil-sommaire { display: flex !important; } }
+
   /* Ce que les outils rouvrent */
   html.mode-simple.lecture-exos .zone-exercices-feuille { display: block !important; background: var(--lect-bg) !important; }
   html.mode-simple.lecture-exos .bloc-verifier-comprehension { display: block !important; }
@@ -390,6 +423,8 @@ function preparerNavGlobale() {
   var id = new URLSearchParams(location.search).get('id');
   DataManager.charger().then(function(data) {
     var textes = trierParDate((data && (data.tousLesTextes || data.textes)) || []);
+    window._textesChrono = textes;
+    afficherSommaire();
     for (var i = 0; i < textes.length; i++) {
       if (String(textes[i].id) === String(id)) {
         navGlobale.precedent = i > 0 ? '/medit/texte.html?id=' + encodeURIComponent(textes[i - 1].id) : null;
@@ -399,6 +434,49 @@ function preparerNavGlobale() {
     }
     majFleches();
   }).catch(function() {});
+}
+
+// Liste des textes à gauche : chronologique ou par thème
+function echapSom(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+function afficherSommaire(mode) {
+  var textes = window._textesChrono || [];
+  if (!textes.length) return;
+  if (mode) localStorage.setItem('lecture_sommaire', mode);
+  mode = localStorage.getItem('lecture_sommaire') || 'chrono';
+  var idActuel = new URLSearchParams(location.search).get('id');
+  var box = document.getElementById('lectureSommaire');
+  if (!box) {
+    box = document.createElement('nav');
+    box.id = 'lectureSommaire'; box.className = 'lecture-sommaire';
+    document.body.appendChild(box);
+  }
+  function lien(t) {
+    return '<a href="/medit/texte.html?id=' + encodeURIComponent(t.id) + '"'
+      + (String(t.id) === String(idActuel) ? ' class="actuel"' : '') + '>' + echapSom(t.titre) + '</a>';
+  }
+  var html = '<div class="som-choix">'
+    + '<button class="' + (mode === 'chrono' ? 'actif' : '') + '" onclick="afficherSommaire(\'chrono\')">Par date</button>'
+    + '<button class="' + (mode === 'theme' ? 'actif' : '') + '" onclick="afficherSommaire(\'theme\')">Par thème</button>'
+    + '</div>';
+  if (mode === 'theme') {
+    var cats = {}, ordre = [];
+    textes.forEach(function(t) {
+      var c = t.categorie || 'Sans thème';
+      if (!cats[c]) { cats[c] = []; ordre.push(c); }
+      cats[c].push(t);
+    });
+    ordre.sort(function(a, b) { return a.localeCompare(b, 'fr', { sensitivity: 'base' }); });
+    ordre.forEach(function(c) {
+      html += '<div class="som-cat">' + echapSom(c) + '</div>';
+      cats[c].forEach(function(t) { html += lien(t); });
+    });
+  } else {
+    textes.forEach(function(t) { html += lien(t); });
+  }
+  box.innerHTML = html;
+  var act = box.querySelector('a.actuel');
+  if (act) box.scrollTop = act.offsetTop - box.clientHeight / 2;
 }
 
 function lienNav(sens) {
@@ -450,7 +528,8 @@ document.addEventListener('DOMContentLoaded', function() {
   var outils = document.createElement('div');
   outils.className = 'lecture-outils';
   outils.innerHTML =
-      '<button class="lecture-outil" id="outilImprimer" title="Imprimer" onclick="ouvrirMenuImpression()">⎙</button>'
+      '<button class="lecture-outil outil-sommaire" title="Liste des textes" onclick="document.documentElement.classList.toggle(\'lecture-sommaire-ouvert\')">☰</button>'
+    + '<button class="lecture-outil" id="outilImprimer" title="Imprimer" onclick="ouvrirMenuImpression()">⎙</button>'
     + '<button class="lecture-outil" id="outilExos" title="Exercices" onclick="basculerExercicesLecture()">✎</button>'
     + '<button class="lecture-outil" title="Ma note sur ce texte" onclick="if(window.togglePanneauAnnotation)togglePanneauAnnotation()">✍</button>'
     + '<button class="lecture-outil" title="Partager" onclick="if(window.partagerNatif)partagerNatif()">↗</button>';
