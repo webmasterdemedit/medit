@@ -125,8 +125,7 @@ function afficherEchecChargement(err) {
     + '<button class="k-btn" onclick="location.reload()">Réessayer</button>';
 }
 
-// Précédent / suivant : tous les textes, tous thèmes confondus, par date
-// ← = plus ancien, → = plus récent
+// Précédent / suivant : voir calculerNav() (suit le choix Par date / Par thème du menu)
 var navGlobale = { precedent: null, suivant: null };
 
 function trierParDate(textes) {
@@ -142,15 +141,51 @@ function preparerNavGlobale() {
     var textes = trierParDate((data && (data.tousLesTextes || data.textes)) || []);
     window._textesChrono = textes;
     afficherSommaire();
-    for (var i = 0; i < textes.length; i++) {
-      if (String(textes[i].id) === String(id)) {
-        navGlobale.precedent = i > 0 ? '/medit/texte.html?id=' + encodeURIComponent(textes[i - 1].id) : null;
-        navGlobale.suivant = i < textes.length - 1 ? '/medit/texte.html?id=' + encodeURIComponent(textes[i + 1].id) : null;
-        break;
-      }
-    }
-    majFleches();
+    calculerNav();
   }).catch(function() {});
+}
+
+// Ordre des textes dans une catégorie : comme sur la page du thème (n° puis titre)
+function numeroDuTitre(t) { var m = String(t || '').match(/^\s*(\d+)\s+/); return m ? parseInt(m[1], 10) : Infinity; }
+function trierDansCategorie(liste) {
+  return liste.slice().sort(function(a, b) {
+    var na = numeroDuTitre(a.titre), nb = numeroDuTitre(b.titre);
+    if (na !== nb) return na - nb;
+    return String(a.titre || '').localeCompare(String(b.titre || ''), 'fr', { sensitivity: 'base' });
+  });
+}
+
+// Précédent / suivant selon le choix du menu de gauche :
+// - Par date  : tous les textes du plus ancien au plus récent
+// - Par thème : les textes de la catégorie, dans l'ordre des chapitres
+// Le filtre de niveau s'applique aussi. On s'arrête au premier et au dernier.
+function niveauDe(t) { return String(t.niveau == null ? '' : t.niveau).trim(); }
+function calculerNav() {
+  var textes = window._textesChrono || [];
+  var id = String(new URLSearchParams(location.search).get('id'));
+  var actuel = null;
+  textes.forEach(function(t) { if (String(t.id) === id) actuel = t; });
+  navGlobale.precedent = navGlobale.suivant = null;
+  if (!actuel) { majFleches(); return; }
+  var mode = localStorage.getItem('lecture_sommaire') || 'chrono';
+  var niv = localStorage.getItem('lecture_niveau') || '';
+  var liste = textes;
+  if (niv && niveauDe(actuel) === niv) liste = liste.filter(function(t) { return niveauDe(t) === niv; });
+  if (mode === 'theme') {
+    var cat = actuel.categorie || '';
+    liste = trierDansCategorie(liste.filter(function(t) { return (t.categorie || '') === cat; }));
+  }
+  for (var i = 0; i < liste.length; i++) {
+    if (String(liste[i].id) === id) {
+      navGlobale.precedent = i > 0 ? '/medit/texte.html?id=' + encodeURIComponent(liste[i - 1].id) : null;
+      navGlobale.suivant = i < liste.length - 1 ? '/medit/texte.html?id=' + encodeURIComponent(liste[i + 1].id) : null;
+      break;
+    }
+  }
+  var g = document.getElementById('simpleFlecheGauche'), d = document.getElementById('simpleFlecheDroite');
+  if (g) g.title = mode === 'theme' ? 'Chapitre précédent (' + (actuel.categorie || 'thème') + ')' : 'Texte plus ancien';
+  if (d) d.title = mode === 'theme' ? 'Chapitre suivant (' + (actuel.categorie || 'thème') + ')' : 'Texte plus récent';
+  majFleches();
 }
 
 // Menu de gauche : liens du site + liste des textes (par date ou par thème)
@@ -224,7 +259,7 @@ function afficherSommaire(mode) {
       ordre.sort(function(a, b) { return a.localeCompare(b, 'fr', { sensitivity: 'base' }); });
       ordre.forEach(function(c) {
         html += '<div class="som-cat">' + echapSom(c) + '</div>';
-        cats[c].forEach(function(t) { html += lien(t); });
+        trierDansCategorie(cats[c]).forEach(function(t) { html += lien(t); });
       });
     } else {
       // Le plus récent en haut
@@ -234,6 +269,7 @@ function afficherSommaire(mode) {
     html += '</div>';
   }
   box.innerHTML = html;
+  if (estSurUnTexte()) calculerNav();
   var act = box.querySelector('.som-liste a.actuel');
   if (act) box.scrollTop = act.offsetTop - box.clientHeight / 2;
 }
