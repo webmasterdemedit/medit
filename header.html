@@ -200,8 +200,7 @@ function htmlNavSite() {
   function l(href, txt) {
     return '<a href="' + href + '"' + (ici === href ? ' class="actuel"' : '') + '>' + txt + '</a>';
   }
-  var html = '<a href="/medit/index.html" class="som-logo">☪︎ Kitab wa Hikmah</a>'
-    + '<div class="som-nav">'
+  var html = '<div class="som-nav">'
     + l('/medit/thèmes.html', 'Thèmes')
     + l('/medit/mots-cles.html', 'Mots-clés')
     + l('/medit/carnet.html', 'Carnet');
@@ -341,16 +340,20 @@ function installerBords() {
     + '<span class="entete-sobre-slogan">Des textes méthodiques et pratiques pour apprendre la religion et la langue arabe.</span>';
   document.body.appendChild(ent);
 
-  document.addEventListener('mousemove', function(e) {
+  // Souris uniquement : sur téléphone, un toucher génère aussi un « mousemove »
+  // qui ouvrait puis refermait aussitôt le menu (d'où l'appui long nécessaire)
+  document.addEventListener('pointermove', function(e) {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
     var x = e.clientX, w = window.innerWidth, t = e.target;
-    // Haut
-    if (e.clientY <= 30 && x > BORD && x < w - BORD) h.classList.add('voir-haut');
+    // Haut (jamais en même temps que le menu de gauche ou les outils de droite)
+    var cotes = h.classList.contains('voir-gauche') || h.classList.contains('voir-droite');
+    if (e.clientY <= 30 && x > BORD && x < w - BORD && !cotes) h.classList.add('voir-haut');
     else if (!(t.closest && t.closest('.entete-sobre'))) h.classList.remove('voir-haut');
     // Gauche
-    if (x <= BORD) h.classList.add('voir-gauche');
+    if (x <= BORD) { h.classList.add('voir-gauche'); h.classList.remove('voir-haut'); }
     else if (!(t.closest && t.closest('.lecture-sommaire, .simple-fleche.gauche'))) h.classList.remove('voir-gauche');
     // Droite (on garde ouvert tant que le menu d'impression est ouvert et survolé)
-    if (x >= w - BORD) h.classList.add('voir-droite');
+    if (x >= w - BORD) { h.classList.add('voir-droite'); h.classList.remove('voir-haut'); }
     else if (!(t.closest && t.closest('.lecture-outils, .lecture-menu-impr, .simple-fleche.droite, .lune-sortie'))) {
       h.classList.remove('voir-droite');
       var menu = document.getElementById('lectureMenuImpr');
