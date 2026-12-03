@@ -115,6 +115,35 @@
   .lecture-fermer:hover { opacity: 1; }
   html.mode-simple .lecture-fermer { display: flex; }
 
+  /* Outils sous la lune : imprimer, exercices, note, partager */
+  .lecture-outils {
+    display: none; position: fixed; top: 64px; right: 16px; z-index: 9001;
+    flex-direction: column; gap: 8px;
+  }
+  html.mode-simple .lecture-outils { display: flex; }
+  .lecture-outil {
+    width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--lect-trait, #ddd);
+    background: var(--lect-bg, #fff); color: var(--lect-txt, #222);
+    cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center;
+    opacity: .5; padding: 0;
+  }
+  .lecture-outil:hover, .lecture-outil.actif { opacity: 1; }
+  .lecture-menu-impr {
+    display: none; position: fixed; top: 64px; right: 66px; z-index: 9003;
+    width: 280px; padding: 12px; background: var(--lect-bg, #fff);
+    border: 1px solid var(--lect-trait, #ddd); box-shadow: 0 4px 18px rgba(0,0,0,.08);
+  }
+  .lecture-menu-impr.ouvert { display: block; }
+  .lecture-menu-impr button, .lecture-menu-impr a {
+    display: block !important; width: 100%; margin: 0 0 6px !important; text-align: center;
+    background: transparent !important; color: var(--lect-txt, #222) !important;
+  }
+
+  /* Ce que les outils rouvrent */
+  html.mode-simple.lecture-exos .zone-exercices-feuille { display: block !important; background: var(--lect-bg) !important; }
+  html.mode-simple.lecture-exos .bloc-verifier-comprehension { display: block !important; }
+  html.mode-simple .panneau-annotation.ouvert { display: block !important; }
+
   /* Une seule colonne */
   html.mode-simple .cartes-grille { display: block !important; }
   html.mode-simple .carte-impr { width: auto !important; margin: 0 0 24px !important; }
@@ -175,7 +204,7 @@
   (function() {
     try {
       var surTexte = /texte\.html$/.test(location.pathname) && new URLSearchParams(location.search).get('id');
-      if (surTexte && localStorage.getItem('mode_simple') === '1') {
+      if (surTexte && localStorage.getItem('mode_simple') !== '0') {
         document.documentElement.classList.add('mode-simple');
       }
       var fond = localStorage.getItem('lecture_fond');
@@ -416,6 +445,25 @@ document.addEventListener('DOMContentLoaded', function() {
   document.body.appendChild(s);
   document.body.appendChild(x);
   document.body.appendChild(p);
+
+  // Outils sous la lune
+  var outils = document.createElement('div');
+  outils.className = 'lecture-outils';
+  outils.innerHTML =
+      '<button class="lecture-outil" id="outilImprimer" title="Imprimer" onclick="ouvrirMenuImpression()">⎙</button>'
+    + '<button class="lecture-outil" id="outilExos" title="Exercices" onclick="basculerExercicesLecture()">✎</button>'
+    + '<button class="lecture-outil" title="Ma note sur ce texte" onclick="if(window.togglePanneauAnnotation)togglePanneauAnnotation()">✍</button>'
+    + '<button class="lecture-outil" title="Partager" onclick="if(window.partagerNatif)partagerNatif()">↗</button>';
+  document.body.appendChild(outils);
+  var menu = document.createElement('div');
+  menu.className = 'lecture-menu-impr'; menu.id = 'lectureMenuImpr';
+  document.body.appendChild(menu);
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('#lectureMenuImpr') && !e.target.closest('#outilImprimer')) {
+      menu.classList.remove('ouvert');
+      var b = document.getElementById('outilImprimer'); if (b) b.classList.remove('actif');
+    }
+  });
   window.addEventListener('scroll', majProgression, { passive: true });
   window.addEventListener('resize', majProgression);
   new MutationObserver(marquerCitations).observe(document.body, { childList: true, subtree: true });
@@ -423,6 +471,31 @@ document.addEventListener('DOMContentLoaded', function() {
   majFleches();
   preparerNavGlobale();
 });
+
+// Menu Imprimer : reprend les boutons d'impression de la page
+function ouvrirMenuImpression() {
+  var menu = document.getElementById('lectureMenuImpr');
+  var btn = document.getElementById('outilImprimer');
+  if (!menu) return;
+  if (menu.classList.contains('ouvert')) { menu.classList.remove('ouvert'); btn.classList.remove('actif'); return; }
+  var src = document.querySelector('#colonneLaterale .bloc-actions-texte') || document.querySelector('.bloc-actions-texte');
+  menu.innerHTML = src ? src.innerHTML : '<em>Impression pas encore prête…</em>';
+  menu.querySelectorAll('.btn-imprimer-alternative').forEach(function(b) {
+    var orig = src.querySelector('.btn-imprimer-alternative');
+    if (orig && orig.style.display === 'none') b.style.setProperty('display', 'none', 'important');
+  });
+  menu.classList.add('ouvert'); btn.classList.add('actif');
+}
+
+// Exercices : les afficher / cacher sous le texte
+function basculerExercicesLecture() {
+  var actif = document.documentElement.classList.toggle('lecture-exos');
+  var b = document.getElementById('outilExos'); if (b) b.classList.toggle('actif', actif);
+  if (actif) {
+    var z = document.querySelector('.zone-exercices-feuille');
+    if (z) setTimeout(function() { z.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+  }
+}
 
 function changerFondLecture() {
   var h = document.documentElement;
