@@ -54,6 +54,10 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Lettrine sauf si le texte commence en arabe ; paragraphe tout en arabe écrit
   de droite à gauche (classe `p-arabe`, **pas** d'attribut `dir`, une règle
   globale `[dir="rtl"]` existe) ; source `[...]` placée en haut du paragraphe.
+- Fin de chaque texte : bloc « ce texte est extrait du livret #Thème » (mini
+  couverture verte, description, chapitres/niveaux, bouton). Liens de commande
+  (Amazon) par thème dans `config.js` → `LIVRETS_COMMANDE` ; sans lien :
+  « Feuilleter le livret » (`livret.html?cat=…`).
 - L'accueil (`index.html`) ouvre directement le dernier texte
   (sauf `index.html#connexion`, fenêtre de connexion).
 

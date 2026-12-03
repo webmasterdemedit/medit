@@ -178,6 +178,7 @@ function preparerNavGlobale() {
     window._textesChrono = textes;
     afficherSommaire();
     calculerNav();
+    afficherBlocLivret();
   }).catch(function() {});
 }
 
@@ -328,7 +329,8 @@ function afficherNavArticles(tPrec, tSuiv, mode, actuel) {
   if (!nav) {
     nav = document.createElement('nav');
     nav.id = 'navArticles'; nav.className = 'nav-articles';
-    cont.parentNode.insertBefore(nav, cont.nextSibling);
+    var apres = document.getElementById('blocLivret') || cont;
+    apres.parentNode.insertBefore(nav, apres.nextSibling);
   }
   function carte(t, sens) {
     if (!t) return '<div class="nav-article vide"></div>';
@@ -664,10 +666,55 @@ document.addEventListener('keydown', function(e) {
   else if (k === 's') { e.preventDefault(); imprimerTexteComplet(true); }
 });
 
+// Fin du texte : « Ce texte est extrait du livret … » + présentation + commander
+function afficherBlocLivret() {
+  var t = window.texteActuel, cont = document.getElementById('texteContainer');
+  if (!t || !t.categorie || !cont) return;
+  var cat = t.categorie;
+  var info = (window.themesData && window.themesData[cat]) || {};
+  var duTheme = (window._textesChrono || window.textesData || []).filter(function(x) { return x.categorie === cat; });
+  var niveaux = [];
+  duTheme.forEach(function(x) { var n = parseInt(x.niveau, 10); if (!isNaN(n) && niveaux.indexOf(n) === -1) niveaux.push(n); });
+  niveaux.sort(function(a, b) { return a - b; });
+  var txtNiv = !niveaux.length ? '' : (niveaux.length === 1 ? 'niveau ' + niveaux[0] : 'niveaux ' + niveaux[0] + ' à ' + niveaux[niveaux.length - 1]);
+  var nb = duTheme.length;
+  var lien = (window.CONFIG && CONFIG.LIVRETS_COMMANDE && CONFIG.LIVRETS_COMMANDE[cat]) || '';
+  var feuilleter = '/medit/livret.html?cat=' + encodeURIComponent(cat);
+  var desc = info.sousTitre || info.description || '';
+  var bloc = document.getElementById('blocLivret');
+  if (!bloc) {
+    bloc = document.createElement('section'); bloc.id = 'blocLivret'; bloc.className = 'bloc-livret';
+    cont.parentNode.insertBefore(bloc, cont.nextSibling);
+  }
+  bloc.style.setProperty('--vert-couv', info.couleur || '#2d6a4f');
+  bloc.innerHTML = '<div class="bl-entete">ce texte est extrait du livret</div>'
+    + '<div class="bl-corps">'
+    +   '<a class="bl-couv" href="' + (lien || feuilleter) + '"' + (lien ? ' target="_blank" rel="noopener"' : '') + '>'
+    +     '<span class="blc-haut">Kitab wa Hikmah</span><span class="blc-orn">❦</span>'
+    +     '<span class="blc-titre"><span class="blc-diese">#</span>' + echapSom(cat) + '</span>'
+    +     (txtNiv ? '<span class="blc-niv">' + echapSom(txtNiv) + '</span>' : '')
+    +   '</a>'
+    +   '<div class="bl-texte">'
+    +     '<div class="bl-titre"><span class="d">#</span>' + echapSom(cat) + '</div>'
+    +     (desc ? '<p class="bl-desc">' + echapSom(desc) + '</p>' : '')
+    +     '<div class="bl-meta">' + nb + ' chapitre' + (nb > 1 ? 's' : '') + (txtNiv ? ' · ' + echapSom(txtNiv) : '')
+    +       ' · texte et exercices, prêt à imprimer</div>'
+    +     '<div class="bl-actions">'
+    +       (lien
+              ? '<a class="bl-commander" href="' + lien + '" target="_blank" rel="noopener">Commander le livret</a>'
+                + '<a class="bl-lien" href="' + feuilleter + '">Feuilleter</a>'
+              : '<a class="bl-commander" href="' + feuilleter + '">Feuilleter le livret</a>'
+                + '<span class="bl-bientot">bientôt disponible à la commande</span>')
+    +     '</div>'
+    +   '</div>'
+    + '</div>';
+}
+
 // Bande verticale à gauche du texte : signature du site, niveau, tags
 function afficherBandeTexte() {
   var t = window.texteActuel;
   if (!t) return;
+  afficherBlocLivret();
   var b = document.getElementById('bandeTexte');
   // Placée en tête de page : à gauche (verticale) sur grand écran, en haut (horizontale) en fenêtre réduite
   if (!b) { b = document.createElement('aside'); b.id = 'bandeTexte'; b.className = 'bande-texte'; document.body.insertBefore(b, document.body.firstChild); }
