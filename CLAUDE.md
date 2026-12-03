@@ -91,3 +91,16 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   (liste : `action=adminValidation`). Enregistré dans `localStorage.historique_impressions`
   et envoyé à `action=saveImpression` ; lu aussi depuis `action=getImpressions`.
   Ces deux actions sont à ajouter au script Google.
+
+## Impression pour une classe (école)
+
+- Lecture seule des Sheets de l'école (rien n'est créé côté site) : « Élèves »
+  (colonnes nom_complet, id_classe, statut) et « Structure » → Classes (nom).
+  Actions du script : `getClasses`, `getElevesClasse`, protégées par `CODE_CLASSES`
+  (code demandé une fois, gardé dans `localStorage.code_classes`).
+- Compte connecté + « Texte et exercices » : « Feuille vierge » ou « Pour une
+  classe… » → une copie par élève (`genererImpression(..., { copies })` →
+  `dupliquerPourCopies` dans impression.js), nom + classe remplis, nom de
+  l'élève en bas de chaque page (Chrome ne remet pas le n° de page à 1).
+- Le Code.gs n'est PAS dans le dépôt (public) : il contient les identifiants
+  des Sheets et le code secret.

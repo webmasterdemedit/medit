@@ -19,6 +19,7 @@
     <p class="k-sous-titre">Pour quel élève chaque texte a été imprimé. Page réservée, absente des menus.</p>
 
     <div class="registre-filtres">
+      <label>Classe <select id="fClasse"></select></label>
       <label>Élève <select id="fEleve"></select></label>
       <label>Texte <select id="fTexte"></select></label>
       <label>Niveau <select id="fNiveau"></select></label>
@@ -79,6 +80,7 @@
       sel.value = avant;
     }
     function remplirFiltres() {
+      remplirSelect('fClasse', valeurs('classe'), 'Toutes');
       remplirSelect('fEleve', valeurs('eleve'), 'Tous');
       remplirSelect('fTexte', valeurs('texteId', function(e) { return sansNum(e.titre); }), 'Tous');
       remplirSelect('fNiveau', valeurs('niveau', function(e) { return 'Niveau ' + e.niveau; }), 'Tous');
@@ -86,7 +88,7 @@
     }
 
     function filtrees() {
-      var f = { eleve: fEleve.value, texteId: fTexte.value, niveau: fNiveau.value, theme: fTheme.value };
+      var f = { classe: fClasse.value, eleve: fEleve.value, texteId: fTexte.value, niveau: fNiveau.value, theme: fTheme.value };
       return toutes.filter(function(e) {
         return Object.keys(f).every(function(k) { return !f[k] || String(e[k]) === f[k]; });
       });
@@ -100,10 +102,11 @@
           + '<p>Connectez-vous, imprimez un texte, puis choisissez l\'élève dans la fenêtre qui s\'ouvre.</p></div>';
         return;
       }
-      var html = '<table class="registre-table"><thead><tr><th>Date</th><th>Élève</th><th>Texte</th><th>Thème</th><th>Niveau</th><th>Impression</th><th></th></tr></thead><tbody>';
+      var html = '<table class="registre-table"><thead><tr><th>Date</th><th>Classe</th><th>Élève</th><th>Texte</th><th>Thème</th><th>Niveau</th><th>Impression</th><th></th></tr></thead><tbody>';
       liste.forEach(function(e) {
         html += '<tr>'
           + '<td class="r-date">' + esc(dateFr(e.date)) + '</td>'
+          + '<td class="r-doux">' + esc(e.classe || '') + '</td>'
           + '<td class="r-eleve">' + esc(e.eleve) + '</td>'
           + '<td><a href="/medit/texte.html?id=' + encodeURIComponent(e.texteId) + '">' + esc(sansNum(e.titre)) + '</a></td>'
           + '<td><span class="k-theme">' + (e.theme ? '<span class="d">#</span>' + esc(e.theme) : '') + '</span></td>'
@@ -115,7 +118,7 @@
       document.getElementById('registre').innerHTML = html + '</tbody></table>';
     }
 
-    function reinitialiser() { fEleve.value = fTexte.value = fNiveau.value = fTheme.value = ''; afficher(); }
+    function reinitialiser() { fClasse.value = fEleve.value = fTexte.value = fNiveau.value = fTheme.value = ''; afficher(); }
 
     function supprimer(id) {
       if (!confirm('Retirer cette ligne de l\'historique de ce navigateur ?')) return;
@@ -125,15 +128,15 @@
     }
 
     function exporterCsv() {
-      var lignes = [['Date', 'Élève', 'Texte', 'Thème', 'Niveau', 'Impression', 'Compte']];
-      filtrees().forEach(function(e) { lignes.push([dateFr(e.date), e.eleve, sansNum(e.titre), e.theme, e.niveau, MODES[e.mode] || e.mode, e.compte]); });
+      var lignes = [['Date', 'Classe', 'Élève', 'Texte', 'Thème', 'Niveau', 'Impression', 'Compte']];
+      filtrees().forEach(function(e) { lignes.push([dateFr(e.date), e.classe || '', e.eleve, sansNum(e.titre), e.theme, e.niveau, MODES[e.mode] || e.mode, e.compte]); });
       var csv = '﻿' + lignes.map(function(l) { return l.map(function(c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(';'); }).join('\n');
       var a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
       a.download = 'registre-impressions.csv'; a.click();
     }
 
-    ['fEleve', 'fTexte', 'fNiveau', 'fTheme'].forEach(function(id) { document.getElementById(id).addEventListener('change', afficher); });
+    ['fClasse', 'fEleve', 'fTexte', 'fNiveau', 'fTheme'].forEach(function(id) { document.getElementById(id).addEventListener('change', afficher); });
     charger();
   </script>
 </body>

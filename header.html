@@ -524,14 +524,144 @@ function installerSuiviImpressions() {
   if (typeof window.imprimerTexte !== 'function' || window.imprimerTexte._suivi) return;
   var original = window.imprimerTexte;
   window.imprimerTexte = function(texteId, titre, textesData, mode) {
-    var r = original.apply(this, arguments);
-    if (localStorage.getItem('etudiant_id')) {
-      // Après le lancement de l'impression (la fenêtre d'impression s'ouvre ~1,5 s plus tard)
-      setTimeout(function() { demanderElevePourImpression(texteId, titre, mode || 'complet'); }, 2500);
+    var self = this, args = arguments;
+    mode = mode || 'complet';
+    function feuilleVierge() {
+      var r = original.apply(self, args);
+      if (localStorage.getItem('etudiant_id')) {
+        // Après le lancement de l'impression (la fenêtre d'impression s'ouvre ~1,5 s plus tard)
+        setTimeout(function() { demanderElevePourImpression(texteId, titre, mode); }, 2500);
+      }
+      return r;
     }
-    return r;
+    // Compte connecté + « Texte et exercices » : d'abord, pour une classe ?
+    if (localStorage.getItem('etudiant_id') && mode === 'complet') {
+      demanderImpressionClasse(texteId, titre, feuilleVierge);
+      return;
+    }
+    return feuilleVierge();
   };
   window.imprimerTexte._suivi = true;
+}
+
+// ============================================================
+// IMPRESSION POUR UNE CLASSE
+// Classes et élèves lus (lecture seule) dans le Sheet « Élèves » de l'école,
+// via le script Google, protégés par un code (gardé dans ce navigateur).
+// Un seul document : une copie « Texte et exercices » par élève, nom et
+// classe déjà écrits ; une seule fenêtre d'impression.
+// ============================================================
+function codeClasses() { return localStorage.getItem('code_classes') || ''; }
+
+function appelEcole(action, params) {
+  var q = Object.keys(params || {}).map(function(k) { return '&' + k + '=' + encodeURIComponent(params[k]); }).join('');
+  return assurerDataManager().then(function() {
+    return fetch(CONFIG.SCRIPT_URL + '?action=' + action + '&code=' + encodeURIComponent(codeClasses()) + q);
+  }).then(function(r) { return r.json(); });
+}
+
+function boiteImpression() {
+  var b = document.getElementById('boiteImpression');
+  if (!b) { b = document.createElement('div'); b.id = 'boiteImpression'; b.className = 'boite-impression'; document.body.appendChild(b); }
+  b.onclick = function(e) { if (e.target === b) b.classList.remove('visible'); };
+  return b;
+}
+
+function demanderImpressionClasse(texteId, titre, feuilleVierge) {
+  var t = window.texteActuel || {};
+  var boite = boiteImpression();
+  boite.innerHTML = '<div class="bi-carte">'
+    + '<div class="bi-titre">imprimer texte et exercices</div>'
+    + '<div class="bi-texte">' + echapSom(titreSansNum(titre || t.titre)) + '</div>'
+    + '<div class="bi-actions bi-choix"><button class="k-btn" id="biVierge">Feuille vierge</button>'
+    + '<button class="k-btn bi-ok" id="biClasse">Pour une classe…</button></div></div>';
+  boite.classList.add('visible');
+  document.getElementById('biVierge').onclick = function() { boite.classList.remove('visible'); feuilleVierge(); };
+  document.getElementById('biClasse').onclick = function() { choisirClasse(texteId, titre); };
+}
+
+function choisirClasse(texteId, titre, erreur) {
+  var boite = boiteImpression();
+  if (!codeClasses() || erreur) {
+    boite.innerHTML = '<div class="bi-carte">'
+      + '<div class="bi-titre">code des classes</div>'
+      + (erreur ? '<div class="bi-erreur">' + echapSom(erreur) + '</div>' : '')
+      + '<input id="biCode" type="password" placeholder="Code secret" autocomplete="off">'
+      + '<div class="bi-actions"><button class="k-btn" id="biAnnuler">Annuler</button>'
+      + '<button class="k-btn bi-ok" id="biValider">Valider</button></div></div>';
+    var valider = function() {
+      var c = (document.getElementById('biCode').value || '').trim(); if (!c) return;
+      localStorage.setItem('code_classes', c); choisirClasse(texteId, titre);
+    };
+    document.getElementById('biValider').onclick = valider;
+    document.getElementById('biCode').onkeydown = function(e) { if (e.key === 'Enter') valider(); };
+    document.getElementById('biAnnuler').onclick = function() { boite.classList.remove('visible'); };
+    setTimeout(function() { var i = document.getElementById('biCode'); if (i) i.focus(); }, 50);
+    return;
+  }
+  boite.innerHTML = '<div class="bi-carte"><div class="bi-titre">pour quelle classe ?</div>'
+    + '<div class="bi-texte"><span>Chargement des classes…</span></div></div>';
+  appelEcole('getClasses').then(function(d) {
+    if (!d || !d.success) {
+      localStorage.removeItem('code_classes');
+      choisirClasse(texteId, titre, (d && d.message) || 'Classes indisponibles');
+      return;
+    }
+    var classes = d.classes || [];
+    boite.innerHTML = '<div class="bi-carte">'
+      + '<div class="bi-titre">pour quelle classe ?</div>'
+      + '<select id="biListeClasses"><option value="">— Choisir une classe —</option>' + classes.map(function(c) {
+          return '<option value="' + echapSom(c.id) + '" data-n="' + c.effectif + '">' + echapSom(c.id) + (c.nom ? ' — ' + echapSom(c.nom) : '')
+            + ' (' + c.effectif + ' élève' + (c.effectif > 1 ? 's' : '') + ')</option>';
+        }).join('') + '</select>'
+      + '<div class="bi-actions"><button class="k-btn" id="biRetour">Retour</button>'
+      + '<button class="k-btn bi-ok" id="biImprimerClasse" disabled>Imprimer</button></div></div>';
+    var sel = document.getElementById('biListeClasses'), btn = document.getElementById('biImprimerClasse');
+    sel.onchange = function() {
+      var o = sel.options[sel.selectedIndex];
+      btn.disabled = !sel.value;
+      btn.textContent = sel.value ? 'Imprimer ' + o.getAttribute('data-n') + ' feuilles' : 'Imprimer';
+    };
+    document.getElementById('biRetour').onclick = function() { boite.classList.remove('visible'); };
+    btn.onclick = function() { if (sel.value) imprimerPourClasse(texteId, titre, sel.value); };
+  }).catch(function() { choisirClasse(texteId, titre, 'Connexion impossible au script Google'); });
+}
+
+function imprimerPourClasse(texteId, titre, classe) {
+  var t = window.texteActuel || {};
+  var boite = boiteImpression();
+  boite.innerHTML = '<div class="bi-carte"><div class="bi-titre">classe ' + echapSom(classe) + '</div>'
+    + '<div class="bi-texte"><span>Préparation des feuilles…</span></div></div>';
+  appelEcole('getElevesClasse', { classe: classe }).then(function(d) {
+    if (!d || !d.success) throw new Error((d && d.message) || 'Élèves indisponibles');
+    var eleves = d.eleves || [];
+    if (!eleves.length) throw new Error('Aucun élève dans cette classe');
+    var copies = eleves.map(function(e) { return { nom: e.nomComplet, classe: classe }; });
+    var cat = t.categorie || '';
+    var images = (typeof chargerImagesTheme === 'function') ? chargerImagesTheme(cat).catch(function() { return {}; }) : Promise.resolve({});
+    return images.then(function(imgs) {
+      var couv = (typeof recupererCouvertureTheme === 'function') ? recupererCouvertureTheme(cat) : '';
+      genererImpression(t, t.contenu || '', imgs || {}, couv, 'complet', { copies: copies });
+      // Registre : une ligne par élève
+      var liste = lireImpressions(), maintenant = new Date().toISOString();
+      copies.forEach(function(c, i) {
+        var entree = {
+          id: 'imp_' + Date.now() + '_' + i, date: maintenant, compte: localStorage.getItem('etudiant_id') || '',
+          eleve: c.nom, classe: classe, texteId: texteId, titre: titre || t.titre || '',
+          theme: cat, niveau: String(t.niveau == null ? '' : t.niveau), mode: 'complet'
+        };
+        liste.push(entree); envoyerImpression(entree);
+      });
+      ecrireImpressions(liste);
+      boite.classList.remove('visible');
+      afficherAvis(copies.length + ' feuilles préparées pour la classe ' + classe + ' : la fenêtre d\'impression s\'ouvre.');
+    });
+  }).catch(function(err) {
+    boite.innerHTML = '<div class="bi-carte"><div class="bi-titre">classe ' + echapSom(classe) + '</div>'
+      + '<div class="bi-erreur">' + echapSom(err.message || String(err)) + '</div>'
+      + '<div class="bi-actions"><button class="k-btn" id="biFermer">Fermer</button></div></div>';
+    document.getElementById('biFermer').onclick = function() { boite.classList.remove('visible'); };
+  });
 }
 
 function demanderElevePourImpression(texteId, titre, mode) {

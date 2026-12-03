@@ -447,6 +447,38 @@ function ajouterBandeEtNumeros(printHtml, texte) {
   return printHtml.replace('</head>', css + '</head>').replace('<body>', '<body>' + bande);
 }
 
+// ============================================================
+// COPIES NOMINATIVES (impression pour une classe)
+// copies = [{ nom: 'NOM Prénom', classe: 'C17' }, …]
+// Chaque copie reprend la feuille, avec le nom et la classe remplis, et
+// commence sur une nouvelle page. En bas à gauche de chaque page, à la place
+// du numéro (Chrome ne sait pas le remettre à 1 pour chaque élève) :
+// le nom de l'élève et sa classe, pour retrouver une feuille égarée.
+// ============================================================
+function dupliquerPourCopies(printHtml, copies) {
+  function e(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  var iDebut = printHtml.indexOf('<body>'), iFin = printHtml.lastIndexOf('</body>');
+  if (iDebut === -1 || iFin === -1) return printHtml;
+  var tete = printHtml.substring(0, iDebut), corps = printHtml.substring(iDebut + 6, iFin), fin = printHtml.substring(iFin);
+  function chaineCss(s) { return '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'; }
+  var pages = copies.map(function(c, i) {
+    return '.copie-' + i + ' { page: copie' + i + '; }'
+      + '@page copie' + i + ' { @bottom-left { content: ' + chaineCss(c.nom + (c.classe ? ' · ' + c.classe : '')) + ';'
+      + ' vertical-align: bottom; text-align: left; padding-bottom: 0.45cm;'
+      + ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1px; color: #7a705f; } }';
+  }).join('');
+  var css = '<style>.copie-eleve + .copie-eleve { break-before: page; page-break-before: always; }' + pages
+    + '.nom-prerempli { font-family: "EB Garamond", Georgia, serif; font-size: 1.12em; font-weight: 600; font-style: italic; color: #1a1712; }</style>';
+  var copiesHtml = copies.map(function(c, i) {
+    return '<div class="copie-eleve copie-' + i + '">' + corps
+      .replace('<strong>Nom et prénom :</strong> .............................', '<strong>Nom et prénom :</strong> <span class="nom-prerempli">' + e(c.nom) + '</span>')
+      .replace('<strong>Classe :</strong> ..........', '<strong>Classe :</strong> <span class="nom-prerempli">' + e(c.classe || '') + '</span>')
+      + '</div>';
+  }).join('');
+  // Styles placés en fin de document : ils passent après ceux de la numérotation
+  return tete + '<body>' + copiesHtml + css + fin;
+}
+
 function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, options) {
   mode = mode || 'complet';
   imagesTheme = imagesTheme || {};
@@ -2296,6 +2328,9 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
   </div>
 </body>
 </html>`;
+
+  // Impression pour une classe : une copie par élève, nom et classe déjà écrits
+  if (options && options.copies && options.copies.length) printHtml = dupliquerPourCopies(printHtml, options.copies);
 
   // Utilisé par livret.html : renvoie la page sans lancer l'impression
   if (options && options.retournerHtml) return printHtml;
