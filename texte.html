@@ -1541,7 +1541,10 @@
       var premierParagraphe = !modeCartes;
       blocsOrdonnes.forEach(function(bloc) {
         if (bloc.type !== 'texte') return;
-        html += '<div class="paragraphe' + (premierParagraphe ? ' lettrine' : '') + '">';
+        // Lettrine seulement si le texte commence en français (pas en arabe)
+        var debutTexte = bloc.data.replace(/^\s*(img:\S+\s*)+/i, '').replace(/^[\s"“«*_(\[]+/, '');
+        var commenceEnArabe = /^[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(debutTexte);
+        html += '<div class="paragraphe' + (premierParagraphe && !commenceEnArabe ? ' lettrine' : '') + '">';
         premierParagraphe = false;
 
         var lignesPara = bloc.data.split('\n').filter(function(p) { return p.trim() !== ''; });
@@ -2139,7 +2142,10 @@
         + '.zone-exercices{margin-top:0 !important;}'
         + '.exo-pts,.memo-pts,.memo-reserve{display:none !important;}'
         + '.copier-fleche-apres,.copier-texte-arabe,.copier-texte-arabe-pointille{background:transparent !important;}'
-        + '.quiz-case,.relier-point{background:transparent !important;}';
+        + '.quiz-case,.relier-point{background:transparent !important;}'
+        /* Images : le blanc prend la couleur du fond en sépia / sombre */
+        + ':host-context(html.lecture-sepia) img{mix-blend-mode:multiply;}'
+        + ':host-context(html.lecture-sombre) img{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen;}';
 
       zone.innerHTML = '';
       var hote = document.createElement('div');
