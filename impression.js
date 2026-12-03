@@ -1622,6 +1622,42 @@ body { font-size: 12pt; }
 .texte-colonnes .print-img { max-width: 100% !important; }
 .texte-colonnes .paragraphe p .source-marge { max-width: 40%; }
 
+/* Taille par défaut : entre normal et serré */
+.page .entete-eleve { margin-bottom: 3px !important; padding: 3px 0 2px !important; }
+.page .bandeau-titre { padding: 4px 0 3px !important; margin-bottom: 4px !important; }
+.page .bandeau-titre h1 { font-size: 20.5pt !important; }
+.page .vocab-haut { margin: 7px 0 6px !important; padding-top: 6px !important; padding-bottom: 7px !important; }
+.page .vocab-haut .vocab-liste li { font-size: 9.8pt !important; margin-bottom: 2px !important; line-height: 1.35 !important; }
+.page .texte-zone { margin-top: 22px !important; margin-bottom: 7px !important; }
+.page .paragraphe { margin-bottom: 6px !important; }
+.page .paragraphe p { font-size: 12.8pt !important; line-height: 1.45 !important; text-indent: 1.35em !important; margin-bottom: 0 !important; }
+.page .paragraphe.lettrine p:first-child { text-indent: 0 !important; }
+.page .paragraphe.lettrine p:first-child::first-letter { font-size: 3.25em !important; padding: 4px 7px 0 0 !important; }
+.page .texte-colonnes { column-gap: 19px !important; }
+.page .texte-colonnes .paragraphe p { font-size: 12.4pt !important; line-height: 1.44 !important; text-indent: 1.25em !important; }
+.page .zone-exercices { margin-top: 16px !important; }
+.page .zone-exercices .titre-questions-filets { margin-bottom: 13px !important; }
+.page .enonce-exo { margin: 12px 0 8px !important; }
+.page .enonce-texte { font-size: 11.5pt !important; line-height: 1.52 !important; }
+.page .enonce-description { font-size: 11.3pt !important; line-height: 1.5 !important; }
+.page .exo { margin-bottom: 10px !important; padding-bottom: 7px !important; }
+.page .consigne-exo { font-size: 10.5pt !important; margin-bottom: 3px !important; }
+.page .exo-ligne { margin-top: 2px !important; gap: 7px !important; }
+.page .exo-texte, .page .quiz-rep, .page .tt-phrase-print,
+.page .exo-texte-vf, .page .memo-texte, .page .relier-ligne-item,
+.page .ordre-grille, .page .col-mot { font-size: 11pt !important; line-height: 1.42 !important; }
+.page .quiz-reponses { margin-top: 3px !important; row-gap: 2px !important; }
+.page .open-ligne { height: 21px !important; margin-bottom: 12px !important; }
+.page .carte-ligne-courte { height: 14px !important; margin-top: 3px !important; }
+.page .col-cell { min-height: 26px !important; }
+.page .exos-2col-flex { margin-bottom: 9px !important; }
+.page .zone-memo { margin: 15px 0 8px !important; padding: 10px 17px !important; }
+.page .zone-memorisation { margin-top: 16px !important; }
+.page .memo-item { padding: 4.5px 0 !important; }
+.page .note-bas { margin-top: 14px !important; padding-top: 8px !important; }
+.page .pied-page { margin: 13px 0 5px !important; padding-top: 6px !important; }
+.page .sous-titre-exo { margin: 5px 0 3px !important; font-size: 11.5pt !important; }
+
 /* Lecture dense : commande texte:serré — toute la feuille (texte + exercices) */
 .page-serree .entete-eleve { margin-bottom: 2px; padding: 2px 0; }
 .page-serree .bandeau-titre { padding: 2px 0; margin-bottom: 2px; }
