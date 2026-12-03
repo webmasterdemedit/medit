@@ -816,7 +816,18 @@ body {
 @supports not (zoom: 1) {
   .page { font-size: ${zoom}%; }
 }
-
+/* ============================================================
+   ARABE JAMAIS EN ITALIQUE (vocabulaire, citations, partout)
+   ============================================================ */
+@font-face {
+  font-family: 'ArabeDroit';
+  src: url('/medit/fonts/Janna LT Bold.ttf') format('truetype');
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+.memo-mot, .vocab-mot, .vocab-def, em, i, blockquote, .citation {
+  font-family: 'ArabeDroit', 'Georgia', serif;
+  font-synthesis: none;
+}
 .arabe, [lang="ar"] {
   font-family: 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif !important;
   font-size: 1.5em; line-height: 1.1; vertical-align: middle;
