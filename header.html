@@ -175,13 +175,17 @@ function calculerNav() {
     var cat = actuel.categorie || '';
     liste = trierDansCategorie(liste.filter(function(t) { return (t.categorie || '') === cat; }));
   }
+  var tPrec = null, tSuiv = null;
   for (var i = 0; i < liste.length; i++) {
     if (String(liste[i].id) === id) {
-      navGlobale.precedent = i > 0 ? '/medit/texte.html?id=' + encodeURIComponent(liste[i - 1].id) : null;
-      navGlobale.suivant = i < liste.length - 1 ? '/medit/texte.html?id=' + encodeURIComponent(liste[i + 1].id) : null;
+      tPrec = i > 0 ? liste[i - 1] : null;
+      tSuiv = i < liste.length - 1 ? liste[i + 1] : null;
       break;
     }
   }
+  navGlobale.precedent = tPrec ? '/medit/texte.html?id=' + encodeURIComponent(tPrec.id) : null;
+  navGlobale.suivant = tSuiv ? '/medit/texte.html?id=' + encodeURIComponent(tSuiv.id) : null;
+  afficherNavArticles(tPrec, tSuiv, mode, actuel);
   var g = document.getElementById('simpleFlecheGauche'), d = document.getElementById('simpleFlecheDroite');
   if (g) g.title = mode === 'theme' ? 'Chapitre précédent (' + (actuel.categorie || 'thème') + ')' : 'Texte plus ancien';
   if (d) d.title = mode === 'theme' ? 'Chapitre suivant (' + (actuel.categorie || 'thème') + ')' : 'Texte plus récent';
@@ -279,6 +283,37 @@ function choisirNiveauSommaire(n) {
   afficherSommaire();
 }
 
+// En bas du texte : deux « articles » précédent / suivant
+function titreSansNum(t) { return String(t || '').replace(/^\s*\d+\s+/, '').trim(); }
+function afficherNavArticles(tPrec, tSuiv, mode, actuel) {
+  var cont = document.getElementById('texteContainer');
+  if (!cont) return;
+  var nav = document.getElementById('navArticles');
+  if (!nav) {
+    nav = document.createElement('nav');
+    nav.id = 'navArticles'; nav.className = 'nav-articles';
+    cont.parentNode.insertBefore(nav, cont.nextSibling);
+  }
+  function carte(t, sens) {
+    if (!t) return '<div class="nav-article vide"></div>';
+    var n = numeroDuTitre(t.titre);
+    var etiquette = mode === 'theme'
+      ? (sens === 'prec' ? '← Chapitre précédent' : 'Chapitre suivant →')
+      : (sens === 'prec' ? '← Texte plus ancien' : 'Texte plus récent →');
+    var sous = mode === 'theme'
+      ? (n !== Infinity ? 'Chapitre ' + n : (t.categorie || ''))
+      : (t.categorie ? '#' + t.categorie : '');
+    return '<a class="nav-article ' + sens + '" href="/medit/texte.html?id=' + encodeURIComponent(t.id) + '">'
+      + '<span class="nav-article-sens">' + etiquette + '</span>'
+      + '<span class="nav-article-titre">' + echapSom(titreSansNum(t.titre)) + '</span>'
+      + (sous ? '<span class="nav-article-sous">' + echapSom(sous) + '</span>' : '')
+      + '</a>';
+  }
+  nav.innerHTML = (tPrec || tSuiv)
+    ? '<div class="nav-articles-orn">❧</div><div class="nav-articles-ligne">' + carte(tPrec, 'prec') + carte(tSuiv, 'suiv') + '</div>'
+    : '';
+}
+
 function lienNav(sens) {
   return sens === 'suivant' ? navGlobale.suivant : navGlobale.precedent;
 }
@@ -299,8 +334,18 @@ function majFleches() {
 function installerBords() {
   var h = document.documentElement;
   var BORD = 40;
+  // En-tête sobre (titre + slogan), visible quand la souris monte en haut
+  var ent = document.createElement('header');
+  ent.className = 'entete-sobre';
+  ent.innerHTML = '<a href="/medit/index.html" class="entete-sobre-titre">☪︎ Kitab wa Hikmah</a>'
+    + '<span class="entete-sobre-slogan">Des textes méthodiques et pratiques pour apprendre la religion et la langue arabe.</span>';
+  document.body.appendChild(ent);
+
   document.addEventListener('mousemove', function(e) {
     var x = e.clientX, w = window.innerWidth, t = e.target;
+    // Haut
+    if (e.clientY <= 30 && x > BORD && x < w - BORD) h.classList.add('voir-haut');
+    else if (!(t.closest && t.closest('.entete-sobre'))) h.classList.remove('voir-haut');
     // Gauche
     if (x <= BORD) h.classList.add('voir-gauche');
     else if (!(t.closest && t.closest('.lecture-sommaire, .simple-fleche.gauche'))) h.classList.remove('voir-gauche');
@@ -313,7 +358,7 @@ function installerBords() {
       var b = document.getElementById('outilImprimer'); if (b) b.classList.remove('actif');
     }
   }, { passive: true });
-  document.addEventListener('mouseleave', function() { h.classList.remove('voir-gauche', 'voir-droite'); });
+  document.addEventListener('mouseleave', function() { h.classList.remove('voir-gauche', 'voir-droite', 'voir-haut'); });
 
   // Écrans tactiles : deux petits boutons discrets pour ouvrir les bords
   var tg = document.createElement('button');
@@ -466,6 +511,45 @@ function marquerCitations() {
     if (/^\s*«/.test(em.textContent) && em.textContent.length > 40) em.classList.add('citation-bloc');
   });
   majProgression();
+}
+
+// Ctrl+P : « Imprimer le texte avec des exercices » (présentation impression.js)
+// Ctrl+S : la même chose, pour enregistrer en PDF
+function imprimerTexteComplet(pourPdf) {
+  var b = document.querySelector('#colonneLaterale .bloc-actions-texte button[onclick*="complet"]')
+       || document.querySelector('.bloc-actions-texte button[onclick*="complet"]');
+  var lienPdf = document.querySelector('#colonneLaterale .bloc-actions-texte a.btn-imprimer');
+  if (b) b.click();
+  else if (lienPdf) { window.open(lienPdf.href, '_blank'); return; }
+  else { alert('Impression pas encore prête, réessayez dans un instant.'); return; }
+  if (pourPdf) afficherAvis('Dans la fenêtre d\'impression, choisissez « Enregistrer au format PDF ».');
+}
+function afficherAvis(texte) {
+  var a = document.getElementById('avisLecture');
+  if (!a) { a = document.createElement('div'); a.id = 'avisLecture'; a.className = 'avis-lecture'; document.body.appendChild(a); }
+  a.textContent = texte; a.classList.add('visible');
+  clearTimeout(a._t); a._t = setTimeout(function() { a.classList.remove('visible'); }, 6000);
+}
+document.addEventListener('keydown', function(e) {
+  if (!estSurUnTexte() || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+  var k = (e.key || '').toLowerCase();
+  if (k === 'p') { e.preventDefault(); imprimerTexteComplet(false); }
+  else if (k === 's') { e.preventDefault(); imprimerTexteComplet(true); }
+});
+
+// Bande verticale à gauche du texte : signature du site, niveau, tags
+function afficherBandeTexte() {
+  var t = window.texteActuel;
+  if (!t) return;
+  var b = document.getElementById('bandeTexte');
+  if (!b) { b = document.createElement('aside'); b.id = 'bandeTexte'; b.className = 'bande-texte'; document.body.appendChild(b); }
+  var tags = (t.tags || []).map(function(x) { return String(x).trim(); }).filter(Boolean);
+  var niv = String(t.niveau == null ? '' : t.niveau).trim();
+  b.innerHTML = '<span class="bande-signature">Kitab wa Hikmah</span>'
+    + (niv ? '<span class="bande-sep">·</span><span class="bande-niveau">niveau ' + echapSom(niv) + '</span>' : '')
+    + (tags.length ? '<span class="bande-sep">·</span>' + tags.map(function(x) {
+        return '<a class="bande-tag" href="/medit/tag.html?tag=' + encodeURIComponent(x) + '">#' + echapSom(x) + '</a>';
+      }).join(' ') : '');
 }
 
 // Flèches du clavier
