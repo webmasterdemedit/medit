@@ -26,13 +26,87 @@
   html.mode-simple .tags-haut,
   html.mode-simple .validation-texte-info { display: none !important; }
 
-  /* Fond tout blanc */
+  /* Couleurs de lecture : blanc (défaut), sépia, sombre */
+  html.mode-simple {
+    --lect-bg: #ffffff; --lect-txt: #1a1712; --lect-doux: #6b6357; --lect-trait: #d8d2c6;
+    --text: var(--lect-txt); --text-secondary: var(--lect-doux); --text-muted: var(--lect-doux);
+    --border-hover: var(--lect-trait); --bg: var(--lect-bg); --bg-paper: var(--lect-bg);
+  }
+  html.mode-simple.lecture-sepia { --lect-bg: #f5ecd9; --lect-txt: #3b2f20; --lect-doux: #7a6a52; --lect-trait: #d9c9a8; }
+  html.mode-simple.lecture-sombre { --lect-bg: #16161a; --lect-txt: #dcd6c8; --lect-doux: #8f8a7f; --lect-trait: #3a3a40; }
+
   html.mode-simple, html.mode-simple body,
   html.mode-simple .page, html.mode-simple .page-texte,
   html.mode-simple #texteContainer, html.mode-simple .feuille-texte,
   html.mode-simple .zone-memo, html.mode-simple .carte-impr {
-    background: #fff !important; box-shadow: none !important; border-color: transparent !important;
+    background: var(--lect-bg) !important; color: var(--lect-txt) !important;
+    box-shadow: none !important; border-color: transparent !important;
+    transition: background .3s, color .3s;
   }
+
+  /* 1. Police de livre */
+  html.mode-simple .feuille-texte,
+  html.mode-simple .feuille-texte .paragraphe p {
+    font-family: 'EB Garamond', Garamond, Georgia, serif !important;
+  }
+  html.mode-simple .feuille-texte .paragraphe p {
+    font-size: 19px !important; line-height: 1.75 !important; margin-bottom: 14px !important;
+  }
+
+  /* 2. Colonne étroite */
+  html.mode-simple .page-texte { max-width: 680px !important; }
+
+  /* 3. Titre élégant */
+  html.mode-simple .feuille-texte .bandeau-titre h1 {
+    font-family: 'Cormorant SC', 'EB Garamond', serif !important;
+    text-transform: none !important; font-variant: small-caps;
+    font-weight: 600 !important; font-size: 34px !important; letter-spacing: 2px !important;
+  }
+  html.mode-simple .feuille-texte .numero-texte {
+    background: transparent !important; color: var(--lect-doux) !important;
+    font-family: 'Cormorant SC', serif !important; font-size: 18px !important; letter-spacing: 3px;
+  }
+  html.mode-simple .feuille-texte .sous-titre-filets::after { display: none; }
+  html.mode-simple .feuille-texte .sous-titre-filets::before {
+    content: "❧"; flex: none; border: none; font-size: 20px; color: var(--lect-doux);
+  }
+  html.mode-simple .feuille-texte .texte-zone { margin-top: 44px !important; }
+
+  /* 4. Grande lettrine */
+  html.mode-simple .feuille-texte .paragraphe.lettrine p:first-child::first-letter {
+    font-family: 'Cormorant SC', 'EB Garamond', serif; font-size: 4.2em;
+    line-height: .8; padding: 6px 10px 0 0; font-weight: 600; color: var(--lect-txt);
+  }
+
+  /* 5. Citations mises en valeur */
+  html.mode-simple .feuille-texte .citation-bloc {
+    display: block; text-align: center; font-style: italic;
+    margin: 22px 8% !important; font-size: 1.05em; color: var(--lect-txt) !important;
+  }
+  html.mode-simple .feuille-texte .arabe { font-size: 1.35em; line-height: 1.9; }
+  html.mode-simple .feuille-texte .source-marge,
+  html.mode-simple .feuille-texte .source-discrete { color: var(--lect-doux) !important; }
+
+  /* 6. Apparition douce */
+  @keyframes lectureFondu { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  html.mode-simple #texteContainer .feuille-texte { animation: lectureFondu .7s ease both; }
+
+  /* 7. Barre de progression */
+  .lecture-progression {
+    display: none; position: fixed; top: 0; left: 0; height: 2px; width: 0;
+    background: var(--lect-txt, #222); opacity: .55; z-index: 9002; transition: width .1s linear;
+  }
+  html.mode-simple .lecture-progression { display: block; }
+
+  /* Fermer (×) à côté de la lune */
+  .lecture-fermer {
+    display: none; position: fixed; top: 16px; right: 64px; z-index: 9001;
+    width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--lect-trait, #ddd);
+    background: var(--lect-bg, #fff); color: var(--lect-txt, #222);
+    cursor: pointer; font-size: 18px; align-items: center; justify-content: center; opacity: .5;
+  }
+  .lecture-fermer:hover { opacity: 1; }
+  html.mode-simple .lecture-fermer { display: flex; }
 
   /* Une seule colonne */
   html.mode-simple .cartes-grille { display: block !important; }
@@ -50,8 +124,8 @@
   /* Lune flottante pour sortir (l'en-tête est caché) */
   .lune-sortie {
     display: none; position: fixed; top: 16px; right: 16px; z-index: 9001;
-    width: 40px; height: 40px; border-radius: 50%; border: 1px solid #ddd;
-    background: #fff; cursor: pointer; font-size: 18px; color: #222;
+    width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--lect-trait, #ddd);
+    background: var(--lect-bg, #fff); cursor: pointer; font-size: 18px; color: var(--lect-txt, #222);
     align-items: center; justify-content: center; opacity: .5;
   }
   .lune-sortie:hover { opacity: 1; }
@@ -74,12 +148,12 @@
     display: none;
     position: fixed; top: 50%; transform: translateY(-50%);
     width: 44px; height: 44px; border-radius: 50%;
-    border: 1px solid var(--border, #ccc);
-    background: var(--bg-paper, #fff); color: var(--text, #222);
+    border: 1px solid var(--lect-trait, #ccc);
+    background: var(--lect-bg, #fff); color: var(--lect-txt, #222); opacity: .6;
     font-size: 20px; line-height: 1; cursor: pointer; z-index: 9000;
     align-items: center; justify-content: center; text-decoration: none;
   }
-  .simple-fleche:hover { background: var(--bg-hover, #f3f3f3); }
+  .simple-fleche:hover { opacity: 1; }
   .simple-fleche.gauche { left: 16px; }
   .simple-fleche.droite { right: 16px; }
   .simple-fleche.desactive { opacity: .25; pointer-events: none; }
@@ -97,9 +171,12 @@
       if (surTexte && localStorage.getItem('mode_simple') === '1') {
         document.documentElement.classList.add('mode-simple');
       }
+      var fond = localStorage.getItem('lecture_fond');
+      if (fond === 'sepia' || fond === 'sombre') document.documentElement.classList.add('lecture-' + fond);
     } catch (e) {}
   })();
 </script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+SC:wght@500;600&display=swap">
 
 <header class="site-header">
   <div class="header-inner">
@@ -293,17 +370,55 @@ document.addEventListener('DOMContentLoaded', function() {
   d.id = 'simpleFlecheDroite'; d.className = 'simple-fleche droite';
   d.title = 'Texte suivant'; d.textContent = '→';
   d.onclick = function() { allerNav('suivant'); };
+  // Lune : change le fond (blanc → sépia → sombre)
   var s = document.createElement('button');
-  s.className = 'lune-sortie'; s.title = 'Quitter le mode lecture'; s.textContent = '☾';
-  s.onclick = basculerModeSimple;
+  s.className = 'lune-sortie'; s.title = 'Changer le fond (blanc / sépia / sombre)'; s.textContent = '☾';
+  s.onclick = changerFondLecture;
+  // × : quitter le mode lecture
+  var x = document.createElement('button');
+  x.className = 'lecture-fermer'; x.title = 'Quitter le mode lecture'; x.textContent = '×';
+  x.onclick = basculerModeSimple;
+  // Barre de progression
+  var p = document.createElement('div');
+  p.className = 'lecture-progression'; p.id = 'lectureProgression';
   document.body.appendChild(g);
   document.body.appendChild(d);
   document.body.appendChild(s);
+  document.body.appendChild(x);
+  document.body.appendChild(p);
+  window.addEventListener('scroll', majProgression, { passive: true });
+  window.addEventListener('resize', majProgression);
+  new MutationObserver(marquerCitations).observe(document.body, { childList: true, subtree: true });
 
   // Les liens arrivent après le chargement du texte
   majFleches();
   new MutationObserver(majFleches).observe(document.body, { childList: true, subtree: true });
 });
+
+function changerFondLecture() {
+  var h = document.documentElement;
+  var actuel = h.classList.contains('lecture-sepia') ? 'sepia' : (h.classList.contains('lecture-sombre') ? 'sombre' : 'blanc');
+  var suivant = actuel === 'blanc' ? 'sepia' : (actuel === 'sepia' ? 'sombre' : 'blanc');
+  h.classList.remove('lecture-sepia', 'lecture-sombre');
+  if (suivant !== 'blanc') h.classList.add('lecture-' + suivant);
+  localStorage.setItem('lecture_fond', suivant);
+}
+
+function majProgression() {
+  var p = document.getElementById('lectureProgression');
+  if (!p) return;
+  var max = document.documentElement.scrollHeight - window.innerHeight;
+  p.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0) + '%';
+}
+
+// Citations « ... » en bloc centré
+function marquerCitations() {
+  document.querySelectorAll('.feuille-texte .paragraphe p em:not(.citation-ok)').forEach(function(em) {
+    em.classList.add('citation-ok');
+    if (/^\s*«/.test(em.textContent) && em.textContent.length > 40) em.classList.add('citation-bloc');
+  });
+  majProgression();
+}
 
 // Flèches du clavier
 document.addEventListener('keydown', function(e) {
