@@ -90,9 +90,17 @@
         DataManager.charger().catch(function() { return {}; })
       ]).then(function(res) {
         if (!res[0] || !res[0].success) {
-          localStorage.removeItem('code_classes');
-          erreurCode.textContent = (res[0] && res[0].message) || 'Code incorrect';
-          zoneCode.hidden = false; zoneSuivi.hidden = true; return;
+          if (estRefusCode(res[0])) {
+            // Code vraiment refusé : on le redemande
+            localStorage.removeItem('code_classes');
+            erreurCode.textContent = res[0].message;
+            zoneCode.hidden = false; zoneSuivi.hidden = true; return;
+          }
+          // Autre souci (script occupé…) : on garde le code et on propose de réessayer
+          zoneCode.hidden = true; zoneSuivi.hidden = false;
+          registre.innerHTML = '<div class="k-vide"><h2>Le script Google ne répond pas pour le moment</h2>'
+            + '<p>' + esc((res[0] && res[0].message) || '') + '</p><button class="k-btn" onclick="location.reload()">Réessayer</button></div>';
+          return;
         }
         zoneCode.hidden = true; zoneSuivi.hidden = false;
         eleves = res[0].eleves || [];
@@ -108,7 +116,8 @@
         remplirFiltres(); afficher();
       }).catch(function() {
         zoneCode.hidden = true; zoneSuivi.hidden = false;
-        registre.innerHTML = '<div class="k-vide"><h2>Connexion impossible au script Google</h2></div>';
+        registre.innerHTML = '<div class="k-vide"><h2>Connexion impossible au script Google</h2>'
+          + '<button class="k-btn" onclick="location.reload()">Réessayer</button></div>';
       });
     }
 

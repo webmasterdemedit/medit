@@ -119,6 +119,8 @@ function synchroniserTextes() {
   try { apres = sessionStorage.getItem('apres_synchro') === '1'; sessionStorage.removeItem('apres_synchro'); } catch (e) {}
   if (apres) { bandeauSynchro('Textes mis à jour ✓', 3500); return; }
   if (!estF5) return;
+  // Pas de synchronisation depuis la page de suivi : elle occuperait le script
+  if (document.documentElement.getAttribute('data-page') === 'registre') return;
   var url = (window.CONFIG && CONFIG.SCRIPT_URL);
   var pret = url ? Promise.resolve() : assurerDataManager();
   pret.then(function() {
@@ -528,11 +530,24 @@ function installerSuiviImpressions() {
 // ============================================================
 function codeClasses() { return localStorage.getItem('code_classes') || ''; }
 
-function appelEcole(action, params) {
+// Un refus du code (le seul cas où il faut redemander le code)
+function estRefusCode(d) { return !!(d && d.success === false && /^Code (incorrect|secret)/.test(d.message || '')); }
+
+// Appel au script avec le code. Google renvoie parfois une page d'erreur
+// passagère ou une erreur de Sheets (script occupé) : on réessaie 3 fois.
+function appelEcole(action, params, essai) {
+  essai = essai || 1;
   var q = Object.keys(params || {}).map(function(k) { return '&' + k + '=' + encodeURIComponent(params[k]); }).join('');
   return assurerDataManager().then(function() {
     return fetch(CONFIG.SCRIPT_URL + '?action=' + action + '&code=' + encodeURIComponent(codeClasses()) + q);
-  }).then(function(r) { return r.json(); });
+  }).then(function(r) { return r.json(); }).then(function(d) {
+    if (d && d.success === false && !estRefusCode(d) && essai < 3) throw new Error(d.message || 'erreur');
+    return d;
+  }).catch(function(err) {
+    if (essai >= 3) throw err;
+    return new Promise(function(ok) { setTimeout(ok, 1500 * essai); })
+      .then(function() { return appelEcole(action, params, essai + 1); });
+  });
 }
 
 function boiteImpression() {
@@ -578,8 +593,15 @@ function choisirClasse(texteId, titre, erreur) {
     + '<div class="bi-texte"><span>Chargement des classes…</span></div></div>';
   appelEcole('getClasses').then(function(d) {
     if (!d || !d.success) {
-      localStorage.removeItem('code_classes');
-      choisirClasse(texteId, titre, (d && d.message) || 'Classes indisponibles');
+      if (estRefusCode(d)) {
+        localStorage.removeItem('code_classes');
+        choisirClasse(texteId, titre, d.message);
+      } else {
+        boite.innerHTML = '<div class="bi-carte"><div class="bi-titre">pour quelle classe ?</div>'
+          + '<div class="bi-erreur">Le script Google ne répond pas pour le moment. Réessayez dans un instant.</div>'
+          + '<div class="bi-actions"><button class="k-btn" id="biFermer">Fermer</button></div></div>';
+        document.getElementById('biFermer').onclick = function() { boite.classList.remove('visible'); };
+      }
       return;
     }
     var classes = d.classes || [];
