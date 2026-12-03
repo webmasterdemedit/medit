@@ -408,6 +408,45 @@ function majPremiereLettre(s) {
 // GÉNÉRATION IMPRESSION
 // mode : 'complet' (défaut) | 'exercices' | 'rappel'
 // ============================================================
+// ============================================================
+// BANDE + NUMÉROS DE PAGE (correspondance avec le site)
+// Bande verticale dans la marge gauche, répétée sur chaque page :
+//   Kitab wa Hikmah · thème · niveau · #tags  (mêmes couleurs que le site)
+// Numéro de page en bas, dans le pied de page d'impression.
+// ============================================================
+function ajouterBandeEtNumeros(printHtml, texte) {
+  function e(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  var tags = (texte.tags || []).map(function(x) { return String(x).trim(); }).filter(Boolean);
+  var niv = String(texte.niveau == null ? '' : texte.niveau).trim();
+  var sep = ' <span class="bi-sep">·</span> ';
+  var bande = '<div class="bande-impression">'
+    + '<span class="bi-signature">Kitab wa Hikmah</span>'
+    + (texte.categorie ? sep + '<span class="bi-theme">' + e(texte.categorie) + '</span>' : '')
+    + (niv ? sep + '<span class="bi-niveau">niveau ' + e(niv) + '</span>' : '')
+    + (tags.length ? sep + tags.map(function(x) { return '<span class="bi-tag">#' + e(x) + '</span>'; }).join(' ') : '')
+    + '</div>';
+  var css = '<style>'
+    // La marge gauche passe de 1,7 cm à 0,6 cm et le contenu est décalé de 1,1 cm :
+    // le texte reste au même endroit, la bande prend place dans cet espace
+    + '@page { margin-left: 0.6cm; margin-bottom: 1.5cm;'
+    +   ' @bottom-center { content: counter(page); vertical-align: bottom; padding-bottom: 0.45cm;'
+    +   ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1.5px; color: #7a705f; } }'
+    + 'body { padding-left: 1.1cm !important; }'
+    + '.bande-impression { position: fixed; top: 0; bottom: 0; left: 0; width: 0.8cm;'
+    +   ' writing-mode: sideways-lr; text-align: center; line-height: 1.5;'
+    +   ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; font-weight: 600; letter-spacing: 2px; color: #7a705f; }'
+    + '@supports not (writing-mode: sideways-lr) { .bande-impression { writing-mode: vertical-rl; transform: rotate(180deg); } }'
+    + '.bande-impression span { white-space: nowrap; }'
+    + '.bande-impression .bi-signature { color: #1a1712; font-weight: 700; letter-spacing: 2.5px; }'
+    + '.bande-impression .bi-sep { color: #9a7b3c; font-weight: 700; margin: 0 2px; }'
+    + '.bande-impression .bi-theme { color: #2d6a4f; font-weight: 700; }'
+    + '.bande-impression .bi-niveau { color: #7a705f; text-transform: lowercase; }'
+    + '.bande-impression .bi-tag { font-family: "EB Garamond", serif; font-style: italic; letter-spacing: 1px; color: #7a705f; margin: 0 2px; }'
+    + '@media screen { .bande-impression { display: none; } }'
+    + '</style>';
+  return printHtml.replace('</head>', css + '</head>').replace('<body>', '<body>' + bande);
+}
+
 function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, options) {
   mode = mode || 'complet';
   imagesTheme = imagesTheme || {};
@@ -2259,6 +2298,10 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
 
   // Utilisé par livret.html : renvoie la page sans lancer l'impression
   if (options && options.retournerHtml) return printHtml;
+
+  // Impression directe : même bande que sur le site (à gauche, sur chaque page)
+  // et numéro de page tout en bas
+  printHtml = ajouterBandeEtNumeros(printHtml, texte);
 
   var iframe = document.createElement('iframe');
   iframe.style.position = 'fixed';

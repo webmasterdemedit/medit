@@ -57,6 +57,13 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - L'accueil (`index.html`) ouvre directement le dernier texte
   (sauf `index.html#connexion`, fenêtre de connexion).
 
+## Impression (impression.js)
+
+- Impression directe d'un texte : la même bande que sur le site (sans fond de
+  couleur) est répétée dans la marge gauche de chaque page, et le numéro de
+  page est en bas (`ajouterBandeEtNumeros`). Pas ajouté au livret ni aux
+  miniatures (`retournerHtml`).
+
 ## Page thème
 
 - Sommaire divisé par niveau, comme le sommaire des livrets (`livret.html`).
