@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr" data-page="tentatives">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mes tentatives</title>
+  <script>
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/medit/header.html', false);
+    xhr.send();
+    if (xhr.status === 200) { document.write(xhr.responseText); }
+  </script>
+</head>
+<body>
+
+  <div class="page k-page">
+    <h1 class="k-titre">Mes tentatives</h1>
+    <p class="k-sous-titre">Les exercices que vous avez faits en ligne, avec votre résultat.</p>
+
+    <div class="registre-filtres">
+      <label>Texte <select id="fTexte"></select></label>
+      <label>Thème <select id="fTheme"></select></label>
+      <label>Niveau <select id="fNiveau"></select></label>
+      <label>Résultat <select id="fResultat">
+        <option value="">Tous</option><option value="valide">Validés (65 % et plus)</option><option value="avoir">À revoir</option>
+      </select></label>
+      <button class="k-btn" onclick="reinitialiser()">Tout afficher</button>
+    </div>
+
+    <div class="registre-compte" id="compte"></div>
+    <div id="liste"></div>
+
+    <p class="tentatives-note">Ces résultats sont gardés dans ce navigateur, sur cet appareil.</p>
+  </div>
+
+  <script src="/medit/config.js"></script>
+  <script src="/medit/data-manager.js"></script>
+
+  <script>
+    var toutes = MesTentatives.lire().sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); });
+
+    function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function sansNum(t) { return String(t || '').replace(/^\s*\d+\s+/, '').trim(); }
+    function dateFr(iso) {
+      var d = new Date(iso); if (isNaN(d.getTime())) return '';
+      return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+        + ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function valeurs(cle, libelle) {
+      var vus = {};
+      toutes.forEach(function(e) { var v = libelle ? libelle(e) : e[cle]; if (v !== '' && v != null) vus[e[cle]] = v; });
+      return Object.keys(vus).map(function(k) { return [k, vus[k]]; })
+        .sort(function(a, b) { return String(a[1]).localeCompare(String(b[1]), 'fr', { numeric: true, sensitivity: 'base' }); });
+    }
+    function remplirSelect(id, paires, tous) {
+      document.getElementById(id).innerHTML = '<option value="">' + tous + '</option>' + paires.map(function(p) {
+        return '<option value="' + esc(p[0]) + '">' + esc(p[1]) + '</option>';
+      }).join('');
+    }
+    remplirSelect('fTexte', valeurs('texteId', function(e) { return sansNum(e.titre); }), 'Tous');
+    remplirSelect('fTheme', valeurs('theme'), 'Tous');
+    remplirSelect('fNiveau', valeurs('niveau', function(e) { return 'Niveau ' + e.niveau; }), 'Tous');
+
+    function filtrees() {
+      var t = fTexte.value, th = fTheme.value, n = fNiveau.value, r = fResultat.value;
+      return toutes.filter(function(e) {
+        if (t && String(e.texteId) !== t) return false;
+        if (th && e.theme !== th) return false;
+        if (n && String(e.niveau) !== n) return false;
+        var ok = (Number(e.pourcentage) || 0) >= MesTentatives.SEUIL;
+        if (r === 'valide' && !ok) return false;
+        if (r === 'avoir' && ok) return false;
+        return true;
+      });
+    }
+
+    function afficher() {
+      var liste = filtrees();
+      var valides = {}; liste.forEach(function(e) { if ((Number(e.pourcentage) || 0) >= MesTentatives.SEUIL) valides[e.texteId] = true; });
+      document.getElementById('compte').textContent = liste.length + ' tentative' + (liste.length > 1 ? 's' : '')
+        + ' · ' + Object.keys(valides).length + ' texte' + (Object.keys(valides).length > 1 ? 's' : '') + ' validé' + (Object.keys(valides).length > 1 ? 's' : '');
+      if (!liste.length) {
+        document.getElementById('liste').innerHTML = '<div class="k-vide"><span class="icone">◈</span><h2>Aucune tentative pour le moment</h2>'
+          + '<p>Faites les exercices sous un texte, puis cliquez sur « Envoyer » : votre résultat apparaîtra ici.</p></div>';
+        return;
+      }
+      var html = '<table class="registre-table"><thead><tr><th>Date</th><th>Texte</th><th>Thème</th><th>Niveau</th><th>Score</th><th></th></tr></thead><tbody>';
+      liste.forEach(function(e) {
+        var p = Number(e.pourcentage) || 0, ok = p >= MesTentatives.SEUIL;
+        html += '<tr>'
+          + '<td class="r-date">' + esc(dateFr(e.date)) + '</td>'
+          + '<td><a href="/medit/texte.html?id=' + encodeURIComponent(e.texteId) + '">' + esc(sansNum(e.titre)) + '</a></td>'
+          + '<td><span class="k-theme">' + (e.theme ? '<span class="d">#</span>' + esc(e.theme) : '') + '</span></td>'
+          + '<td class="r-doux">' + esc(e.niveau) + '</td>'
+          + '<td class="r-score' + (ok ? ' ok' : '') + '">' + esc(e.bonnes) + ' / ' + esc(e.total) + ' <span>· ' + p + ' %' + (ok ? ' ✓' : '') + '</span></td>'
+          + '<td><button class="r-suppr" title="Retirer" onclick="supprimer(\'' + esc(e.id) + '\')">×</button></td>'
+          + '</tr>';
+      });
+      document.getElementById('liste').innerHTML = html + '</tbody></table>';
+    }
+
+    function reinitialiser() { fTexte.value = fTheme.value = fNiveau.value = fResultat.value = ''; afficher(); }
+    function supprimer(id) {
+      if (!confirm('Retirer cette tentative ?')) return;
+      MesTentatives.supprimer(id);
+      toutes = toutes.filter(function(e) { return e.id !== id; });
+      afficher();
+    }
+    ['fTexte', 'fTheme', 'fNiveau', 'fResultat'].forEach(function(id) { document.getElementById(id).addEventListener('change', afficher); });
+    afficher();
+  </script>
+</body>
+</html>

@@ -102,7 +102,6 @@
 
 
   <script src="/medit/config.js"></script>
-  <script src="/medit/auth.js"></script>
   <script src="/medit/data-manager.js"></script>
   <script src="/medit/impression.js"></script>
   <script src="/medit/couverture.js"></script>
@@ -141,21 +140,7 @@
       return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
-    function getNomUtilisateurCourant() {
-      if (typeof getIdUtilisateur === 'function') {
-        var id = getIdUtilisateur();
-        if (id) return id;
-      }
-      var stock = localStorage.getItem('etudiant_id');
-      if (stock) return stock;
-
-      var inv = localStorage.getItem('invite_id');
-      if (!inv) {
-        inv = 'invite_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
-        localStorage.setItem('invite_id', inv);
-      }
-      return inv;
-    }
+    function getNomUtilisateurCourant() { return 'visiteur'; }
 
     function extraireNumeroTexte(titre) {
       if (!titre) return Infinity;
@@ -1125,27 +1110,23 @@
       };
 
       var noteGlobale = calculerNote();
-      var url = base + '?action=saveTentative'
-        + '&nom=' + encodeURIComponent(nom)
-        + '&texteId=' + encodeURIComponent(texteId)
-        + '&titre=' + encodeURIComponent(titre)
-        + '&bonnes=' + noteGlobale.total.bonnes
-        + '&total=' + noteGlobale.total.total
-        + '&choixQcm=' + encodeURIComponent(choixQcm)
-        + '&reponseOuverte=' + encodeURIComponent(reponseOuverteFinale)
-        + '&details=' + encodeURIComponent(JSON.stringify(details));
-
-      var promesse = fetch(url).then(function(r) { return r.json(); }).then(function() {
-        envoiEffectue = true;
-        if (texteActuel) verifierValidationTexte(texteActuel);
-      }).catch(function() {});
+      // Résultats gardés dans ce navigateur (page « Mes tentatives »)
+      var tb = noteGlobale.total.bonnes, tt = noteGlobale.total.total;
+      if (tt > 0) MesTentatives.ajouter({
+        texteId: texteId, titre: titre,
+        theme: texteActuel ? (texteActuel.categorie || '') : '',
+        niveau: texteActuel ? String(texteActuel.niveau == null ? '' : texteActuel.niveau) : '',
+        bonnes: tb, total: tt, pourcentage: tt > 0 ? Math.round(tb / tt * 100) : 0,
+        details: details, reponseOuverte: reponseOuverteFinale
+      });
+      envoiEffectue = true;
+      if (texteActuel) verifierValidationTexte(texteActuel);
+      var promesse = Promise.resolve();
 
       if (!silencieux) {
         var statut = document.getElementById('envoiStatut');
         if (statut) {
-          statut.textContent = 'Envoi en cours...';
-          promesse.then(function() { statut.textContent = '✓ Réponses envoyées.'; })
-                  .catch(function() { statut.textContent = 'Erreur d\'envoi.'; });
+          statut.innerHTML = '✓ Résultat enregistré dans <a href="/medit/mes-tentatives.html">Mes tentatives</a>.';
         }
       }
       return promesse;
@@ -1161,14 +1142,11 @@
     }
 
     function verifierValidationTexte(texte) {
-      var nom = getNomUtilisateurCourant();
-      var base = (typeof SCRIPT_URL !== 'undefined') ? SCRIPT_URL : CONFIG.SCRIPT_URL;
-      fetch(base + '?action=getTentativeUtilisateur&nom=' + encodeURIComponent(nom) + '&texteId=' + encodeURIComponent(texte.id))
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-          if (data && data.valide) afficherBandeauValidation(data.date, data.pourcentage);
-        })
-        .catch(function() {});
+      var m = MesTentatives.meilleuresParTexte()[String(texte.id)];
+      if (m && m.valide) {
+        var d = new Date(m.date);
+        afficherBandeauValidation(isNaN(d.getTime()) ? '' : d.toLocaleDateString('fr-FR'), m.pourcentage);
+      }
     }
 
     function afficherBandeauValidation(dateStr, pourcentage) {
@@ -1230,43 +1208,25 @@
       if (ouvert && !annotationChargee && texteActuel) chargerAnnotation(texteActuel.id);
     }
 
+    // Ma note sur ce texte : gardée dans ce navigateur
     function chargerAnnotation(texteId) {
-      var nom = getNomUtilisateurCourant();
-      var base = (typeof SCRIPT_URL !== 'undefined') ? SCRIPT_URL : CONFIG.SCRIPT_URL;
       var ta = document.getElementById('annotationTextarea');
-      var statut = document.getElementById('annotationStatut');
       if (!ta) return;
-      ta.value = '';
-      if (statut) statut.textContent = 'Chargement...';
-      fetch(base + '?action=getAnnotation&nom=' + encodeURIComponent(nom) + '&texteId=' + encodeURIComponent(texteId))
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-          ta.value = (data && data.annotation) ? data.annotation : '';
-          annotationChargee = true;
-          if (statut) statut.textContent = '';
-        })
-        .catch(function() { if (statut) statut.textContent = 'Erreur de chargement.'; });
+      try { ta.value = localStorage.getItem('note_texte_' + texteId) || ''; } catch (e) { ta.value = ''; }
+      annotationChargee = true;
     }
 
     function enregistrerAnnotation() {
       if (!texteActuel) return;
-      var nom = getNomUtilisateurCourant();
-      var base = (typeof SCRIPT_URL !== 'undefined') ? SCRIPT_URL : CONFIG.SCRIPT_URL;
       var ta = document.getElementById('annotationTextarea');
       var statut = document.getElementById('annotationStatut');
       if (!ta) return;
       var valeur = ta.value;
-      if (statut) statut.textContent = 'Enregistrement...';
-      fetch(base + '?action=saveAnnotation'
-        + '&nom=' + encodeURIComponent(nom)
-        + '&texteId=' + encodeURIComponent(texteActuel.id)
-        + '&titre=' + encodeURIComponent(texteActuel.titre || '')
-        + '&annotation=' + encodeURIComponent(valeur))
-        .then(function(r) { return r.json(); })
-        .then(function() {
-          if (statut) statut.textContent = valeur.trim() === '' ? 'Note supprimée.' : '✓ Enregistré.';
-        })
-        .catch(function() { if (statut) statut.textContent = 'Erreur d\'enregistrement.'; });
+      try {
+        if (valeur.trim() === '') localStorage.removeItem('note_texte_' + texteActuel.id);
+        else localStorage.setItem('note_texte_' + texteActuel.id, valeur);
+        if (statut) statut.textContent = valeur.trim() === '' ? 'Note supprimée.' : '✓ Enregistrée dans ce navigateur.';
+      } catch (e) { if (statut) statut.textContent = 'Impossible d\'enregistrer.'; }
     }
 
     /* ============================================================

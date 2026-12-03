@@ -38,7 +38,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 ## Page texte
 
 - On ne voit que le texte. Souris au bord **gauche** : menu (Thèmes, Mots-clés,
-  Carnet, compte, puis liste des textes avec filtre **niveau** au-dessus et
+  Carnet, Obtenir un livret, Mes tentatives, puis liste des textes avec filtre **niveau** au-dessus et
   **Par date / Par thème**). Souris au bord **droit** : outils (☾ fond, ⎙ imprimer,
   ✍ note, ↗ partager, i mise en page). Sur téléphone : boutons ☰ et ⋯ (un toucher).
 - **Bande verticale** à gauche du texte : `Kitab wa Hikmah · thème · niveau · #tags`
@@ -58,8 +58,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   couverture verte, description, chapitres/niveaux, bouton). Liens de commande
   (Amazon) par thème dans `config.js` → `LIVRETS_COMMANDE` ; sans lien :
   « Feuilleter le livret » (`livret.html?cat=…`).
-- L'accueil (`index.html`) ouvre directement le dernier texte
-  (sauf `index.html#connexion`, fenêtre de connexion).
+- L'accueil (`index.html`, page minimale) ouvre directement le dernier texte.
 
 ## Impression (impression.js)
 
@@ -82,25 +81,27 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Si n > 0 : bandeau « Mise à jour des textes… », cache vidé, rechargement,
   puis « Textes mis à jour ✓ ». L'action doit exister dans le script Google.
 
-## Registre des impressions (page réservée, absente des menus)
+## Organisation (site presque statique, sans comptes)
 
-- `registre-impressions.html` : historique filtrable (élève, texte, niveau, thème),
-  export tableur. Ne pas l'ajouter aux menus.
-- Compte connecté : après chaque impression d'un texte (`imprimerTexte`, enveloppé
-  par `installerSuiviImpressions` dans `header.html`), fenêtre « pour quel élève ? »
-  (liste : `action=adminValidation`). Enregistré dans `localStorage.historique_impressions`
-  et envoyé à `action=saveImpression` ; lu aussi depuis `action=getImpressions`.
-  Ces deux actions sont à ajouter au script Google.
-
-## Impression pour une classe (école)
-
-- Lecture seule des Sheets de l'école (rien n'est créé côté site) : « Élèves »
-  (colonnes nom_complet, id_classe, statut) et « Structure » → Classes (nom).
-  Actions du script : `getClasses`, `getElevesClasse`, protégées par `CODE_CLASSES`
-  (code demandé une fois, gardé dans `localStorage.code_classes`).
-- Compte connecté + « Texte et exercices » : « Feuille vierge » ou « Pour une
-  classe… » → une copie par élève (`genererImpression(..., { copies })` →
-  `dupliquerPourCopies` dans impression.js), nom + classe remplis, nom de
-  l'élève en bas de chaque page (Chrome ne remet pas le n° de page à 1).
-- Le Code.gs n'est PAS dans le dépôt (public) : il contient les identifiants
-  des Sheets et le code secret.
+- Plus de comptes lecteur (connexion, Mon espace, validation supprimés).
+  `data-manager.js` : mêmes données pour tous (getTextesTous + getThemes, cache).
+- Visiteurs : quiz en ligne, résultats dans le navigateur (`MesTentatives`,
+  localStorage `mes_tentatives`) → page `mes-tentatives.html` (menu « Mes tentatives »).
+  « Ma note sur ce texte » : localStorage `note_texte_<id>`.
+- Mode enseignant = code secret (`localStorage.code_classes`, `estEnseignant()`),
+  vérifié par le script (`CODE_CLASSES`). Il débloque :
+  - à l'impression « Texte et exercices » : « Feuille vierge » / « Pour une classe… »
+    (une copie par élève, `genererImpression(..., { copies })`) ;
+  - après une impression : « pour quel élève ? » (élèves de l'école) ;
+  - `registre-impressions.html` = **Suivi des élèves** (absente des menus) :
+    filtres classe/élève/texte/niveau/thème, note /20 + appréciation dans le
+    tableau (`majImpression`), boutons à droite : ajouter une impression
+    (pré-remplie avec l'élève filtré), relevé de notes (PDF), progression par
+    thème, vocabulaire travaillé, export tableur.
+- École (lecture seule, rien n'est créé) : Sheet « Élèves » (nom_complet,
+  id_classe, statut) et « Structure » → Classes (nom).
+- Actions du script : publiques `getTextesTous`, `getTexte`, `getThemes`,
+  `getImages`, `getVersionSecondaire`, `synchroniser` ; avec code :
+  `saveImpression`, `getImpressions`, `majImpression`, `supprimerImpression`,
+  `getClasses`, `getElevesClasse`, `getEleves`.
+- Le `Code.gs` n'est PAS dans le dépôt (public) : identifiants des Sheets et code secret.

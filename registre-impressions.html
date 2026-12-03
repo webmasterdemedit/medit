@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Registre des impressions</title>
+  <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
     xhr.open('GET', '/medit/header.html', false);
@@ -15,129 +15,352 @@
 <body>
 
   <div class="page k-page">
-    <h1 class="k-titre">Registre des impressions</h1>
-    <p class="k-sous-titre">Pour quel élève chaque texte a été imprimé. Page réservée, absente des menus.</p>
+    <h1 class="k-titre">Suivi des élèves</h1>
+    <p class="k-sous-titre">Fiches imprimées, notes et appréciations. Page réservée, absente des menus.</p>
 
-    <div class="registre-filtres">
-      <label>Classe <select id="fClasse"></select></label>
-      <label>Élève <select id="fEleve"></select></label>
-      <label>Texte <select id="fTexte"></select></label>
-      <label>Niveau <select id="fNiveau"></select></label>
-      <label>Thème <select id="fTheme"></select></label>
-      <button class="k-btn" onclick="reinitialiser()">Tout afficher</button>
+    <!-- Code enseignant (une seule fois par appareil) -->
+    <div id="zoneCode" class="suivi-code" hidden>
+      <label>Code enseignant <input id="champCode" type="password" autocomplete="off"></label>
+      <button class="k-btn" onclick="validerCode()">Entrer</button>
+      <div id="erreurCode" class="suivi-erreur"></div>
     </div>
 
-    <div class="registre-compte" id="compte"></div>
-    <div id="registre"><div class="k-vide"><h2>Chargement…</h2></div></div>
+    <div id="zoneSuivi" hidden>
+      <div class="registre-filtres">
+        <label>Classe <select id="fClasse"></select></label>
+        <label>Élève <select id="fEleve"></select></label>
+        <label>Texte <select id="fTexte"></select></label>
+        <label>Niveau <select id="fNiveau"></select></label>
+        <label>Thème <select id="fTheme"></select></label>
+        <button class="k-btn" onclick="reinitialiser()">Tout afficher</button>
+      </div>
 
-    <div class="registre-bas">
-      <button class="k-btn" onclick="exporterCsv()">Exporter (tableur)</button>
+      <div class="suivi-corps">
+        <div class="suivi-principal">
+          <div id="encart"></div>
+          <div class="registre-compte" id="compte"></div>
+          <div id="registre"><div class="k-vide"><h2>Chargement…</h2></div></div>
+        </div>
+
+        <!-- Boutons à droite, au besoin -->
+        <aside class="suivi-outils">
+          <button class="k-btn" onclick="ouvrirAjout()">＋ Ajouter une impression</button>
+          <div id="outilsEleve" class="suivi-outils-eleve">
+            <div class="suivi-outils-titre" id="titreEleve"></div>
+            <button class="k-btn" onclick="releveDeNotes()">Relevé de notes (PDF)</button>
+            <button class="k-btn" onclick="afficherProgression()">Progression par thème</button>
+            <button class="k-btn" onclick="afficherVocabulaire()">Vocabulaire travaillé</button>
+          </div>
+          <div class="suivi-astuce" id="astuceEleve">Choisissez un élève pour son relevé de notes, sa progression et son vocabulaire.</div>
+          <button class="k-btn suivi-export" onclick="exporterCsv()">Exporter (tableur)</button>
+        </aside>
+      </div>
     </div>
   </div>
 
   <script src="/medit/config.js"></script>
+  <script src="/medit/data-manager.js"></script>
 
   <script>
-    var toutes = [];
+    var toutes = [], eleves = [], textes = [], themes = [];
+    var MODES = { complet: 'Texte et exercices', exercices: 'Exercices', rappel: 'Texte seul', autre: 'Autre' };
 
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function sansNum(t) { return String(t || '').replace(/^\s*\d+\s+/, '').trim(); }
-    function dateFr(iso) {
+    function dateFr(iso, court) {
       var d = new Date(iso); if (isNaN(d.getTime())) return '';
-      return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
-        + ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      var j = d.toLocaleDateString('fr-FR', { day: 'numeric', month: court ? '2-digit' : 'short', year: 'numeric' });
+      return court ? j : j + ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     }
-    var MODES = { complet: 'Texte et exercices', exercices: 'Exercices', rappel: 'Texte seul' };
+    function noteNombre(n) { var x = parseFloat(String(n == null ? '' : n).replace(',', '.')); return isNaN(x) ? null : x; }
 
-    // Historique : ce navigateur + le Sheet (quand le script gère action=getImpressions)
-    function charger() {
-      var locales = lireImpressions();
-      fetch(CONFIG.SCRIPT_URL + '?action=getImpressions')
-        .then(function(r) { return r.json(); })
-        .then(function(d) { return (d && d.success && d.impressions) || []; })
-        .catch(function() { return []; })
-        .then(function(distantes) {
-          var parId = {};
-          distantes.concat(locales).forEach(function(e) { if (e && e.id) parId[e.id] = Object.assign(parId[e.id] || {}, e); });
-          toutes = Object.keys(parId).map(function(k) { return parId[k]; })
-            .sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); });
-          remplirFiltres();
-          afficher();
-        });
+    // ---------------- Code enseignant ----------------
+    function validerCode() {
+      var c = (champCode.value || '').trim(); if (!c) return;
+      localStorage.setItem('code_classes', c);
+      demarrer();
+    }
+    champCode.addEventListener('keydown', function(e) { if (e.key === 'Enter') validerCode(); });
+
+    function demarrer() {
+      if (!codeClasses()) { zoneCode.hidden = false; zoneSuivi.hidden = true; return; }
+      Promise.all([
+        appelEcole('getEleves'),
+        appelEcole('getImpressions'),
+        DataManager.charger().catch(function() { return {}; })
+      ]).then(function(res) {
+        if (!res[0] || !res[0].success) {
+          localStorage.removeItem('code_classes');
+          erreurCode.textContent = (res[0] && res[0].message) || 'Code incorrect';
+          zoneCode.hidden = false; zoneSuivi.hidden = true; return;
+        }
+        zoneCode.hidden = true; zoneSuivi.hidden = false;
+        eleves = res[0].eleves || [];
+        var distantes = (res[1] && res[1].success && res[1].impressions) || [];
+        textes = (res[2] && (res[2].tousLesTextes || res[2].textes)) || [];
+        themes = (res[2] && res[2].themes) || [];
+        // Impressions du Sheet + celles de ce navigateur pas encore envoyées
+        var parId = {};
+        lireImpressions().forEach(function(e) { if (e && e.id) parId[e.id] = e; });
+        distantes.forEach(function(e) { parId[e.id] = Object.assign(parId[e.id] || {}, e); });
+        toutes = Object.keys(parId).map(function(k) { return parId[k]; })
+          .sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); });
+        remplirFiltres(); afficher();
+      }).catch(function() {
+        zoneCode.hidden = true; zoneSuivi.hidden = false;
+        registre.innerHTML = '<div class="k-vide"><h2>Connexion impossible au script Google</h2></div>';
+      });
     }
 
-    function valeurs(cle, libelle) {
-      var vus = {};
-      toutes.forEach(function(e) { var v = libelle ? libelle(e) : e[cle]; if (v !== '' && v != null) vus[e[cle]] = v; });
-      return Object.keys(vus).map(function(k) { return [k, vus[k]]; })
-        .sort(function(a, b) { return String(a[1]).localeCompare(String(b[1]), 'fr', { numeric: true, sensitivity: 'base' }); });
+    // ---------------- Filtres ----------------
+    function classeDe(nom) {
+      for (var i = 0; i < eleves.length; i++) if (eleves[i].nomComplet === nom) return eleves[i].classe;
+      return '';
     }
-    function remplirSelect(id, paires, tous) {
+    function paires(liste) {
+      return liste.sort(function(a, b) { return String(a[1]).localeCompare(String(b[1]), 'fr', { numeric: true, sensitivity: 'base' }); });
+    }
+    function remplirSelect(id, liste, tous) {
       var sel = document.getElementById(id), avant = sel.value;
-      sel.innerHTML = '<option value="">' + tous + '</option>' + paires.map(function(p) {
+      sel.innerHTML = '<option value="">' + tous + '</option>' + liste.map(function(p) {
         return '<option value="' + esc(p[0]) + '">' + esc(p[1]) + '</option>';
       }).join('');
       sel.value = avant;
     }
     function remplirFiltres() {
-      remplirSelect('fClasse', valeurs('classe'), 'Toutes');
-      remplirSelect('fEleve', valeurs('eleve'), 'Tous');
-      remplirSelect('fTexte', valeurs('texteId', function(e) { return sansNum(e.titre); }), 'Tous');
-      remplirSelect('fNiveau', valeurs('niveau', function(e) { return 'Niveau ' + e.niveau; }), 'Tous');
-      remplirSelect('fTheme', valeurs('theme'), 'Tous');
+      var classes = {}, nomsEleves = {}, txt = {}, niv = {}, th = {};
+      eleves.forEach(function(e) { classes[e.classe] = true; });
+      toutes.forEach(function(e) {
+        if (e.classe) classes[e.classe] = true;
+        if (e.texteId) txt[e.texteId] = sansNum(e.titre);
+        if (e.niveau !== '' && e.niveau != null) niv[e.niveau] = 'Niveau ' + e.niveau;
+        if (e.theme) th[e.theme] = e.theme;
+      });
+      var c = fClasse.value;
+      eleves.forEach(function(e) { if (!c || e.classe === c) nomsEleves[e.nomComplet] = e.nomComplet; });
+      toutes.forEach(function(e) { if (e.eleve && (!c || e.classe === c)) nomsEleves[e.eleve] = e.eleve; });
+      remplirSelect('fClasse', paires(Object.keys(classes).map(function(k) { return [k, k]; })), 'Toutes');
+      remplirSelect('fEleve', paires(Object.keys(nomsEleves).map(function(k) { return [k, k]; })), 'Tous');
+      remplirSelect('fTexte', paires(Object.keys(txt).map(function(k) { return [k, txt[k]]; })), 'Tous');
+      remplirSelect('fNiveau', paires(Object.keys(niv).map(function(k) { return [k, niv[k]]; })), 'Tous');
+      remplirSelect('fTheme', paires(Object.keys(th).map(function(k) { return [k, k]; })), 'Tous');
     }
-
     function filtrees() {
       var f = { classe: fClasse.value, eleve: fEleve.value, texteId: fTexte.value, niveau: fNiveau.value, theme: fTheme.value };
       return toutes.filter(function(e) {
-        return Object.keys(f).every(function(k) { return !f[k] || String(e[k]) === f[k]; });
+        return Object.keys(f).every(function(k) { return !f[k] || String(e[k] == null ? '' : e[k]) === f[k]; });
       });
     }
 
+    // ---------------- Tableau ----------------
     function afficher() {
       var liste = filtrees();
-      document.getElementById('compte').textContent = liste.length + ' impression' + (liste.length > 1 ? 's' : '');
+      var notes = liste.map(function(e) { return noteNombre(e.note); }).filter(function(n) { return n !== null; });
+      var moy = notes.length ? (notes.reduce(function(a, b) { return a + b; }, 0) / notes.length) : null;
+      compte.textContent = liste.length + ' impression' + (liste.length > 1 ? 's' : '')
+        + (moy !== null ? ' · moyenne ' + moy.toFixed(1).replace('.', ',') + ' / 20' : '');
+      // Boutons propres à l'élève
+      var el = fEleve.value;
+      outilsEleve.style.display = el ? 'flex' : 'none';
+      astuceEleve.style.display = el ? 'none' : 'block';
+      titreEleve.textContent = el ? el + (classeDe(el) ? ' · ' + classeDe(el) : '') : '';
       if (!liste.length) {
-        document.getElementById('registre').innerHTML = '<div class="k-vide"><span class="icone">◈</span><h2>Aucune impression enregistrée</h2>'
-          + '<p>Connectez-vous, imprimez un texte, puis choisissez l\'élève dans la fenêtre qui s\'ouvre.</p></div>';
+        registre.innerHTML = '<div class="k-vide"><span class="icone">◈</span><h2>Aucune impression</h2>'
+          + '<p>Imprimez un texte (mode enseignant) ou ajoutez-en une avec le bouton à droite.</p></div>';
         return;
       }
-      var html = '<table class="registre-table"><thead><tr><th>Date</th><th>Classe</th><th>Élève</th><th>Texte</th><th>Thème</th><th>Niveau</th><th>Impression</th><th></th></tr></thead><tbody>';
+      var html = '<table class="registre-table suivi-table"><thead><tr><th>Date</th><th>Classe</th><th>Élève</th><th>Texte</th><th>Thème</th><th>Niv.</th>'
+        + '<th>Note / 20</th><th>Appréciation</th><th></th></tr></thead><tbody>';
       liste.forEach(function(e) {
-        html += '<tr>'
-          + '<td class="r-date">' + esc(dateFr(e.date)) + '</td>'
+        html += '<tr data-id="' + esc(e.id) + '">'
+          + '<td class="r-date">' + esc(dateFr(e.date, true)) + '</td>'
           + '<td class="r-doux">' + esc(e.classe || '') + '</td>'
           + '<td class="r-eleve">' + esc(e.eleve) + '</td>'
-          + '<td><a href="/medit/texte.html?id=' + encodeURIComponent(e.texteId) + '">' + esc(sansNum(e.titre)) + '</a></td>'
+          + '<td><a href="/medit/texte.html?id=' + encodeURIComponent(e.texteId) + '">' + esc(sansNum(e.titre)) + '</a>'
+          +   '<div class="r-type">' + esc(MODES[e.mode] || e.mode || '') + '</div></td>'
           + '<td><span class="k-theme">' + (e.theme ? '<span class="d">#</span>' + esc(e.theme) : '') + '</span></td>'
           + '<td class="r-doux">' + esc(e.niveau) + '</td>'
-          + '<td class="r-doux">' + esc(MODES[e.mode] || e.mode) + '</td>'
-          + '<td><button class="r-suppr" title="Retirer de ce navigateur" onclick="supprimer(\'' + esc(e.id) + '\')">×</button></td>'
+          + '<td><input class="r-note" inputmode="decimal" value="' + esc(e.note || '') + '" onchange="enregistrerNote(this)"></td>'
+          + '<td><input class="r-appr" value="' + esc(e.appreciation || '') + '" placeholder="…" onchange="enregistrerNote(this)"></td>'
+          + '<td><button class="r-suppr" title="Supprimer" onclick="supprimer(\'' + esc(e.id) + '\')">×</button></td>'
           + '</tr>';
       });
-      document.getElementById('registre').innerHTML = html + '</tbody></table>';
+      registre.innerHTML = html + '</tbody></table>';
     }
 
-    function reinitialiser() { fClasse.value = fEleve.value = fTexte.value = fNiveau.value = fTheme.value = ''; afficher(); }
+    function trouver(id) { for (var i = 0; i < toutes.length; i++) if (toutes[i].id === id) return toutes[i]; return null; }
+
+    function enregistrerNote(champ) {
+      var tr = champ.closest('tr'), e = trouver(tr.getAttribute('data-id')); if (!e) return;
+      e.note = (tr.querySelector('.r-note').value || '').trim().replace('.', ',');
+      e.appreciation = (tr.querySelector('.r-appr').value || '').trim();
+      tr.querySelector('.r-note').value = e.note;
+      tr.classList.add('r-envoi');
+      appelEcole('majImpression', { id: e.id, note: e.note, appreciation: e.appreciation }).then(function(d) {
+        tr.classList.remove('r-envoi'); tr.classList.toggle('r-erreur', !(d && d.success));
+        if (d && d.success) afficherAvis('Enregistré.');
+      }).catch(function() { tr.classList.remove('r-envoi'); tr.classList.add('r-erreur'); });
+    }
 
     function supprimer(id) {
-      if (!confirm('Retirer cette ligne de l\'historique de ce navigateur ?')) return;
+      if (!confirm('Supprimer cette ligne du suivi ?')) return;
+      appelEcole('supprimerImpression', { id: id }).catch(function() {});
       ecrireImpressions(lireImpressions().filter(function(e) { return e.id !== id; }));
       toutes = toutes.filter(function(e) { return e.id !== id; });
       remplirFiltres(); afficher();
     }
 
+    function reinitialiser() { fClasse.value = fEleve.value = fTexte.value = fNiveau.value = fTheme.value = ''; encart.innerHTML = ''; remplirFiltres(); afficher(); }
+
+    // ---------------- Ajouter une impression (pré-rempli avec l'élève choisi) ----------------
+    function ouvrirAjout() {
+      var el = fEleve.value, cl = el ? classeDe(el) : fClasse.value;
+      var parTheme = {};
+      textes.forEach(function(t) { (parTheme[t.categorie || 'Sans thème'] = parTheme[t.categorie || 'Sans thème'] || []).push(t); });
+      var optTextes = Object.keys(parTheme).sort(function(a, b) { return a.localeCompare(b, 'fr'); }).map(function(th) {
+        return '<optgroup label="' + esc(th) + '">' + parTheme[th].map(function(t) {
+          return '<option value="' + esc(t.id) + '">' + esc(sansNum(t.titre)) + '</option>';
+        }).join('') + '</optgroup>';
+      }).join('');
+      var optEleves = eleves.filter(function(e) { return !cl || e.classe === cl; }).map(function(e) {
+        return '<option value="' + esc(e.nomComplet) + '"' + (e.nomComplet === el ? ' selected' : '') + '>' + esc(e.nomComplet) + ' · ' + esc(e.classe) + '</option>';
+      }).join('');
+      var aujourd = new Date().toISOString().slice(0, 10);
+      encart.innerHTML = '<div class="suivi-encart">'
+        + '<div class="suivi-encart-titre">ajouter une impression<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
+        + '<div class="suivi-form">'
+        +   '<label>Élève <select id="aEleve"><option value="">—</option>' + optEleves + '</select></label>'
+        +   '<label>Date <input id="aDate" type="date" value="' + aujourd + '"></label>'
+        +   '<label class="large">Texte <select id="aTexte"><option value="">—</option>' + optTextes + '</select></label>'
+        +   '<label>Impression <select id="aMode"><option value="complet">Texte et exercices</option><option value="exercices">Exercices</option><option value="rappel">Texte seul</option></select></label>'
+        +   '<label>Note / 20 <input id="aNote" inputmode="decimal"></label>'
+        +   '<label class="large">Appréciation <input id="aAppr"></label>'
+        + '</div>'
+        + '<div class="suivi-encart-actions"><button class="k-btn bi-ok" onclick="enregistrerAjout()">Enregistrer</button></div>'
+        + '</div>';
+    }
+
+    function enregistrerAjout() {
+      var eleve = aEleve.value, tid = aTexte.value;
+      if (!eleve) { aEleve.focus(); return; }
+      if (!tid) { aTexte.focus(); return; }
+      var t = textes.filter(function(x) { return String(x.id) === tid; })[0] || {};
+      var d = aDate.value ? new Date(aDate.value + 'T12:00:00') : new Date();
+      var e = {
+        id: 'imp_' + Date.now(), date: d.toISOString(), compte: 'enseignant', eleve: eleve, classe: classeDe(eleve),
+        texteId: tid, titre: t.titre || '', theme: t.categorie || '', niveau: String(t.niveau == null ? '' : t.niveau),
+        mode: aMode.value, note: (aNote.value || '').trim().replace('.', ','), appreciation: (aAppr.value || '').trim()
+      };
+      var liste = lireImpressions(); liste.push(e); ecrireImpressions(liste);
+      envoyerImpression(e);
+      toutes.unshift(e);
+      encart.innerHTML = '';
+      remplirFiltres(); afficher();
+      afficherAvis('Impression ajoutée pour ' + eleve + '.');
+    }
+
+    // ---------------- Outils de l'élève choisi ----------------
+    function lignesEleve() {
+      var el = fEleve.value;
+      return toutes.filter(function(e) { return e.eleve === el; })
+        .sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
+    }
+
+    function afficherProgression() {
+      var el = fEleve.value, lignes = lignesEleve();
+      var parTheme = {};
+      textes.forEach(function(t) { var k = t.categorie || 'Sans thème'; (parTheme[k] = parTheme[k] || { total: 0, faits: {}, notes: [] }).total++; });
+      lignes.forEach(function(e) {
+        var k = e.theme || 'Sans thème'; parTheme[k] = parTheme[k] || { total: 0, faits: {}, notes: [] };
+        parTheme[k].faits[e.texteId] = true;
+        var n = noteNombre(e.note); if (n !== null) parTheme[k].notes.push(n);
+      });
+      var lignesHtml = Object.keys(parTheme).filter(function(k) { return Object.keys(parTheme[k].faits).length; })
+        .sort(function(a, b) { return a.localeCompare(b, 'fr'); }).map(function(k) {
+          var p = parTheme[k], faits = Object.keys(p.faits).length, total = Math.max(p.total, faits);
+          var moy = p.notes.length ? (p.notes.reduce(function(a, b) { return a + b; }, 0) / p.notes.length).toFixed(1).replace('.', ',') : '—';
+          var pct = total ? Math.round(faits / total * 100) : 0;
+          return '<div class="prog-ligne"><span class="k-theme"><span class="d">#</span>' + esc(k) + '</span>'
+            + '<span class="prog-barre"><span style="width:' + pct + '%"></span></span>'
+            + '<span class="prog-chiffres">' + faits + ' / ' + total + ' texte' + (total > 1 ? 's' : '') + ' · moyenne ' + moy + '</span></div>';
+        }).join('');
+      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">progression de ' + esc(el)
+        + '<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
+        + (lignesHtml || '<p class="suivi-vide">Aucun texte pour cet élève.</p>') + '</div>';
+    }
+
+    function afficherVocabulaire() {
+      var el = fEleve.value, lignes = lignesEleve(), ids = [];
+      lignes.forEach(function(e) { if (ids.indexOf(e.texteId) === -1) ids.push(e.texteId); });
+      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">vocabulaire travaillé par ' + esc(el)
+        + '<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div><p class="suivi-vide">Chargement…</p></div>';
+      Promise.all(ids.map(function(id) { return DataManager.getTexteAsync(id).catch(function() { return null; }); })).then(function(liste) {
+        var html = liste.filter(function(t) { return t && t.vocabulaire && t.vocabulaire.length; }).map(function(t) {
+          var mots = [];
+          t.vocabulaire.forEach(function(v) { String(v).split(/[,;]\s*(?=[^=:]+[=:])/).forEach(function(m) { m = m.trim(); if (m) mots.push(m); }); });
+          return '<div class="vocab-bloc"><div class="vocab-texte">' + esc(sansNum(t.titre)) + '</div><ul>' + mots.map(function(m) {
+            var i = m.search(/[=:]/);
+            return i > -1 ? '<li><b>' + esc(m.slice(0, i).trim()) + '</b> : ' + esc(m.slice(i + 1).trim()) + '</li>' : '<li><b>' + esc(m) + '</b></li>';
+          }).join('') + '</ul></div>';
+        }).join('');
+        var enc = encart.querySelector('.suivi-encart');
+        enc.querySelector('.suivi-vide').outerHTML = html || '<p class="suivi-vide">Pas de vocabulaire dans les textes de cet élève.</p>';
+      });
+    }
+
+    // Relevé de notes : document au style de l'impression, à enregistrer en PDF
+    function releveDeNotes() {
+      var el = fEleve.value, cl = classeDe(el), lignes = lignesEleve();
+      if (!lignes.length) { alert('Aucune impression pour cet élève.'); return; }
+      var notes = lignes.map(function(e) { return noteNombre(e.note); }).filter(function(n) { return n !== null; });
+      var moy = notes.length ? (notes.reduce(function(a, b) { return a + b; }, 0) / notes.length).toFixed(1).replace('.', ',') : '—';
+      var periode = dateFr(lignes[0].date, true) + (lignes.length > 1 ? ' au ' + dateFr(lignes[lignes.length - 1].date, true) : '');
+      var corps = lignes.map(function(e) {
+        return '<tr><td class="d">' + esc(dateFr(e.date, true)) + '</td><td><b>' + esc(sansNum(e.titre)) + '</b><div class="t">' + esc(MODES[e.mode] || '') + '</div></td>'
+          + '<td class="th">' + esc(e.theme || '') + '</td><td class="c">' + esc(e.niveau) + '</td>'
+          + '<td class="n">' + (e.note ? esc(e.note) : '—') + '</td><td class="a">' + esc(e.appreciation || '') + '</td></tr>';
+      }).join('');
+      var html = '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Relevé de notes - ' + esc(el) + '</title>'
+        + '<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@500;600;700&display=swap" rel="stylesheet">'
+        + '<style>@page{size:A4;margin:1.6cm 1.7cm}*{box-sizing:border-box}body{margin:0;font-family:"EB Garamond",Georgia,serif;color:#1a1712;font-size:11.5pt}'
+        + '.haut{text-align:center;margin-bottom:8mm}.sig{font-family:"Cormorant SC",serif;font-weight:700;letter-spacing:3px;font-size:13pt}'
+        + '.orn{color:#9a7b3c;font-size:14pt;margin:2mm 0}h1{font-family:"Cormorant SC",serif;font-weight:600;font-size:24pt;letter-spacing:3px;margin:0}'
+        + '.filet{width:30mm;border-top:.4mm solid #9a7b3c;margin:3mm auto}.ident{display:flex;justify-content:space-between;margin:6mm 0 4mm;font-size:12pt}'
+        + '.ident b{font-weight:600}.ident span span{font-family:"Cormorant SC",serif;letter-spacing:1px;color:#7a705f}'
+        + 'table{width:100%;border-collapse:collapse}th{font-family:"Cormorant SC",serif;font-weight:600;letter-spacing:1px;text-align:left;border-bottom:.4mm solid #1a1712;padding:2mm}'
+        + 'td{border-bottom:.2mm solid #d8d2c6;padding:2.2mm 2mm;vertical-align:top}.d,.c{white-space:nowrap;color:#7a705f;font-style:italic}.t{font-style:italic;color:#7a705f;font-size:9.5pt}'
+        + '.th{font-family:"Cormorant SC",serif;color:#2d6a4f;letter-spacing:.5px}.n{font-weight:700;text-align:center;white-space:nowrap}.a{font-style:italic}'
+        + '.moy{display:flex;justify-content:flex-end;gap:6mm;margin-top:5mm;font-size:13pt}.moy b{font-family:"Cormorant SC",serif;letter-spacing:1px;color:#7a705f;font-weight:600}'
+        + '.sign{display:flex;justify-content:space-between;margin-top:14mm;font-family:"Cormorant SC",serif;color:#7a705f;letter-spacing:1px}'
+        + '.sign div{width:45%;border-top:.2mm solid #b9ad94;padding-top:2mm}</style></head><body>'
+        + '<div class="haut"><div class="sig">Kitab wa Hikmah</div><div class="orn">❦</div><h1>Relevé de notes</h1><div class="filet"></div></div>'
+        + '<div class="ident"><span><span>Élève</span> <b>' + esc(el) + '</b></span><span><span>Classe</span> <b>' + esc(cl || '—') + '</b></span>'
+        + '<span><span>Période</span> ' + esc(periode) + '</span></div>'
+        + '<table><thead><tr><th>Date</th><th>Texte</th><th>Thème</th><th>Niv.</th><th>Note / 20</th><th>Appréciation</th></tr></thead><tbody>' + corps + '</tbody></table>'
+        + '<div class="moy"><b>Moyenne</b> <span>' + moy + ' / 20</span><b>Textes</b> <span>' + lignes.length + '</span></div>'
+        + '<div class="sign"><div>Signature de l\'enseignant</div><div>Signature des parents</div></div>'
+        + '</body></html>';
+      var f = document.createElement('iframe');
+      f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+      document.body.appendChild(f);
+      f.contentWindow.document.open(); f.contentWindow.document.write(html); f.contentWindow.document.close();
+      setTimeout(function() { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(function() { f.remove(); }, 1000); }, 900);
+      afficherAvis('Dans la fenêtre d\'impression, choisissez « Enregistrer au format PDF ».');
+    }
+
     function exporterCsv() {
-      var lignes = [['Date', 'Classe', 'Élève', 'Texte', 'Thème', 'Niveau', 'Impression', 'Compte']];
-      filtrees().forEach(function(e) { lignes.push([dateFr(e.date), e.classe || '', e.eleve, sansNum(e.titre), e.theme, e.niveau, MODES[e.mode] || e.mode, e.compte]); });
+      var lignes = [['Date', 'Classe', 'Élève', 'Texte', 'Thème', 'Niveau', 'Impression', 'Note', 'Appréciation']];
+      filtrees().forEach(function(e) { lignes.push([dateFr(e.date, true), e.classe || '', e.eleve, sansNum(e.titre), e.theme, e.niveau, MODES[e.mode] || e.mode, e.note || '', e.appreciation || '']); });
       var csv = '﻿' + lignes.map(function(l) { return l.map(function(c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(';'); }).join('\n');
       var a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-      a.download = 'registre-impressions.csv'; a.click();
+      a.download = 'suivi-eleves.csv'; a.click();
     }
 
-    ['fClasse', 'fEleve', 'fTexte', 'fNiveau', 'fTheme'].forEach(function(id) { document.getElementById(id).addEventListener('change', afficher); });
-    charger();
+    fClasse.addEventListener('change', function() { fEleve.value = ''; encart.innerHTML = ''; remplirFiltres(); afficher(); });
+    fEleve.addEventListener('change', function() { encart.innerHTML = ''; afficher(); });
+    ['fTexte', 'fNiveau', 'fTheme'].forEach(function(id) { document.getElementById(id).addEventListener('change', afficher); });
+    demarrer();
   </script>
 </body>
 </html>

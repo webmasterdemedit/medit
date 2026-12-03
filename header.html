@@ -32,37 +32,17 @@
         h.classList.add('mode-simple');
       }
       var surAccueil = /\/medit\/(index\.html)?$/.test(location.pathname);
-      if (surAccueil && location.hash !== '#connexion') h.classList.add('redirection-accueil');
+      if (surAccueil) h.classList.add('redirection-accueil');
       var fond = localStorage.getItem('lecture_fond');
       if (fond === 'sepia' || fond === 'sombre') document.documentElement.classList.add('lecture-' + fond);
     } catch (e) {}
   })();
 </script>
 <script>
-// Ouvre le popup de connexion de index.html si présent sur la page courante,
-// sinon redirige vers index.html#connexion
-function ouvrirConnexionHeader() {
-  if (typeof window.ouvrirConnexion === 'function') {
-    window.ouvrirConnexion();
-    return;
-  }
-  window.location.href = '/medit/index.html#connexion';
-}
-
-window.deconnecter = function() {
-  if (confirm('Se déconnecter ?')) {
-    localStorage.removeItem('etudiant_id');
-    localStorage.removeItem('etudiant_nom');
-    localStorage.removeItem('etudiant_niveau');
-    window.location.href = '/medit/index.html';
-  }
-};
-
-// Après connexion / déconnexion : on met à jour le menu de gauche
-window.majActionsHeader = function() { if (document.body) afficherSommaire(); };
-window.addEventListener('storage', function(e) {
-  if (e.key === 'etudiant_id' || e.key === 'etudiant_nom') window.majActionsHeader();
-});
+// Mode enseignant : débloqué par le code secret des classes (gardé dans ce
+// navigateur). Il donne accès à l'impression pour une classe, au choix de
+// l'élève après impression et à la page de suivi des élèves.
+function estEnseignant() { try { return !!localStorage.getItem('code_classes'); } catch (e) { return false; } }
 
 /* ============================================================
    SITE SIMPLE
@@ -241,13 +221,8 @@ function htmlNavSite() {
     + l('/medit/thèmes.html', 'Thèmes')
     + l('/medit/mots-cles.html', 'Mots-clés')
     + l('/medit/carnet.html', 'Carnet')
-    + l('/medit/creer-livret.html', 'Obtenir un livret');
-  if (localStorage.getItem('etudiant_id')) {
-    html += l('/medit/mon-espace.html', 'Mon espace')
-      + '<a href="#" onclick="window.deconnecter();return false;">Déconnexion</a>';
-  } else {
-    html += '<a href="#" onclick="ouvrirConnexionHeader();return false;">Compte lecteur</a>';
-  }
+    + l('/medit/creer-livret.html', 'Obtenir un livret')
+    + l('/medit/mes-tentatives.html', 'Mes tentatives');
   return html + '</div>';
 }
 
@@ -507,16 +482,16 @@ function lireImpressions() {
 function ecrireImpressions(liste) {
   try { localStorage.setItem(CLE_IMPRESSIONS, JSON.stringify(liste)); } catch (e) {}
 }
-var _inscritsPromesse = null;
-function chargerInscrits() {
-  if (!_inscritsPromesse) {
-    _inscritsPromesse = assurerDataManager().then(function() {
-      return fetch(CONFIG.SCRIPT_URL + '?action=adminValidation');
-    }).then(function(r) { return r.json(); })
-      .then(function(d) { return (d && d.inscrits) || []; })
-      .catch(function() { _inscritsPromesse = null; return []; });
+// Élèves de l'école (Sheet « Élèves », lecture seule, code secret)
+var _elevesPromesse = null;
+function chargerElevesEcole() {
+  if (!_elevesPromesse) {
+    _elevesPromesse = appelEcole('getEleves').then(function(d) {
+      if (!d || !d.success) throw new Error((d && d.message) || '');
+      return d.eleves || [];
+    }).catch(function() { _elevesPromesse = null; return []; });
   }
-  return _inscritsPromesse;
+  return _elevesPromesse;
 }
 var MODES_IMPRESSION = { complet: 'Texte et exercices', exercices: 'Exercices', rappel: 'Texte seul' };
 
@@ -528,14 +503,14 @@ function installerSuiviImpressions() {
     mode = mode || 'complet';
     function feuilleVierge() {
       var r = original.apply(self, args);
-      if (localStorage.getItem('etudiant_id')) {
+      if (estEnseignant()) {
         // Après le lancement de l'impression (la fenêtre d'impression s'ouvre ~1,5 s plus tard)
         setTimeout(function() { demanderElevePourImpression(texteId, titre, mode); }, 2500);
       }
       return r;
     }
     // Compte connecté + « Texte et exercices » : d'abord, pour une classe ?
-    if (localStorage.getItem('etudiant_id') && mode === 'complet') {
+    if (estEnseignant() && mode === 'complet') {
       demanderImpressionClasse(texteId, titre, feuilleVierge);
       return;
     }
@@ -646,7 +621,7 @@ function imprimerPourClasse(texteId, titre, classe) {
       var liste = lireImpressions(), maintenant = new Date().toISOString();
       copies.forEach(function(c, i) {
         var entree = {
-          id: 'imp_' + Date.now() + '_' + i, date: maintenant, compte: localStorage.getItem('etudiant_id') || '',
+          id: 'imp_' + Date.now() + '_' + i, date: maintenant, compte: 'enseignant',
           eleve: c.nom, classe: classe, texteId: texteId, titre: titre || t.titre || '',
           theme: cat, niveau: String(t.niveau == null ? '' : t.niveau), mode: 'complet'
         };
@@ -676,19 +651,29 @@ function demanderElevePourImpression(texteId, titre, mode) {
     + '<div class="bi-actions"><button class="k-btn" id="biIgnorer">Ne pas enregistrer</button>'
     + '<button class="k-btn bi-ok" id="biOk">Enregistrer</button></div></div>';
   boite.classList.add('visible');
-  chargerInscrits().then(function(inscrits) {
+  chargerElevesEcole().then(function(eleves) {
     var sel = document.getElementById('biEleve'); if (!sel) return;
-    sel.innerHTML = '<option value="">— Choisir un élève —</option>' + inscrits.map(function(i) {
-      return '<option value="' + echapSom(i.nom) + '">' + echapSom(i.nom) + (i.niveau ? ' (niv. ' + echapSom(i.niveau) + ')' : '') + '</option>';
-    }).join('');
+    var parClasse = {};
+    eleves.forEach(function(e) { (parClasse[e.classe] = parClasse[e.classe] || []).push(e); });
+    sel.innerHTML = '<option value="">— Choisir un élève —</option>' + Object.keys(parClasse)
+      .sort(function(a, b) { return a.localeCompare(b, 'fr', { numeric: true }); })
+      .map(function(c) {
+        return '<optgroup label="' + echapSom(c) + '">' + parClasse[c].map(function(e) {
+          return '<option value="' + echapSom(e.nomComplet) + '" data-classe="' + echapSom(c) + '">' + echapSom(e.nomComplet) + '</option>';
+        }).join('') + '</optgroup>';
+      }).join('');
   });
   document.getElementById('biIgnorer').onclick = function() { boite.classList.remove('visible'); };
   document.getElementById('biOk').onclick = function() {
-    var eleve = (document.getElementById('biAutre').value || '').trim() || document.getElementById('biEleve').value;
-    if (!eleve) { document.getElementById('biEleve').focus(); return; }
+    var selE = document.getElementById('biEleve');
+    var autre = (document.getElementById('biAutre').value || '').trim();
+    var eleve = autre || selE.value;
+    if (!eleve) { selE.focus(); return; }
+    var optE = selE.options[selE.selectedIndex];
+    var classeE = (!autre && optE) ? (optE.getAttribute('data-classe') || '') : '';
     var entree = {
       id: 'imp_' + Date.now(), date: new Date().toISOString(),
-      compte: localStorage.getItem('etudiant_id') || '', eleve: eleve,
+      compte: 'enseignant', eleve: eleve, classe: classeE,
       texteId: texteId, titre: titre || t.titre || '', theme: t.categorie || '',
       niveau: String(t.niveau == null ? '' : t.niveau), mode: mode
     };
@@ -700,8 +685,8 @@ function demanderElevePourImpression(texteId, titre, mode) {
 }
 
 function envoyerImpression(e) {
-  var q = Object.keys(e).map(function(k) { return encodeURIComponent(k) + '=' + encodeURIComponent(e[k]); }).join('&');
-  fetch(CONFIG.SCRIPT_URL + '?action=saveImpression&' + q).then(function(r) { return r.json(); }).then(function(d) {
+  var p = {}; Object.keys(e).forEach(function(k) { if (k !== 'envoye') p[k] = e[k]; });
+  appelEcole('saveImpression', p).then(function(d) {
     if (d && d.success) {
       var liste = lireImpressions();
       liste.forEach(function(x) { if (x.id === e.id) x.envoye = true; });
