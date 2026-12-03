@@ -345,12 +345,35 @@ function allerAuDernierTexte() {
     .catch(function() { alert('Impossible de charger les textes.'); majBoutonModeSimple(); });
 }
 
-// Lien précédent / suivant pris dans la navigation du bas du texte
+// Précédent / suivant : tous les textes, tous thèmes confondus, par date
+// ← = plus ancien, → = plus récent
+var navGlobale = { precedent: null, suivant: null };
+
+function trierParDate(textes) {
+  return textes.map(function(t, i) {
+    var d = new Date(t.date || t.dateModif || '').getTime();
+    return { t: t, d: isNaN(d) ? -1e15 + i : d, i: i };
+  }).sort(function(a, b) { return (a.d - b.d) || (a.i - b.i); }).map(function(x) { return x.t; });
+}
+
+function preparerNavGlobale() {
+  if (!window.DataManager) return;
+  var id = new URLSearchParams(location.search).get('id');
+  DataManager.charger().then(function(data) {
+    var textes = trierParDate((data && (data.tousLesTextes || data.textes)) || []);
+    for (var i = 0; i < textes.length; i++) {
+      if (String(textes[i].id) === String(id)) {
+        navGlobale.precedent = i > 0 ? '/medit/texte.html?id=' + encodeURIComponent(textes[i - 1].id) : null;
+        navGlobale.suivant = i < textes.length - 1 ? '/medit/texte.html?id=' + encodeURIComponent(textes[i + 1].id) : null;
+        break;
+      }
+    }
+    majFleches();
+  }).catch(function() {});
+}
+
 function lienNav(sens) {
-  var a = sens === 'suivant'
-    ? document.querySelector('.nav-bas-texte a.nav-suivant')
-    : document.querySelector('.nav-bas-texte a:not(.nav-suivant)');
-  return a ? a.href : null;
+  return sens === 'suivant' ? navGlobale.suivant : navGlobale.precedent;
 }
 
 function allerNav(sens) {
@@ -397,9 +420,8 @@ document.addEventListener('DOMContentLoaded', function() {
   window.addEventListener('resize', majProgression);
   new MutationObserver(marquerCitations).observe(document.body, { childList: true, subtree: true });
 
-  // Les liens arrivent après le chargement du texte
   majFleches();
-  new MutationObserver(majFleches).observe(document.body, { childList: true, subtree: true });
+  preparerNavGlobale();
 });
 
 function changerFondLecture() {
