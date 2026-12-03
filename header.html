@@ -488,7 +488,95 @@ document.addEventListener('DOMContentLoaded', function() {
 
   majFleches();
   preparerNavGlobale();
+  installerSuiviImpressions();
 });
+
+// ============================================================
+// HISTORIQUE DES IMPRESSIONS (compte connecté)
+// Après chaque impression lancée depuis un texte, on demande pour quel élève.
+// Enregistré dans ce navigateur (localStorage « historique_impressions »)
+// et envoyé au script Google (action=saveImpression) quand il le gère.
+// Page de consultation (non liée) : /medit/registre-impressions.html
+// ============================================================
+var CLE_IMPRESSIONS = 'historique_impressions';
+function lireImpressions() {
+  try { return JSON.parse(localStorage.getItem(CLE_IMPRESSIONS) || '[]'); } catch (e) { return []; }
+}
+function ecrireImpressions(liste) {
+  try { localStorage.setItem(CLE_IMPRESSIONS, JSON.stringify(liste)); } catch (e) {}
+}
+var _inscritsPromesse = null;
+function chargerInscrits() {
+  if (!_inscritsPromesse) {
+    _inscritsPromesse = assurerDataManager().then(function() {
+      return fetch(CONFIG.SCRIPT_URL + '?action=adminValidation');
+    }).then(function(r) { return r.json(); })
+      .then(function(d) { return (d && d.inscrits) || []; })
+      .catch(function() { _inscritsPromesse = null; return []; });
+  }
+  return _inscritsPromesse;
+}
+var MODES_IMPRESSION = { complet: 'Texte et exercices', exercices: 'Exercices', rappel: 'Texte seul' };
+
+function installerSuiviImpressions() {
+  if (typeof window.imprimerTexte !== 'function' || window.imprimerTexte._suivi) return;
+  var original = window.imprimerTexte;
+  window.imprimerTexte = function(texteId, titre, textesData, mode) {
+    var r = original.apply(this, arguments);
+    if (localStorage.getItem('etudiant_id')) {
+      // Après le lancement de l'impression (la fenêtre d'impression s'ouvre ~1,5 s plus tard)
+      setTimeout(function() { demanderElevePourImpression(texteId, titre, mode || 'complet'); }, 2500);
+    }
+    return r;
+  };
+  window.imprimerTexte._suivi = true;
+}
+
+function demanderElevePourImpression(texteId, titre, mode) {
+  var t = window.texteActuel || {};
+  var boite = document.getElementById('boiteImpression');
+  if (!boite) { boite = document.createElement('div'); boite.id = 'boiteImpression'; boite.className = 'boite-impression'; document.body.appendChild(boite); }
+  boite.innerHTML = '<div class="bi-carte">'
+    + '<div class="bi-titre">pour quel élève ?</div>'
+    + '<div class="bi-texte">' + echapSom(titreSansNum(titre || t.titre)) + ' <span>· ' + echapSom(MODES_IMPRESSION[mode] || mode) + '</span></div>'
+    + '<select id="biEleve"><option value="">Chargement des élèves…</option></select>'
+    + '<input id="biAutre" type="text" placeholder="ou un autre nom">'
+    + '<div class="bi-actions"><button class="k-btn" id="biIgnorer">Ne pas enregistrer</button>'
+    + '<button class="k-btn bi-ok" id="biOk">Enregistrer</button></div></div>';
+  boite.classList.add('visible');
+  chargerInscrits().then(function(inscrits) {
+    var sel = document.getElementById('biEleve'); if (!sel) return;
+    sel.innerHTML = '<option value="">— Choisir un élève —</option>' + inscrits.map(function(i) {
+      return '<option value="' + echapSom(i.nom) + '">' + echapSom(i.nom) + (i.niveau ? ' (niv. ' + echapSom(i.niveau) + ')' : '') + '</option>';
+    }).join('');
+  });
+  document.getElementById('biIgnorer').onclick = function() { boite.classList.remove('visible'); };
+  document.getElementById('biOk').onclick = function() {
+    var eleve = (document.getElementById('biAutre').value || '').trim() || document.getElementById('biEleve').value;
+    if (!eleve) { document.getElementById('biEleve').focus(); return; }
+    var entree = {
+      id: 'imp_' + Date.now(), date: new Date().toISOString(),
+      compte: localStorage.getItem('etudiant_id') || '', eleve: eleve,
+      texteId: texteId, titre: titre || t.titre || '', theme: t.categorie || '',
+      niveau: String(t.niveau == null ? '' : t.niveau), mode: mode
+    };
+    var liste = lireImpressions(); liste.push(entree); ecrireImpressions(liste);
+    envoyerImpression(entree);
+    boite.classList.remove('visible');
+    afficherAvis('Impression enregistrée pour ' + eleve + '.');
+  };
+}
+
+function envoyerImpression(e) {
+  var q = Object.keys(e).map(function(k) { return encodeURIComponent(k) + '=' + encodeURIComponent(e[k]); }).join('&');
+  fetch(CONFIG.SCRIPT_URL + '?action=saveImpression&' + q).then(function(r) { return r.json(); }).then(function(d) {
+    if (d && d.success) {
+      var liste = lireImpressions();
+      liste.forEach(function(x) { if (x.id === e.id) x.envoye = true; });
+      ecrireImpressions(liste);
+    }
+  }).catch(function() {});
+}
 
 // Infos de mise en page décidées dans le texte (colonne:2, texte:serré)
 function ouvrirInfosMiseEnPage() {

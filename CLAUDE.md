@@ -77,3 +77,13 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   `SCRIPT_URL?action=synchroniser`. Réponse attendue : `{ success, misesAJour: n }`.
   Si n > 0 : bandeau « Mise à jour des textes… », cache vidé, rechargement,
   puis « Textes mis à jour ✓ ». L'action doit exister dans le script Google.
+
+## Registre des impressions (page réservée, absente des menus)
+
+- `registre-impressions.html` : historique filtrable (élève, texte, niveau, thème),
+  export tableur. Ne pas l'ajouter aux menus.
+- Compte connecté : après chaque impression d'un texte (`imprimerTexte`, enveloppé
+  par `installerSuiviImpressions` dans `header.html`), fenêtre « pour quel élève ? »
+  (liste : `action=adminValidation`). Enregistré dans `localStorage.historique_impressions`
+  et envoyé à `action=saveImpression` ; lu aussi depuis `action=getImpressions`.
+  Ces deux actions sont à ajouter au script Google.

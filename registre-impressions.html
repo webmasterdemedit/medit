@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr" data-page="registre">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Registre des impressions</title>
+  <script>
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/medit/header.html', false);
+    xhr.send();
+    if (xhr.status === 200) { document.write(xhr.responseText); }
+  </script>
+</head>
+<body>
+
+  <div class="page k-page">
+    <h1 class="k-titre">Registre des impressions</h1>
+    <p class="k-sous-titre">Pour quel élève chaque texte a été imprimé. Page réservée, absente des menus.</p>
+
+    <div class="registre-filtres">
+      <label>Élève <select id="fEleve"></select></label>
+      <label>Texte <select id="fTexte"></select></label>
+      <label>Niveau <select id="fNiveau"></select></label>
+      <label>Thème <select id="fTheme"></select></label>
+      <button class="k-btn" onclick="reinitialiser()">Tout afficher</button>
+    </div>
+
+    <div class="registre-compte" id="compte"></div>
+    <div id="registre"><div class="k-vide"><h2>Chargement…</h2></div></div>
+
+    <div class="registre-bas">
+      <button class="k-btn" onclick="exporterCsv()">Exporter (tableur)</button>
+    </div>
+  </div>
+
+  <script src="/medit/config.js"></script>
+
+  <script>
+    var toutes = [];
+
+    function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function sansNum(t) { return String(t || '').replace(/^\s*\d+\s+/, '').trim(); }
+    function dateFr(iso) {
+      var d = new Date(iso); if (isNaN(d.getTime())) return '';
+      return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+        + ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    }
+    var MODES = { complet: 'Texte et exercices', exercices: 'Exercices', rappel: 'Texte seul' };
+
+    // Historique : ce navigateur + le Sheet (quand le script gère action=getImpressions)
+    function charger() {
+      var locales = lireImpressions();
+      fetch(CONFIG.SCRIPT_URL + '?action=getImpressions')
+        .then(function(r) { return r.json(); })
+        .then(function(d) { return (d && d.success && d.impressions) || []; })
+        .catch(function() { return []; })
+        .then(function(distantes) {
+          var parId = {};
+          distantes.concat(locales).forEach(function(e) { if (e && e.id) parId[e.id] = Object.assign(parId[e.id] || {}, e); });
+          toutes = Object.keys(parId).map(function(k) { return parId[k]; })
+            .sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); });
+          remplirFiltres();
+          afficher();
+        });
+    }
+
+    function valeurs(cle, libelle) {
+      var vus = {};
+      toutes.forEach(function(e) { var v = libelle ? libelle(e) : e[cle]; if (v !== '' && v != null) vus[e[cle]] = v; });
+      return Object.keys(vus).map(function(k) { return [k, vus[k]]; })
+        .sort(function(a, b) { return String(a[1]).localeCompare(String(b[1]), 'fr', { numeric: true, sensitivity: 'base' }); });
+    }
+    function remplirSelect(id, paires, tous) {
+      var sel = document.getElementById(id), avant = sel.value;
+      sel.innerHTML = '<option value="">' + tous + '</option>' + paires.map(function(p) {
+        return '<option value="' + esc(p[0]) + '">' + esc(p[1]) + '</option>';
+      }).join('');
+      sel.value = avant;
+    }
+    function remplirFiltres() {
+      remplirSelect('fEleve', valeurs('eleve'), 'Tous');
+      remplirSelect('fTexte', valeurs('texteId', function(e) { return sansNum(e.titre); }), 'Tous');
+      remplirSelect('fNiveau', valeurs('niveau', function(e) { return 'Niveau ' + e.niveau; }), 'Tous');
+      remplirSelect('fTheme', valeurs('theme'), 'Tous');
+    }
+
+    function filtrees() {
+      var f = { eleve: fEleve.value, texteId: fTexte.value, niveau: fNiveau.value, theme: fTheme.value };
+      return toutes.filter(function(e) {
+        return Object.keys(f).every(function(k) { return !f[k] || String(e[k]) === f[k]; });
+      });
+    }
+
+    function afficher() {
+      var liste = filtrees();
+      document.getElementById('compte').textContent = liste.length + ' impression' + (liste.length > 1 ? 's' : '');
+      if (!liste.length) {
+        document.getElementById('registre').innerHTML = '<div class="k-vide"><span class="icone">◈</span><h2>Aucune impression enregistrée</h2>'
+          + '<p>Connectez-vous, imprimez un texte, puis choisissez l\'élève dans la fenêtre qui s\'ouvre.</p></div>';
+        return;
+      }
+      var html = '<table class="registre-table"><thead><tr><th>Date</th><th>Élève</th><th>Texte</th><th>Thème</th><th>Niveau</th><th>Impression</th><th></th></tr></thead><tbody>';
+      liste.forEach(function(e) {
+        html += '<tr>'
+          + '<td class="r-date">' + esc(dateFr(e.date)) + '</td>'
+          + '<td class="r-eleve">' + esc(e.eleve) + '</td>'
+          + '<td><a href="/medit/texte.html?id=' + encodeURIComponent(e.texteId) + '">' + esc(sansNum(e.titre)) + '</a></td>'
+          + '<td><span class="k-theme">' + (e.theme ? '<span class="d">#</span>' + esc(e.theme) : '') + '</span></td>'
+          + '<td class="r-doux">' + esc(e.niveau) + '</td>'
+          + '<td class="r-doux">' + esc(MODES[e.mode] || e.mode) + '</td>'
+          + '<td><button class="r-suppr" title="Retirer de ce navigateur" onclick="supprimer(\'' + esc(e.id) + '\')">×</button></td>'
+          + '</tr>';
+      });
+      document.getElementById('registre').innerHTML = html + '</tbody></table>';
+    }
+
+    function reinitialiser() { fEleve.value = fTexte.value = fNiveau.value = fTheme.value = ''; afficher(); }
+
+    function supprimer(id) {
+      if (!confirm('Retirer cette ligne de l\'historique de ce navigateur ?')) return;
+      ecrireImpressions(lireImpressions().filter(function(e) { return e.id !== id; }));
+      toutes = toutes.filter(function(e) { return e.id !== id; });
+      remplirFiltres(); afficher();
+    }
+
+    function exporterCsv() {
+      var lignes = [['Date', 'Élève', 'Texte', 'Thème', 'Niveau', 'Impression', 'Compte']];
+      filtrees().forEach(function(e) { lignes.push([dateFr(e.date), e.eleve, sansNum(e.titre), e.theme, e.niveau, MODES[e.mode] || e.mode, e.compte]); });
+      var csv = '﻿' + lignes.map(function(l) { return l.map(function(c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(';'); }).join('\n');
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = 'registre-impressions.csv'; a.click();
+    }
+
+    ['fEleve', 'fTexte', 'fNiveau', 'fTheme'].forEach(function(id) { document.getElementById(id).addEventListener('change', afficher); });
+    charger();
+  </script>
+</body>
+</html>
