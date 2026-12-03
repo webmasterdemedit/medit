@@ -130,7 +130,7 @@
     }
     .feuille-texte .vocab-haut .vocab-liste {
       list-style: none; margin: 0; padding: 0; text-align: left;
-      column-count: 3; column-gap: 14px; column-rule: 0.5px solid var(--border);
+      column-count: 2; column-gap: 14px; column-rule: 0.5px solid var(--border);
     }
     .feuille-texte .vocab-haut .vocab-liste li {
       font-size: 10pt; line-height: 1.4; margin-bottom: 3px;
@@ -813,33 +813,6 @@
       .popup-exercices { padding: 22px 18px 20px; }
       .popup-exercices .popup-exercices-titre { font-size: 16px; }
     }
-    /* ============================================================
-       APERÇU D'IMPRESSION (pages A4 séparées)
-       ============================================================ */
-    .texte-source-cache { display: none; }
-    .apercu-impression {
-      background: var(--bg-paper);
-      border: 1px solid var(--border);
-      padding: 48px 72px 28px;
-      margin-bottom: 0;
-    }
-    @media (max-width: 768px) {
-      .apercu-impression { padding: 24px 22px 20px; }
-    }
-    /* Encadrés de droite */
-    .bloc-stats .stat-ligne {
-      display: flex; justify-content: space-between; gap: 10px;
-      padding: 3px 0; border-bottom: 1px dashed var(--border); font-size: 13px;
-    }
-    .bloc-stats .stat-ligne:last-child { border-bottom: none; }
-    .bloc-stats .stat-ligne.stat-total { font-weight: 700; border-top: 1px solid var(--border); margin-top: 4px; padding-top: 6px; }
-    .bloc-stats .stat-valeur { font-weight: 600; white-space: nowrap; }
-    .bloc-citations ul { list-style: none; margin: 0; padding: 0; }
-    .bloc-citations li {
-      font-size: 13px; font-style: italic; padding: 3px 0;
-      border-bottom: 1px dashed var(--border);
-    }
-    .bloc-citations li:last-child { border-bottom: none; }
   </style>
 </head>
 <body>
@@ -2658,8 +2631,6 @@
       if (dateModif) html += '<div class="meta-ligne"><span class="meta-icone"></span><span class="meta-label">Modifié le</span><span class="meta-valeur">' + echapperHtml(dateModif) + '</span></div>';
       html += '</div></div>';
 
-      if (!texte._pdfId) html += construireBlocsAnalyse(texte);
-
       var vocabClean = texte._vocabClean || [];
       if (vocabClean.length > 0) {
         html += '<div class="bloc-section"><div class="bloc-titre"><span class="icone">✎</span> Vocabulaire <span class="compteur">' + vocabClean.length + '</span></div>';
@@ -2679,7 +2650,7 @@
       if (texte.categorie) {
         var couleur = themeInfo.couleur || '#2d6a4f';
         html += '<div class="bloc-section">';
-        html += '  <div class="bloc-titre"><span class="icone">📖</span> Thème</div>';
+        html += '  <div class="bloc-titre"><span class="icone">§</span> Thème</div>';
 
         html += '<div class="bloc-tags"><a class="tag-item" href="/medit/thème.html?cat=' + encodeURIComponent(texte.categorie) + '">#' + echapperHtml(texte.categorie) + '</a></div>';
 
@@ -2692,7 +2663,7 @@
       html += '<div class="bloc-section"><div class="carnet-lateral"></div></div>';
 
       if (nav.liste && nav.liste.length > 1) {
-        html += '<div class="bloc-section"><div class="bloc-titre"><span class="icone">🕮</span> Autres textes de ce thème <span class="compteur">' + nav.liste.length + '</span></div>';
+        html += '<div class="bloc-section"><div class="bloc-titre"><span class="icone">≡</span> Autres textes de ce thème <span class="compteur">' + nav.liste.length + '</span></div>';
         html += '<div class="liste-textes">';
         nav.liste.forEach(function(c) {
           var estActuel = String(c.id) === String(texte.id);
@@ -2703,240 +2674,6 @@
       }
       return html;
     }
-
-    /* ============================================================
-       ENCADRÉS : CITATIONS, EXERCICES, MISE EN PAGE
-       ============================================================ */
-    function analyserTexte(texte) {
-      var contenu = String(texte.contenu || '');
-      var lignes = contenu.split(/\s\|\s|\n/).map(function(l) { return l.trim(); }).filter(Boolean);
-      var a = {
-        quiz: 0, open: 0, tt: 0, vf: 0, ordre: 0, carte: 0, relier: 0, copier: 0,
-        point: 0, tableau: 0, oral: 0, enonces: 0,
-        colonnes: 1, serre: false, images: 0, sources: []
-      };
-      lignes.forEach(function(l) {
-        if (/^q:/i.test(l)) a.quiz++;
-        else if (/^qs:/i.test(l)) a.open++;
-        else if (/^tt:/i.test(l)) a.tt++;
-        else if (/^vf:/i.test(l)) a.vf++;
-        else if (/^o:/i.test(l)) a.ordre++;
-        else if (/^r:/i.test(l)) a.carte++;
-        else if (/^l:/i.test(l)) a.relier++;
-        else if (/^c:/i.test(l)) a.copier++;
-        else if (/^img:/i.test(l)) a.images++;
-        var mc = l.match(/^colonnes?\s*:\s*(\d)\s*$/i);
-        if (mc) a.colonnes = Math.max(1, Math.min(4, parseInt(mc[1], 10)));
-        if (/^texte\s*:\s*serr[ée]\s*$/i.test(l)) a.serre = true;
-      });
-      function compterLignes(v, re) {
-        return String(v || '').split('\n').filter(function(l) { return l.trim() && (!re || re.test(l.trim())); }).length;
-      }
-      a.open += compterLignes(texte.questionCourte);
-      a.point = compterLignes(texte.point);
-      a.tableau = compterLignes(texte.colonnes, /^case:/i);
-      a.oral = compterLignes(texte.memo);
-
-      /* Sources : [ ... ] et (source: ...) dans le texte, et sources des énoncés */
-      var vues = {};
-      function ajouter(s) {
-        s = String(s || '').trim();
-        if (!s || vues[s.toLowerCase()]) return;
-        vues[s.toLowerCase()] = true;
-        a.sources.push(s);
-      }
-      var m, re1 = /\[([^\]]+)\]/g, re2 = /\(source:\s*([^)]+)\)/gi;
-      while ((m = re1.exec(contenu)) !== null) ajouter(m[1]);
-      while ((m = re2.exec(contenu)) !== null) ajouter(m[1]);
-      var enonces = parserEnonces(texte.enonces);
-      a.enonces = enonces.length;
-      enonces.forEach(function(e) {
-        if (e.source) ajouter(e.source);
-        var ms = String(e.texte || '').match(/\[([^\]]+)\]\.?\s*$/);
-        if (ms) ajouter(ms[1]);
-      });
-      return a;
-    }
-
-    function ligneStat(label, valeur, classe) {
-      return '<div class="stat-ligne' + (classe ? ' ' + classe : '') + '"><span>' + label + '</span><span class="stat-valeur">' + valeur + '</span></div>';
-    }
-
-    function construireBlocsAnalyse(texte) {
-      var a = analyserTexte(texte);
-      var html = '';
-
-      /* Citations */
-      if (a.sources.length > 0) {
-        html += '<div class="bloc-section bloc-citations"><div class="bloc-titre"><span class="icone">❝</span> Citations <span class="compteur">' + a.sources.length + '</span></div><ul>';
-        a.sources.forEach(function(s) { html += '<li>' + echapperHtml(s) + '</li>'; });
-        html += '</ul></div>';
-      }
-
-      /* Exercices */
-      var types = [
-        ['QCM', a.quiz], ['Questions à rédiger', a.open], ['Textes à trous', a.tt],
-        ['Vrai / Faux', a.vf], ['Remettre dans l\'ordre', a.ordre], ['Cartes', a.carte],
-        ['Relier', a.relier], ['Recopier', a.copier], ['Pointillés', a.point],
-        ['Cases de tableau', a.tableau], ['Préparation orale', a.oral]
-      ];
-      var total = 0;
-      types.forEach(function(t) { total += t[1]; });
-      if (total > 0) {
-        html += '<div class="bloc-section bloc-stats"><div class="bloc-titre"><span class="icone">✎</span> Exercices</div>';
-        if (a.enonces > 0) html += ligneStat('Énoncés', a.enonces);
-        types.forEach(function(t) { if (t[1] > 0) html += ligneStat(t[0], t[1]); });
-        html += ligneStat('Total des questions', total, 'stat-total');
-        html += ligneStat('Barème', 'sur 20');
-        html += ligneStat('Temps estimé', '<span class="info-temps">…</span>');
-        html += '</div>';
-      }
-
-      /* Mise en page */
-      html += '<div class="bloc-section bloc-stats"><div class="bloc-titre"><span class="icone">▤</span> Mise en page</div>';
-      html += ligneStat('Pages', '<span class="info-nb-pages">…</span>');
-      html += ligneStat('Colonnes', a.colonnes);
-      html += ligneStat('Zoom', (parseInt(texte.zoom, 10) || 100) + ' %');
-      html += ligneStat('Texte serré', a.serre ? 'oui' : 'non');
-      html += ligneStat('Mots', texte._nbMots || 0);
-      html += ligneStat('Images', a.images);
-      html += '</div>';
-      return html;
-    }
-
-    /* ============================================================
-       APERÇU : la feuille d'impression, découpée en pages A4
-       ============================================================ */
-    function afficherApercu(texte) {
-      var zone = document.getElementById('apercuImpression');
-      if (!zone || typeof genererImpression !== 'function') return;
-      var couv = (typeof recupererCouvertureTheme === 'function') ? recupererCouvertureTheme(texte.categorie) : '';
-      var html = '';
-      try {
-        html = genererImpression(texte, texte.contenu || '', imagesTheme || {}, couv, 'complet', { retournerHtml: true });
-      } catch (e) { console.error('Aperçu :', e); zone.style.display = 'none'; return; }
-      if (!html) { zone.style.display = 'none'; return; }
-
-      var mTemps = html.match(/Temps d'application estimé : ([^<]+)</);
-      document.querySelectorAll('.info-temps').forEach(function(el) { el.textContent = mTemps ? mTemps[1].trim() : '—'; });
-
-      var cssApercu = '<style>'
-        + 'html, body { background:#e6e1d6 !important; margin:0; }'
-        + '.pagedjs_pages { display:flex; flex-direction:column; align-items:center; gap:22px; padding:0; }'
-        + '.pagedjs_page { background:#fffdf8 !important; box-shadow:0 2px 8px rgba(40,30,15,.25); margin:0 !important; }'
-        + '</style>';
-
-      var scriptApercu = '<script>'
-        + 'window.PagedConfig = { auto: false, after: function(flow) {'
-        + '  try { window.parent.apercuPret(flow.total); } catch (e) {} } };'
-        + '<\/script>'
-        + '<script src="https://cdn.jsdelivr.net/npm/pagedjs@0.4.3/dist/paged.polyfill.min.js"><\/script>'
-        + '<script>'
-        + '(function() {'
-        + '  var AR = /([\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]+)/g;'
-        + '  var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false), n, liste = [];'
-        + '  while ((n = w.nextNode())) { if (/[\\u0600-\\u06FF]/.test(n.nodeValue || \'\')) liste.push(n); }'
-        + '  liste.forEach(function(t) {'
-        + '    var p = t.parentNode; if (!p || !p.classList) return;'
-        + '    if (p.classList.contains(\'arabe\') || p.classList.contains(\'copier-mot\') || p.classList.contains(\'copier-mot-pointille\') || p.classList.contains(\'copier-mot-kfg\')) return;'
-        + '    if (p.tagName && /^(script|style|text)$/i.test(p.tagName)) return;'
-        + '    var f = document.createDocumentFragment();'
-        + '    t.nodeValue.split(AR).forEach(function(part) {'
-        + '      if (part === \'\') return;'
-        + '      if (/[\\u0600-\\u06FF]/.test(part)) { var s = document.createElement(\'span\'); s.className = \'arabe\'; s.setAttribute(\'lang\', \'ar\'); s.textContent = part; f.appendChild(s); }'
-        + '      else f.appendChild(document.createTextNode(part));'
-        + '    });'
-        + '    p.replaceChild(f, t);'
-        + '  });'
-        + '  function lancer() { if (window.PagedPolyfill) window.PagedPolyfill.preview(); else window.parent.apercuPret(0); }'
-        + '  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function() { setTimeout(lancer, 200); });'
-        + '  else setTimeout(lancer, 800);'
-        + '})();'
-        + '<\/script>';
-
-      html = html.replace('</head>', cssApercu + '</head>').replace(/<\/body>\s*<\/html>\s*$/, scriptApercu + '</body></html>');
-
-      /* Cadre caché : sert seulement à compter les pages */
-      var ancien = document.getElementById('apercuCadre');
-      if (ancien) ancien.parentNode.removeChild(ancien);
-      var cadre = document.createElement('iframe');
-      cadre.id = 'apercuCadre';
-      cadre.setAttribute('aria-hidden', 'true');
-      cadre.style.cssText = 'position:absolute;left:-10000px;top:0;width:900px;height:1200px;border:0;visibility:hidden;';
-      document.body.appendChild(cadre);
-      cadre.srcdoc = html;
-
-      afficherTexteMisEnPage(texte, couv, zone);
-    }
-
-    /* Le texte sur la page, avec la mise en page de l'impression (sans feuille) */
-    function afficherTexteMisEnPage(texte, couv, zone) {
-      var html = '';
-      try {
-        html = genererImpression(texte, texte.contenu || '', imagesTheme || {}, couv, 'rappel', { retournerHtml: true });
-      } catch (e) { console.error('Texte :', e); return; }
-      var mStyle = html.match(/<style>([\s\S]*?)<\/style>/);
-      var css = mStyle ? mStyle[1] : '';
-      css = css.replace(/@font-face\s*\{[\s\S]*?\}/g, '').replace(/@page[^{]*\{[^}]*\}/g, '');
-      var mBody = html.match(/<body>([\s\S]*?)<\/body>/);
-      var corps = mBody ? mBody[1] : '';
-
-      /* Polices (déclarées dans la page pour être utilisables dans le cadre isolé) */
-      if (!document.getElementById('policesTexteMisEnPage')) {
-        var lien = document.createElement('link');
-        lien.id = 'policesTexteMisEnPage';
-        lien.rel = 'stylesheet';
-        lien.href = 'https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Cormorant+SC:wght@500;600;700&display=swap';
-        document.head.appendChild(lien);
-        var ff = document.createElement('style');
-        ff.textContent = "@font-face{font-family:'ArabeDroit';src:url('/medit/fonts/Janna LT Bold.ttf') format('truetype');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF;}"
-          + "@font-face{font-family:'Janna LT Bold';src:url('/medit/fonts/Janna LT Bold.ttf') format('truetype');}";
-        document.head.appendChild(ff);
-      }
-
-      /* Pas de fond de feuille, pas d'en-tête élève ni de pied de page */
-      var cssSite = ''
-        + ':host{display:block;}'
-        + '.page,body{background:transparent !important;}'
-        + '.entete-eleve,.pied-page,.note-bas,.temps-lecture-haut{display:none !important;}'
-        + '.couverture-mini{display:none !important;}';
-
-      zone.innerHTML = '';
-      var hote = document.createElement('div');
-      zone.appendChild(hote);
-      var racine = hote.attachShadow ? hote.attachShadow({ mode: 'open' }) : hote;
-      racine.innerHTML = '<style>' + css + cssSite + '</style>' + corps;
-
-      /* Arabe : même traitement qu'à l'impression */
-      var walker = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT, null, false);
-      var noeuds = [], n;
-      while ((n = walker.nextNode())) { if (/[؀-ۿ]/.test(n.nodeValue || '')) noeuds.push(n); }
-      noeuds.forEach(function(t) {
-        var p = t.parentNode;
-        if (!p || !p.classList) return;
-        if (p.closest && p.closest('style')) return;
-        if (p.classList.contains('arabe') || p.classList.contains('copier-mot') ||
-            p.classList.contains('copier-mot-pointille') || p.classList.contains('copier-mot-kfg')) return;
-        var f = document.createDocumentFragment();
-        t.nodeValue.split(/([؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]+)/g).forEach(function(part) {
-          if (part === '') return;
-          if (/[؀-ۿ]/.test(part)) {
-            var s = document.createElement('span');
-            s.className = 'arabe'; s.setAttribute('lang', 'ar'); s.textContent = part;
-            f.appendChild(s);
-          } else f.appendChild(document.createTextNode(part));
-        });
-        p.replaceChild(f, t);
-      });
-    }
-
-    /* Appelé par le cadre caché quand les pages sont comptées */
-    window.apercuPret = function(nbPages) {
-      var txt = nbPages > 0 ? nbPages + (nbPages > 1 ? ' pages' : ' page') : '—';
-      document.querySelectorAll('.info-nb-pages').forEach(function(el) { el.textContent = txt; });
-      var cadre = document.getElementById('apercuCadre');
-      if (cadre) setTimeout(function() { if (cadre.parentNode) cadre.parentNode.removeChild(cadre); }, 500);
-    };
 
     function construireZoneBasseMobile(texte) { return construireZoneLaterale(texte); }
 
@@ -3054,20 +2791,12 @@
       var blocARetenirHtml = construireBlocARetenir(texte);
       var zoneBasHtml = construireZoneBasTexte(texte);
 
-      if (texte._pdfId) {
-        container.innerHTML = contenuHtml + blocARetenirHtml + zoneBasHtml;
-      } else {
-        /* Le texte mis en forme reste caché (il sert aux cartes) ; on montre l'aperçu */
-        container.innerHTML = '<div class="apercu-impression" id="apercuImpression"></div>'
-          + '<div class="texte-source-cache">' + contenuHtml + '</div>'
-          + zoneBasHtml;
-      }
+      container.innerHTML = contenuHtml + blocARetenirHtml + zoneBasHtml;
 
       colonneLaterale.innerHTML = construireZoneLaterale(texte);
       zoneBasseMobile.innerHTML = construireZoneBasseMobile(texte);
       zoneBasPage.innerHTML = construireZoneBasPage(texte);
       afficherCarnetLateral(texte);
-      if (!texte._pdfId) afficherApercu(texte);
       // Éphéméride (citation du jour) : sous « Suivant → », avant les autres thèmes
       if (window.Ephemeride) {
         var zEph = document.createElement('div');
@@ -3553,17 +3282,6 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', chargerTexte);
     else chargerTexte();
   </script>
-<script>
-  (function() {
-    var AR = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
-    function marquer() {
-      document.querySelectorAll('.vocab-haut .memo-mot, .vocab-haut li').forEach(function(el) {
-        if (AR.test(el.textContent)) el.classList.add('vocab-ar');
-      });
-    }
-    new MutationObserver(marquer).observe(document.body, { childList: true, subtree: true });
-    marquer();
-  })();
-</script>
+
 </body>
 </html>
