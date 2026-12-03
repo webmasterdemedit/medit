@@ -4,6 +4,25 @@
 <script>
   // Site simplifié : tout le site est épuré (pas d'en-tête, menus au survol des bords).
   // Sur un texte : mode lecture permanent. Sur l'accueil : on ouvre le dernier texte.
+  // Stockage local bloqué (navigateur strict, navigation privée…) :
+  // on le remplace par un stockage en mémoire pour que le site marche quand même.
+  (function() {
+    var ok = false;
+    try { var k = '__test__'; window.localStorage.setItem(k, '1'); window.localStorage.removeItem(k); ok = true; } catch (e) {}
+    if (ok) return;
+    var mem = {};
+    var faux = {
+      getItem: function(c) { return Object.prototype.hasOwnProperty.call(mem, c) ? mem[c] : null; },
+      setItem: function(c, v) { mem[c] = String(v); },
+      removeItem: function(c) { delete mem[c]; },
+      clear: function() { mem = {}; },
+      key: function(i) { return Object.keys(mem)[i] || null; },
+      get length() { return Object.keys(mem).length; }
+    };
+    try { Object.defineProperty(window, 'localStorage', { value: faux, configurable: true }); } catch (e) {}
+    window._stockageBloque = true;
+  })();
+
   (function() {
     try {
       var h = document.documentElement;
@@ -70,19 +89,40 @@ function assurerDataManager() {
     .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js'); });
 }
 
-function allerAuDernierTexte() {
-  function echec(msg) {
-    document.documentElement.classList.remove('redirection-accueil');
-    alert(msg);
-  }
+function allerAuDernierTexte(essai) {
+  essai = essai || 1;
   assurerDataManager()
-    .then(function() { return DataManager.charger(); })
+    .then(function() { return DataManager.charger(essai > 1); })
     .then(function(data) {
       var textes = trierParDate((data && (data.tousLesTextes || data.textes)) || []);
-      if (!textes.length) { echec('Aucun texte trouvé.'); return; }
+      if (!textes.length) throw new Error('aucun texte reçu');
       window.location.replace('/medit/texte.html?id=' + encodeURIComponent(textes[textes.length - 1].id));
     })
-    .catch(function() { echec('Impossible de charger les textes.'); });
+    .catch(function(err) {
+      console.error('Chargement des textes :', err);
+      // On réessaie automatiquement une fois (connexion lente, premier appel au Sheet)
+      if (essai < 2) { setTimeout(function() { allerAuDernierTexte(essai + 1); }, 1500); return; }
+      afficherEchecChargement(err);
+    });
+}
+
+// Message sur la page (au lieu d'une alerte), avec le détail et un bouton Réessayer
+function afficherEchecChargement(err) {
+  var h = document.documentElement;
+  h.classList.remove('redirection-accueil');
+  h.classList.add('echec-chargement');
+  var box = document.getElementById('echecChargement');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'echecChargement'; box.className = 'echec-chargement-boite';
+    document.body.appendChild(box);
+  }
+  var detail = (err && (err.message || String(err))) || 'erreur inconnue';
+  box.innerHTML = '<h1 class="k-titre">Kitab wa Hikmah</h1>'
+    + '<p>Les textes n\'ont pas pu être chargés.</p>'
+    + '<p class="echec-detail">Détail : ' + echapSom(detail)
+    + (window._stockageBloque ? ' — le stockage du navigateur est bloqué' : '') + '</p>'
+    + '<button class="k-btn" onclick="location.reload()">Réessayer</button>';
 }
 
 // Précédent / suivant : tous les textes, tous thèmes confondus, par date
