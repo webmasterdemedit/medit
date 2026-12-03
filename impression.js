@@ -410,9 +410,9 @@ function majPremiereLettre(s) {
 // ============================================================
 // ============================================================
 // BANDE + NUMÉROS DE PAGE (correspondance avec le site)
-// Bande verticale dans la marge gauche, répétée sur chaque page :
-//   Kitab wa Hikmah · thème · niveau · #tags  (mêmes couleurs que le site)
-// Numéro de page en bas, dans le pied de page d'impression.
+// Bande verticale dans la marge droite, répétée sur chaque page, calée vers
+// le bas (avec un espace) : Kitab wa Hikmah · thème · niveau · #tags
+// (mêmes couleurs que le site). Numéro de page en bas à gauche.
 // ============================================================
 function ajouterBandeEtNumeros(printHtml, texte) {
   function e(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -426,14 +426,14 @@ function ajouterBandeEtNumeros(printHtml, texte) {
     + (tags.length ? sep + tags.map(function(x) { return '<span class="bi-tag">#' + e(x) + '</span>'; }).join(' ') : '')
     + '</div>';
   var css = '<style>'
-    // La marge gauche passe de 1,7 cm à 0,6 cm et le contenu est décalé de 1,1 cm :
+    // La marge droite passe de 1,7 cm à 0,6 cm et le contenu est décalé de 1,1 cm :
     // le texte reste au même endroit, la bande prend place dans cet espace
-    + '@page { margin-left: 0.6cm; margin-bottom: 1.5cm;'
-    +   ' @bottom-center { content: counter(page); vertical-align: bottom; padding-bottom: 0.45cm;'
+    + '@page { margin-right: 0.6cm; margin-bottom: 1.5cm;'
+    +   ' @bottom-left { content: counter(page); vertical-align: bottom; text-align: left; padding-bottom: 0.45cm;'
     +   ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1.5px; color: #7a705f; } }'
-    + 'body { padding-left: 1.1cm !important; }'
-    + '.bande-impression { position: fixed; top: 0; bottom: 0; left: 0; width: 0.8cm;'
-    +   ' writing-mode: sideways-lr; text-align: center; line-height: 1.5;'
+    + 'body { padding-right: 1.1cm !important; }'
+    + '.bande-impression { position: fixed; top: 0; bottom: 0; right: 0; width: 0.8cm;'
+    +   ' writing-mode: sideways-lr; text-align: left; padding-bottom: 3cm; box-sizing: border-box; line-height: 1.5;'
     +   ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; font-weight: 600; letter-spacing: 2px; color: #7a705f; }'
     + '@supports not (writing-mode: sideways-lr) { .bande-impression { writing-mode: vertical-rl; transform: rotate(180deg); } }'
     + '.bande-impression span { white-space: nowrap; }'
