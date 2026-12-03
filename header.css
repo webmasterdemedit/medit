@@ -19,8 +19,6 @@
   html.mode-simple .fil-ariane,
   html.mode-simple .btn-annotation-flottant,
   html.mode-simple .panneau-annotation,
-  html.mode-simple .site-header,
-  html.mode-simple .header-mobile-overlay,
   html.mode-simple .vocab-haut,
   html.mode-simple .tags-haut,
   html.mode-simple .validation-texte-info { display: none !important; }
@@ -31,6 +29,32 @@
   html.mode-simple [class*="vocab"], html.mode-simple [class*="tags"], html.mode-simple .tag-item, html.mode-simple .memo-tag,
   html.mode-simple .entete-eleve, html.mode-simple .note-haut,
   html.mode-simple .temps-lecture-haut, html.mode-simple .filet { display: none !important; }
+
+  /* ===== Site simple (toutes les pages) : pas d'en-tête ni de pied de page ===== */
+  html.site-simple .site-header,
+  html.site-simple .header-mobile-overlay,
+  html.site-simple #footer-container { display: none !important; }
+  html.redirection-accueil body { visibility: hidden; }
+  html.site-simple {
+    --lect-bg: #ffffff; --lect-txt: #1a1712; --lect-doux: #6b6357; --lect-trait: #d8d2c6;
+  }
+
+  /* Écrans tactiles : petits boutons pour ouvrir les bords */
+  .bord-toucher {
+    display: none; position: fixed; top: 12px; z-index: 9004;
+    width: 36px; height: 36px; border-radius: 50%; padding: 0;
+    border: 1px solid var(--lect-trait, #ddd); background: var(--lect-bg, #fff);
+    color: var(--lect-txt, #222); font-size: 16px; opacity: .35; cursor: pointer;
+    align-items: center; justify-content: center;
+  }
+  .bord-toucher.gauche { left: 12px; }
+  .bord-toucher.droite { right: 12px; }
+  @media (hover: none) {
+    html.site-simple .bord-toucher.gauche { display: flex; }
+    html.mode-simple .bord-toucher.droite { display: flex; }
+    html.site-simple.voir-gauche .bord-toucher.gauche { left: 282px; }
+    html.site-simple.voir-droite .bord-toucher.droite { right: 64px; }
+  }
 
   /* Couleurs de lecture : blanc (défaut), sépia, sombre */
   html.mode-simple {
@@ -104,22 +128,19 @@
   }
   html.mode-simple .lecture-progression { display: block; }
 
-  /* Fermer (×) à côté de la lune */
-  .lecture-fermer {
-    display: none; position: fixed; top: 16px; right: 64px; z-index: 9001;
-    width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--lect-trait, #ddd);
-    background: var(--lect-bg, #fff); color: var(--lect-txt, #222);
-    cursor: pointer; font-size: 18px; align-items: center; justify-content: center; opacity: .5;
-  }
-  .lecture-fermer:hover { opacity: 1; }
-  html.mode-simple .lecture-fermer { display: flex; }
-
   /* Outils sous la lune : imprimer, exercices, note, partager */
   .lecture-outils {
     display: none; position: fixed; top: 64px; right: 16px; z-index: 9001;
     flex-direction: column; gap: 8px;
   }
   html.mode-simple .lecture-outils { display: flex; }
+  html.site-simple .lecture-outils, html.site-simple .lune-sortie {
+    opacity: 0; pointer-events: none; transform: translateX(12px);
+    transition: opacity .25s, transform .25s;
+  }
+  html.site-simple.voir-droite .lecture-outils, html.site-simple.voir-droite .lune-sortie {
+    opacity: 1; pointer-events: auto; transform: none;
+  }
   .lecture-outil {
     width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--lect-trait, #ddd);
     background: var(--lect-bg, #fff); color: var(--lect-txt, #222);
@@ -145,7 +166,18 @@
     padding: 20px 14px 30px; box-sizing: border-box; overflow-y: auto;
     font-family: 'EB Garamond', Georgia, serif; color: var(--lect-txt, #222);
   }
-  html.mode-simple .lecture-sommaire { display: block; }
+  html.site-simple .lecture-sommaire {
+    display: block; transform: translateX(-100%); transition: transform .25s ease, box-shadow .25s;
+  }
+  html.site-simple.voir-gauche .lecture-sommaire { transform: none; box-shadow: 4px 0 20px rgba(0,0,0,.08); }
+  .lecture-sommaire .som-logo {
+    display: block; font-family: 'Cormorant SC', serif; font-size: 19px; letter-spacing: 1px;
+    color: var(--lect-txt, #222); text-decoration: none; margin: 0 0 12px; border: none; padding: 0 6px;
+  }
+  .lecture-sommaire .som-nav {
+    margin: 0 0 18px; padding-bottom: 14px; border-bottom: 1px solid var(--lect-trait, #ddd);
+  }
+  .lecture-sommaire .som-nav a { font-size: 16px; color: var(--lect-txt, #222); }
   .lecture-sommaire .som-choix { display: flex; gap: 4px; margin-bottom: 14px; }
   .lecture-sommaire .som-choix button {
     flex: 1; padding: 5px 0; border: 1px solid var(--lect-trait, #ddd); background: transparent;
@@ -162,14 +194,7 @@
   }
   .lecture-sommaire a:hover { color: var(--lect-txt, #222); }
   .lecture-sommaire a.actuel { color: var(--lect-txt, #222); font-weight: 600; border-left-color: var(--lect-txt, #222); }
-  html.mode-simple .simple-fleche.gauche { left: 286px; }
-  @media (max-width: 1250px) {
-    html.mode-simple .lecture-sommaire { display: none; box-shadow: 4px 0 20px rgba(0,0,0,.12); }
-    html.mode-simple.lecture-sommaire-ouvert .lecture-sommaire { display: block; }
-    html.mode-simple .simple-fleche.gauche { left: 16px; }
-  }
-  .outil-sommaire { display: none !important; }
-  @media (max-width: 1250px) { html.mode-simple .outil-sommaire { display: flex !important; } }
+  html.site-simple .simple-fleche.gauche { left: 286px; }
 
   /* Ce que les outils rouvrent */
   html.mode-simple.lecture-exos .zone-exercices-feuille { display: block !important; background: var(--lect-bg) !important; }
@@ -196,7 +221,6 @@
     background: var(--lect-bg, #fff); cursor: pointer; font-size: 18px; color: var(--lect-txt, #222);
     align-items: center; justify-content: center; opacity: .5;
   }
-  .lune-sortie:hover { opacity: 1; }
   html.mode-simple .lune-sortie { display: flex; }
 
   html.mode-simple .page-texte {
@@ -221,11 +245,14 @@
     font-size: 20px; line-height: 1; cursor: pointer; z-index: 9000;
     align-items: center; justify-content: center; text-decoration: none;
   }
-  .simple-fleche:hover { opacity: 1; }
+  .simple-fleche:hover { opacity: 1 !important; }
   .simple-fleche.gauche { left: 16px; }
   .simple-fleche.droite { right: 16px; }
   .simple-fleche.desactive { opacity: .25; pointer-events: none; }
-  html.mode-simple .simple-fleche { display: flex; }
+  html.mode-simple .simple-fleche { display: flex; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  html.mode-simple.voir-gauche .simple-fleche.gauche,
+  html.mode-simple.voir-droite .simple-fleche.droite { opacity: .6; pointer-events: auto; }
+  html.mode-simple .simple-fleche.desactive { opacity: 0 !important; pointer-events: none !important; }
   @media (max-width: 900px) {
     .simple-fleche { top: auto; bottom: 16px; transform: none; }
   }
