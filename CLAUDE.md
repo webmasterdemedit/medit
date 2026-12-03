@@ -96,8 +96,10 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   - `registre-impressions.html` = **Suivi des élèves** (absente des menus) :
     filtres classe/élève/texte/niveau/thème, note /20 + appréciation dans le
     tableau (`majImpression`), boutons à droite : ajouter une impression
-    (pré-remplie avec l'élève filtré), relevé de notes (PDF), progression par
-    thème, vocabulaire travaillé, tableau en PDF (jamais de tableur).
+    (pré-remplie avec l'élève filtré, ou pour toute une classe), tableau en PDF ;
+    classe choisie : Tableau des notes (PDF, paysage), Bilan de classe (PDF) ;
+    élève choisi : Relevé de notes (PDF), Bulletin de suivi (PDF), progression.
+    Toujours des PDF, jamais de tableur ; pas de vocabulaire dans le suivi.
 - École (lecture seule, rien n'est créé) : Sheet « Élèves » (nom_complet,
   id_classe, statut) et « Structure » → Classes (nom).
 - Actions du script : publiques `getTextesTous`, `getTexte`, `getThemes`,
