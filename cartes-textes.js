@@ -72,7 +72,7 @@
     return '<a class="ct-carte" href="/medit/texte.html?id=' + encodeURIComponent(t.id) + '">'
       + '<div class="ct-vignette" data-id="' + esc(t.id) + '"></div>'
       + '<div class="ct-corps">'
-      +   '<div class="ct-num">' + (n !== null ? n : '❧') + '</div>'
+      +   '<div class="ct-num">' + (n !== null ? '<span class="mot-chapitre">chapitre</span>' + n : '❧') + '</div>'
       +   '<div class="ct-texte">'
       +     ((t.categorie && !options.sansTheme) ? '<div class="ct-theme k-theme"><span class="d">#</span>' + esc(t.categorie) + '</div>' : '')
       +     '<div class="ct-titre">' + esc(sansNumero(t.titre)) + '</div>'

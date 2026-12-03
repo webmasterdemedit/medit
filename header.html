@@ -152,6 +152,24 @@ function afficherSommaire(mode) {
   }
   var html = htmlNavSite();
   if (textes.length) {
+    // Filtre par niveau (au-dessus) : « Tous » par défaut, puis le tri date / thème s'applique
+    var niveaux = [];
+    textes.forEach(function(t) {
+      var n = String(t.niveau == null ? '' : t.niveau).trim();
+      if (n !== '' && niveaux.indexOf(n) === -1) niveaux.push(n);
+    });
+    niveaux.sort(function(a, b) { return (parseFloat(a) - parseFloat(b)) || a.localeCompare(b); });
+    var niv = localStorage.getItem('lecture_niveau') || '';
+    if (niv && niveaux.indexOf(niv) === -1) niv = '';
+    if (niveaux.length > 1) {
+      html += '<div class="som-niveaux"><span class="som-niveaux-label">niveau</span>'
+        + '<button class="' + (niv === '' ? 'actif' : '') + '" onclick="choisirNiveauSommaire(\'\')">Tous</button>';
+      niveaux.forEach(function(n) {
+        html += '<button class="' + (niv === n ? 'actif' : '') + '" onclick="choisirNiveauSommaire(\'' + echapSom(n) + '\')">' + echapSom(n) + '</button>';
+      });
+      html += '</div>';
+    }
+    if (niv) textes = textes.filter(function(t) { return String(t.niveau == null ? '' : t.niveau).trim() === niv; });
     html += '<div class="som-choix">'
       + '<button class="' + (mode === 'chrono' ? 'actif' : '') + '" onclick="afficherSommaire(\'chrono\')">Par date</button>'
       + '<button class="' + (mode === 'theme' ? 'actif' : '') + '" onclick="afficherSommaire(\'theme\')">Par thème</button>'
@@ -172,11 +190,17 @@ function afficherSommaire(mode) {
       // Le plus récent en haut
       textes.slice().reverse().forEach(function(t) { html += lien(t); });
     }
+    if (!textes.length) html += '<div class="som-vide">Aucun texte à ce niveau.</div>';
     html += '</div>';
   }
   box.innerHTML = html;
   var act = box.querySelector('.som-liste a.actuel');
   if (act) box.scrollTop = act.offsetTop - box.clientHeight / 2;
+}
+
+function choisirNiveauSommaire(n) {
+  localStorage.setItem('lecture_niveau', n);
+  afficherSommaire();
 }
 
 function lienNav(sens) {
