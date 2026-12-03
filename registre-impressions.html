@@ -52,7 +52,7 @@
             <button class="k-btn" onclick="afficherVocabulaire()">Vocabulaire travaillé</button>
           </div>
           <div class="suivi-astuce" id="astuceEleve">Choisissez un élève pour son relevé de notes, sa progression et son vocabulaire.</div>
-          <button class="k-btn suivi-export" onclick="exporterCsv()">Exporter (tableur)</button>
+          <button class="k-btn suivi-export" onclick="tableauPdf()">Tableau en PDF</button>
         </aside>
       </div>
     </div>
@@ -320,41 +320,61 @@
           + '<td class="th">' + esc(e.theme || '') + '</td><td class="c">' + esc(e.niveau) + '</td>'
           + '<td class="n">' + (e.note ? esc(e.note) : '—') + '</td><td class="a">' + esc(e.appreciation || '') + '</td></tr>';
       }).join('');
-      var html = '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Relevé de notes - ' + esc(el) + '</title>'
+      documentPdf('Relevé de notes', 'Relevé de notes - ' + el,
+        '<span><span>Élève</span> <b>' + esc(el) + '</b></span><span><span>Classe</span> <b>' + esc(cl || '—') + '</b></span>'
+          + '<span><span>Période</span> ' + esc(periode) + '</span>',
+        '<th>Date</th><th>Texte</th><th>Thème</th><th>Niv.</th><th>Note / 20</th><th>Appréciation</th>', corps,
+        '<div class="moy"><b>Moyenne</b> <span>' + moy + ' / 20</span><b>Textes</b> <span>' + lignes.length + '</span></div>'
+          + '<div class="sign"><div>Signature de l\'enseignant</div><div>Signature des parents</div></div>');
+    }
+
+    // Tableau affiché (avec les filtres choisis) en PDF
+    function tableauPdf() {
+      var liste = filtrees().slice().sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
+      if (!liste.length) { alert('Aucune ligne à mettre en PDF.'); return; }
+      var notes = liste.map(function(e) { return noteNombre(e.note); }).filter(function(n) { return n !== null; });
+      var moy = notes.length ? (notes.reduce(function(a, b) { return a + b; }, 0) / notes.length).toFixed(1).replace('.', ',') : '—';
+      var filtres = [['Classe', fClasse.value], ['Élève', fEleve.value], ['Texte', fTexte.value ? fTexte.options[fTexte.selectedIndex].text : ''],
+                     ['Niveau', fNiveau.value], ['Thème', fTheme.value]].filter(function(f) { return f[1]; });
+      var ident = (filtres.length ? filtres : [['Sélection', 'tous les élèves']]).map(function(f) {
+        return '<span><span>' + esc(f[0]) + '</span> <b>' + esc(f[1]) + '</b></span>';
+      }).join('') + '<span><span>Le</span> ' + esc(new Date().toLocaleDateString('fr-FR')) + '</span>';
+      var corps = liste.map(function(e) {
+        return '<tr><td class="d">' + esc(dateFr(e.date, true)) + '</td><td class="c">' + esc(e.classe || '') + '</td><td><b>' + esc(e.eleve) + '</b></td>'
+          + '<td>' + esc(sansNum(e.titre)) + '<div class="t">' + esc(MODES[e.mode] || '') + '</div></td><td class="th">' + esc(e.theme || '') + '</td>'
+          + '<td class="c">' + esc(e.niveau) + '</td><td class="n">' + (e.note ? esc(e.note) : '—') + '</td><td class="a">' + esc(e.appreciation || '') + '</td></tr>';
+      }).join('');
+      documentPdf('Suivi des élèves', 'Suivi des élèves' + (fEleve.value ? ' - ' + fEleve.value : fClasse.value ? ' - ' + fClasse.value : ''), ident,
+        '<th>Date</th><th>Classe</th><th>Élève</th><th>Texte</th><th>Thème</th><th>Niv.</th><th>Note</th><th>Appréciation</th>', corps,
+        '<div class="moy"><b>Moyenne</b> <span>' + moy + ' / 20</span><b>Lignes</b> <span>' + liste.length + '</span></div>');
+    }
+
+    // Document au style de l'impression, ouvert dans la fenêtre d'impression → « Enregistrer au format PDF »
+    function documentPdf(titre, nomFichier, identHtml, enteteHtml, corpsHtml, piedHtml) {
+      var html = '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>' + esc(nomFichier) + '</title>'
         + '<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@500;600;700&display=swap" rel="stylesheet">'
-        + '<style>@page{size:A4;margin:1.6cm 1.7cm}*{box-sizing:border-box}body{margin:0;font-family:"EB Garamond",Georgia,serif;color:#1a1712;font-size:11.5pt}'
+        + '<style>@page{size:A4;margin:1.6cm 1.7cm}*{box-sizing:border-box}body{margin:0;font-family:"EB Garamond",Georgia,serif;color:#1a1712;font-size:11pt}'
         + '.haut{text-align:center;margin-bottom:8mm}.sig{font-family:"Cormorant SC",serif;font-weight:700;letter-spacing:3px;font-size:13pt}'
         + '.orn{color:#9a7b3c;font-size:14pt;margin:2mm 0}h1{font-family:"Cormorant SC",serif;font-weight:600;font-size:24pt;letter-spacing:3px;margin:0}'
-        + '.filet{width:30mm;border-top:.4mm solid #9a7b3c;margin:3mm auto}.ident{display:flex;justify-content:space-between;margin:6mm 0 4mm;font-size:12pt}'
+        + '.filet{width:30mm;border-top:.4mm solid #9a7b3c;margin:3mm auto}.ident{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2mm 6mm;margin:6mm 0 4mm;font-size:12pt}'
         + '.ident b{font-weight:600}.ident span span{font-family:"Cormorant SC",serif;letter-spacing:1px;color:#7a705f}'
-        + 'table{width:100%;border-collapse:collapse}th{font-family:"Cormorant SC",serif;font-weight:600;letter-spacing:1px;text-align:left;border-bottom:.4mm solid #1a1712;padding:2mm}'
-        + 'td{border-bottom:.2mm solid #d8d2c6;padding:2.2mm 2mm;vertical-align:top}.d,.c{white-space:nowrap;color:#7a705f;font-style:italic}.t{font-style:italic;color:#7a705f;font-size:9.5pt}'
+        + 'table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{break-inside:avoid}'
+        + 'th{font-family:"Cormorant SC",serif;font-weight:600;letter-spacing:1px;text-align:left;border-bottom:.4mm solid #1a1712;padding:2mm}'
+        + 'td{border-bottom:.2mm solid #d8d2c6;padding:2.2mm 2mm;vertical-align:top}.d,.c{white-space:nowrap;color:#7a705f;font-style:italic}.t{font-style:italic;color:#7a705f;font-size:9pt}'
         + '.th{font-family:"Cormorant SC",serif;color:#2d6a4f;letter-spacing:.5px}.n{font-weight:700;text-align:center;white-space:nowrap}.a{font-style:italic}'
         + '.moy{display:flex;justify-content:flex-end;gap:6mm;margin-top:5mm;font-size:13pt}.moy b{font-family:"Cormorant SC",serif;letter-spacing:1px;color:#7a705f;font-weight:600}'
         + '.sign{display:flex;justify-content:space-between;margin-top:14mm;font-family:"Cormorant SC",serif;color:#7a705f;letter-spacing:1px}'
         + '.sign div{width:45%;border-top:.2mm solid #b9ad94;padding-top:2mm}</style></head><body>'
-        + '<div class="haut"><div class="sig">Kitab wa Hikmah</div><div class="orn">❦</div><h1>Relevé de notes</h1><div class="filet"></div></div>'
-        + '<div class="ident"><span><span>Élève</span> <b>' + esc(el) + '</b></span><span><span>Classe</span> <b>' + esc(cl || '—') + '</b></span>'
-        + '<span><span>Période</span> ' + esc(periode) + '</span></div>'
-        + '<table><thead><tr><th>Date</th><th>Texte</th><th>Thème</th><th>Niv.</th><th>Note / 20</th><th>Appréciation</th></tr></thead><tbody>' + corps + '</tbody></table>'
-        + '<div class="moy"><b>Moyenne</b> <span>' + moy + ' / 20</span><b>Textes</b> <span>' + lignes.length + '</span></div>'
-        + '<div class="sign"><div>Signature de l\'enseignant</div><div>Signature des parents</div></div>'
-        + '</body></html>';
+        + '<div class="haut"><div class="sig">Kitab wa Hikmah</div><div class="orn">❦</div><h1>' + esc(titre) + '</h1><div class="filet"></div></div>'
+        + '<div class="ident">' + identHtml + '</div>'
+        + '<table><thead><tr>' + enteteHtml + '</tr></thead><tbody>' + corpsHtml + '</tbody></table>'
+        + piedHtml + '</body></html>';
       var f = document.createElement('iframe');
       f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
       document.body.appendChild(f);
       f.contentWindow.document.open(); f.contentWindow.document.write(html); f.contentWindow.document.close();
       setTimeout(function() { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(function() { f.remove(); }, 1000); }, 900);
       afficherAvis('Dans la fenêtre d\'impression, choisissez « Enregistrer au format PDF ».');
-    }
-
-    function exporterCsv() {
-      var lignes = [['Date', 'Classe', 'Élève', 'Texte', 'Thème', 'Niveau', 'Impression', 'Note', 'Appréciation']];
-      filtrees().forEach(function(e) { lignes.push([dateFr(e.date, true), e.classe || '', e.eleve, sansNum(e.titre), e.theme, e.niveau, MODES[e.mode] || e.mode, e.note || '', e.appreciation || '']); });
-      var csv = '﻿' + lignes.map(function(l) { return l.map(function(c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(';'); }).join('\n');
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-      a.download = 'suivi-eleves.csv'; a.click();
     }
 
     fClasse.addEventListener('change', function() { fEleve.value = ''; encart.innerHTML = ''; remplirFiltres(); afficher(); });

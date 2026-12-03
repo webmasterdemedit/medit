@@ -97,7 +97,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
     filtres classe/élève/texte/niveau/thème, note /20 + appréciation dans le
     tableau (`majImpression`), boutons à droite : ajouter une impression
     (pré-remplie avec l'élève filtré), relevé de notes (PDF), progression par
-    thème, vocabulaire travaillé, export tableur.
+    thème, vocabulaire travaillé, tableau en PDF (jamais de tableur).
 - École (lecture seule, rien n'est créé) : Sheet « Élèves » (nom_complet,
   id_classe, statut) et « Structure » → Classes (nom).
 - Actions du script : publiques `getTextesTous`, `getTexte`, `getThemes`,
