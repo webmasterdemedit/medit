@@ -8,7 +8,7 @@
 //   (« Mes tentatives », voir MesTentatives plus bas)
 // ============================================================
 
-var CLE_CACHE      = 'kwh_donnees_v3';
+var CLE_CACHE      = 'kwh_donnees_v4';
 var CLE_IMAGES     = 'qiraat_images_v2_';
 var CLE_TENTATIVES = 'mes_tentatives';
 
@@ -45,22 +45,37 @@ var DataManager = {
         return this._enCours;
     },
 
-    _fetch: function() {
+    // Google renvoie parfois une page d'erreur passagère au lieu des données :
+    // on réessaie jusqu'à 3 fois avant d'abandonner.
+    _fetch: function(essai) {
+        var self = this;
+        essai = essai || 1;
+        return this._fetchUneFois().catch(function(err) {
+            if (essai >= 3) throw err;
+            return new Promise(function(ok) { setTimeout(ok, 1500 * essai); })
+                .then(function() { return self._fetch(essai + 1); });
+        });
+    },
+
+    _fetchUneFois: function() {
         var self = this;
         return Promise.all([
-            fetch(CONFIG.SCRIPT_URL + '?action=getTextesTous').then(function(r) { return r.json(); }),
+            // complet=1 : tous les textes avec leur contenu, en un seul appel (navigation instantanée)
+            fetch(CONFIG.SCRIPT_URL + '?action=getTextesTous&complet=1').then(function(r) { return r.json(); }),
             fetch(CONFIG.SCRIPT_URL + '?action=getThemes').then(function(r) { return r.json(); })
         ]).then(function(res) {
             if (!res[0] || !res[0].success) throw new Error((res[0] && res[0].message) || 'Textes indisponibles');
             var complets = res[0].textes || [];
             var filtres = complets.filter(function(t) { return !estVersionAlternative(t.titre); });
+            var parId = {};
+            complets.forEach(function(t) { if (t.contenu !== undefined) parId[t.id] = t; });
             var data = {
                 niveau: 999,                 // plus de comptes : tout est ouvert
                 themes: (res[1] && res[1].themes) || [],
                 textes: filtres,
                 tousLesTextes: filtres,
                 tousLesTextesComplets: complets,
-                textesComplets: {}
+                textesComplets: parId
             };
             self._dernierChargement = data;
             self._ecrireCache(data);
@@ -68,26 +83,42 @@ var DataManager = {
         });
     },
 
+    // Cache : les listes sans les contenus + chaque texte complet une seule fois
     _lireCache: function() {
         try {
             var json = localStorage.getItem(CLE_CACHE);
             if (!json) return null;
             var data = JSON.parse(json);
-            data.textesComplets = data.textesComplets || {};
+            var parId = data.textesComplets = data.textesComplets || {};
+            ['textes', 'tousLesTextes', 'tousLesTextesComplets'].forEach(function(k) {
+                data[k] = (data[k] || []).map(function(t) { return parId[t.id] || t; });
+            });
             data.niveau = 999;
             return data;
         } catch (e) { return null; }
     },
 
     _ecrireCache: function(data) {
-        try { localStorage.setItem(CLE_CACHE, JSON.stringify(data)); } catch (e) {}
+        function sansContenu(liste) {
+            return (liste || []).map(function(t) { var c = Object.assign({}, t); delete c.contenu; return c; });
+        }
+        var leger = Object.assign({}, data, {
+            textes: sansContenu(data.textes), tousLesTextes: sansContenu(data.tousLesTextes),
+            tousLesTextesComplets: sansContenu(data.tousLesTextesComplets)
+        });
+        try { localStorage.setItem(CLE_CACHE, JSON.stringify(leger)); }
+        catch (e) {
+            // Trop gros pour le stockage du navigateur : on garde au moins la liste
+            try { leger.textesComplets = {}; localStorage.setItem(CLE_CACHE, JSON.stringify(leger)); } catch (e2) {}
+        }
     },
 
     // ---- Un texte complet (avec son contenu) ----
-    getTexteAsync: function(texteId) {
+    getTexteAsync: function(texteId, essai) {
         var d = this._dernierChargement;
         if (d && d.textesComplets && d.textesComplets[texteId]) return Promise.resolve(d.textesComplets[texteId]);
         var self = this;
+        essai = essai || 1;
         return fetch(CONFIG.SCRIPT_URL + '?action=getTexte&id=' + encodeURIComponent(texteId))
             .then(function(r) { return r.json(); })
             .then(function(res) {
@@ -96,6 +127,12 @@ var DataManager = {
                     return res.texte;
                 }
                 throw new Error(res.message || 'Texte introuvable');
+            })
+            .catch(function(err) {
+                // Script occupé (synchronisation en cours…) : on réessaie deux fois
+                if (essai >= 3) throw err;
+                return new Promise(function(ok) { setTimeout(ok, 1500 * essai); })
+                    .then(function() { return self.getTexteAsync(texteId, essai + 1); });
             });
     },
 
