@@ -174,22 +174,9 @@
       if (!matchSource) return texte;
       var contenuSource = matchSource[1].trim();
       var texteSansSource = texte.replace(/\[[^\]]+\]\.?/, '').trim();
-      var idxDerniere = Math.max(
-        texteSansSource.lastIndexOf('.'),
-        texteSansSource.lastIndexOf('!'),
-        texteSansSource.lastIndexOf('?')
-      );
-      var idxDebutPhrase = 0;
-      if (idxDerniere !== -1) {
-        var avant = texteSansSource.substring(0, idxDerniere);
-        var idxPrec = Math.max(
-          avant.lastIndexOf('.'), avant.lastIndexOf('!'), avant.lastIndexOf('?')
-        );
-        idxDebutPhrase = idxPrec + 1;
-      }
-      var avantPhrase = texteSansSource.substring(0, idxDebutPhrase);
-      var phrase = texteSansSource.substring(idxDebutPhrase);
-      return avantPhrase + '<span class="source-marge">' + contenuSource + '</span>' + phrase;
+      // À l'écran : la source se place en haut, au niveau du début du paragraphe,
+      // et le texte s'écoule à côté jusqu'à elle
+      return '<span class="source-marge">' + contenuSource + '</span>' + texteSansSource;
     }
 
     function rendreSourcesDiscretes(texte) {
@@ -1557,8 +1544,14 @@
             bloc = embellirFormulesReligieuses(bloc);
             var contientSource = /\(source:\s*[^)]+\)/i.test(bloc);
             var rendu = appliquerGrasItalique(rendreSourcesDiscretes(rendreSources(rendreCitations(bloc))));
-            var classe = contientSource ? ' class="p-avec-source"' : '';
-            html += '<p' + classe + '>' + rendu + '</p>';
+            // Paragraphe entièrement en arabe : écrit de droite à gauche,
+            // la dernière ligne reste calée à droite
+            var nu = bloc.replace(/\[[^\]]+\]\.?/g, '').replace(/\(source:[^)]*\)/gi, '');
+            var toutArabe = /[\u0600-\u06FF]/.test(nu) && !/[A-Za-zÀ-ÿ]/.test(nu);
+            var classes = [];
+            if (contientSource) classes.push('p-avec-source');
+            if (toutArabe) classes.push('p-arabe');
+            html += '<p' + (classes.length ? ' class="' + classes.join(' ') + '"' : '') + '>' + rendu + '</p>';
           });
           bufferTexte = '';
         }
