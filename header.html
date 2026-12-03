@@ -2,13 +2,18 @@
 <link rel="stylesheet" href="/medit/header.css" />
 
 <script>
-  // Applique le mode simple tout de suite (avant l'affichage) si on est sur un texte
+  // Site simplifié : tout le site est épuré (pas d'en-tête, menus au survol des bords).
+  // Sur un texte : mode lecture permanent. Sur l'accueil : on ouvre le dernier texte.
   (function() {
     try {
+      var h = document.documentElement;
+      h.classList.add('site-simple');
       var surTexte = /texte\.html$/.test(location.pathname) && new URLSearchParams(location.search).get('id');
       if (surTexte) {
-        document.documentElement.classList.add('mode-simple');
+        h.classList.add('mode-simple');
       }
+      var surAccueil = /\/medit\/(index\.html)?$/.test(location.pathname);
+      if (surAccueil && location.hash !== '#connexion') h.classList.add('redirection-accueil');
       var fond = localStorage.getItem('lecture_fond');
       if (fond === 'sepia' || fond === 'sombre') document.documentElement.classList.add('lecture-' + fond);
     } catch (e) {}
@@ -122,7 +127,11 @@ window.addEventListener('storage', function(e) {
 window.majActionsHeader = majActionsHeader;
 
 /* ============================================================
-   MODE SIMPLE
+   SITE SIMPLE
+   - On ne voit que le texte.
+   - Souris au bord gauche : menu (navigation + liste des textes).
+   - Souris au bord droit : boutons (fond, imprimer, exercices, note, partager).
+   - L'accueil ouvre directement le dernier texte.
    ============================================================ */
 function estSurUnTexte() {
   return /texte\.html$/.test(location.pathname) && !!new URLSearchParams(location.search).get('id');
@@ -133,14 +142,9 @@ function majBoutonModeSimple() {
   if (b) b.textContent = '☾';
 }
 
+// Gardé pour compatibilité : plus de sortie du mode lecture, on va au dernier texte
 function basculerModeSimple() {
-  if (estSurUnTexte()) {
-    document.documentElement.classList.toggle('mode-simple');
-    majBoutonModeSimple();
-    window.scrollTo(0, 0);
-    return;
-  }
-  // Pas sur un texte : on va au dernier texte publié, en mode simple
+  if (estSurUnTexte()) return;
   allerAuDernierTexte();
 }
 
@@ -152,27 +156,27 @@ function chargerScript(src) {
   });
 }
 
+function assurerDataManager() {
+  if (window.DataManager) return Promise.resolve();
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js'))
+    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js'); });
+}
+
 function allerAuDernierTexte() {
   var b = document.getElementById('btnModeSimple');
   if (b) b.textContent = 'Chargement…';
-  var pret = Promise.resolve();
-  if (!window.DataManager) {
-    pret = (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js'))
-      .then(function() { return chargerScript('/medit/data-manager.js'); });
+  function echec(msg) {
+    document.documentElement.classList.remove('redirection-accueil');
+    alert(msg); majBoutonModeSimple();
   }
-  pret.then(function() { return DataManager.charger(); })
+  assurerDataManager()
+    .then(function() { return DataManager.charger(); })
     .then(function(data) {
-      var textes = (data && (data.tousLesTextes || data.textes)) || [];
-      if (!textes.length) { alert('Aucun texte trouvé.'); majBoutonModeSimple(); return; }
-      var dernier = null, meilleure = -Infinity;
-      textes.forEach(function(t, i) {
-        var d = new Date(t.date || t.dateModif || '').getTime();
-        if (isNaN(d)) d = -1e15 + i; // sans date : on garde l'ordre de la liste
-        if (d >= meilleure) { meilleure = d; dernier = t; }
-      });
-      window.location.href = '/medit/texte.html?id=' + encodeURIComponent(dernier.id);
+      var textes = trierParDate((data && (data.tousLesTextes || data.textes)) || []);
+      if (!textes.length) { echec('Aucun texte trouvé.'); return; }
+      window.location.replace('/medit/texte.html?id=' + encodeURIComponent(textes[textes.length - 1].id));
     })
-    .catch(function() { alert('Impossible de charger les textes.'); majBoutonModeSimple(); });
+    .catch(function() { echec('Impossible de charger les textes.'); });
 }
 
 // Précédent / suivant : tous les textes, tous thèmes confondus, par date
@@ -187,9 +191,8 @@ function trierParDate(textes) {
 }
 
 function preparerNavGlobale() {
-  if (!window.DataManager) return;
   var id = new URLSearchParams(location.search).get('id');
-  DataManager.charger().then(function(data) {
+  assurerDataManager().then(function() { return DataManager.charger(); }).then(function(data) {
     var textes = trierParDate((data && (data.tousLesTextes || data.textes)) || []);
     window._textesChrono = textes;
     afficherSommaire();
@@ -204,46 +207,72 @@ function preparerNavGlobale() {
   }).catch(function() {});
 }
 
-// Liste des textes à gauche : chronologique ou par thème
+// Menu de gauche : liens du site + liste des textes (par date ou par thème)
 function echapSom(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
+function htmlNavSite() {
+  var ici = decodeURIComponent(location.pathname);
+  function l(href, txt) {
+    return '<a href="' + href + '"' + (ici === href ? ' class="actuel"' : '') + '>' + txt + '</a>';
+  }
+  var html = '<a href="/medit/index.html" class="som-logo">☪︎ Kitab wa Hikmah</a>'
+    + '<div class="som-nav">'
+    + l('/medit/les-textes.html', 'Textes')
+    + l('/medit/thèmes.html', 'Thèmes')
+    + l('/medit/mots-cles.html', 'Mots-clés')
+    + l('/medit/carnet.html', 'Carnet')
+    + l('/medit/a-propos.html', 'À propos');
+  if (localStorage.getItem('etudiant_id')) {
+    html += l('/medit/mes-textes.html', 'Mes prochains textes')
+      + l('/medit/mon-espace.html', 'Mon espace')
+      + '<a href="#" onclick="window.deconnecter();return false;">Déconnexion</a>';
+  } else {
+    html += '<a href="#" onclick="ouvrirConnexionHeader();return false;">Compte lecteur</a>';
+  }
+  return html + '</div>';
+}
+
 function afficherSommaire(mode) {
-  var textes = window._textesChrono || [];
-  if (!textes.length) return;
-  if (mode) localStorage.setItem('lecture_sommaire', mode);
-  mode = localStorage.getItem('lecture_sommaire') || 'chrono';
-  var idActuel = new URLSearchParams(location.search).get('id');
   var box = document.getElementById('lectureSommaire');
   if (!box) {
     box = document.createElement('nav');
     box.id = 'lectureSommaire'; box.className = 'lecture-sommaire';
     document.body.appendChild(box);
   }
+  var textes = window._textesChrono || [];
+  if (mode) localStorage.setItem('lecture_sommaire', mode);
+  mode = localStorage.getItem('lecture_sommaire') || 'chrono';
+  var idActuel = estSurUnTexte() ? new URLSearchParams(location.search).get('id') : null;
   function lien(t) {
     return '<a href="/medit/texte.html?id=' + encodeURIComponent(t.id) + '"'
       + (String(t.id) === String(idActuel) ? ' class="actuel"' : '') + '>' + echapSom(t.titre) + '</a>';
   }
-  var html = '<div class="som-choix">'
-    + '<button class="' + (mode === 'chrono' ? 'actif' : '') + '" onclick="afficherSommaire(\'chrono\')">Par date</button>'
-    + '<button class="' + (mode === 'theme' ? 'actif' : '') + '" onclick="afficherSommaire(\'theme\')">Par thème</button>'
-    + '</div>';
-  if (mode === 'theme') {
-    var cats = {}, ordre = [];
-    textes.forEach(function(t) {
-      var c = t.categorie || 'Sans thème';
-      if (!cats[c]) { cats[c] = []; ordre.push(c); }
-      cats[c].push(t);
-    });
-    ordre.sort(function(a, b) { return a.localeCompare(b, 'fr', { sensitivity: 'base' }); });
-    ordre.forEach(function(c) {
-      html += '<div class="som-cat">' + echapSom(c) + '</div>';
-      cats[c].forEach(function(t) { html += lien(t); });
-    });
-  } else {
-    textes.forEach(function(t) { html += lien(t); });
+  var html = htmlNavSite();
+  if (textes.length) {
+    html += '<div class="som-choix">'
+      + '<button class="' + (mode === 'chrono' ? 'actif' : '') + '" onclick="afficherSommaire(\'chrono\')">Par date</button>'
+      + '<button class="' + (mode === 'theme' ? 'actif' : '') + '" onclick="afficherSommaire(\'theme\')">Par thème</button>'
+      + '</div><div class="som-liste">';
+    if (mode === 'theme') {
+      var cats = {}, ordre = [];
+      textes.forEach(function(t) {
+        var c = t.categorie || 'Sans thème';
+        if (!cats[c]) { cats[c] = []; ordre.push(c); }
+        cats[c].push(t);
+      });
+      ordre.sort(function(a, b) { return a.localeCompare(b, 'fr', { sensitivity: 'base' }); });
+      ordre.forEach(function(c) {
+        html += '<div class="som-cat">' + echapSom(c) + '</div>';
+        cats[c].forEach(function(t) { html += lien(t); });
+      });
+    } else {
+      // Le plus récent en haut
+      textes.slice().reverse().forEach(function(t) { html += lien(t); });
+    }
+    html += '</div>';
   }
   box.innerHTML = html;
-  var act = box.querySelector('a.actuel');
+  var act = box.querySelector('.som-liste a.actuel');
   if (act) box.scrollTop = act.offsetTop - box.clientHeight / 2;
 }
 
@@ -263,9 +292,64 @@ function majFleches() {
   if (d) d.classList.toggle('desactive', !lienNav('suivant'));
 }
 
+// Affichage des bords au survol de la souris
+function installerBords() {
+  var h = document.documentElement;
+  var BORD = 40;
+  document.addEventListener('mousemove', function(e) {
+    var x = e.clientX, w = window.innerWidth, t = e.target;
+    // Gauche
+    if (x <= BORD) h.classList.add('voir-gauche');
+    else if (!(t.closest && t.closest('.lecture-sommaire, .simple-fleche.gauche'))) h.classList.remove('voir-gauche');
+    // Droite (on garde ouvert tant que le menu d'impression est ouvert et survolé)
+    if (x >= w - BORD) h.classList.add('voir-droite');
+    else if (!(t.closest && t.closest('.lecture-outils, .lecture-menu-impr, .simple-fleche.droite, .lune-sortie'))) {
+      h.classList.remove('voir-droite');
+      var menu = document.getElementById('lectureMenuImpr');
+      if (menu) menu.classList.remove('ouvert');
+      var b = document.getElementById('outilImprimer'); if (b) b.classList.remove('actif');
+    }
+  }, { passive: true });
+  document.addEventListener('mouseleave', function() { h.classList.remove('voir-gauche', 'voir-droite'); });
+
+  // Écrans tactiles : deux petits boutons discrets pour ouvrir les bords
+  var tg = document.createElement('button');
+  tg.className = 'bord-toucher gauche'; tg.textContent = '☰'; tg.title = 'Menu';
+  tg.onclick = function() { h.classList.remove('voir-droite'); h.classList.toggle('voir-gauche'); };
+  var td = document.createElement('button');
+  td.className = 'bord-toucher droite'; td.textContent = '⋯'; td.title = 'Outils';
+  td.onclick = function() { h.classList.remove('voir-gauche'); h.classList.toggle('voir-droite'); };
+  document.body.appendChild(tg);
+  document.body.appendChild(td);
+  document.addEventListener('click', function(e) {
+    if (e.target.closest('.lecture-sommaire, .lecture-outils, .lecture-menu-impr, .bord-toucher, .simple-fleche, .lune-sortie')) return;
+    h.classList.remove('voir-gauche', 'voir-droite');
+  });
+}
+
 document.addEventListener('DOMContentLoaded', function() {
   majBoutonModeSimple();
-  if (!estSurUnTexte()) return;
+  var h = document.documentElement;
+
+  if (h.classList.contains('redirection-accueil')) { allerAuDernierTexte(); return; }
+
+  afficherSommaire();
+  installerBords();
+
+  // Lune : change le fond (blanc → sépia → sombre)
+  var s = document.createElement('button');
+  s.className = 'lune-sortie'; s.title = 'Changer le fond (blanc / sépia / sombre)'; s.textContent = '☾';
+  s.onclick = changerFondLecture;
+  document.body.appendChild(s);
+
+  if (!estSurUnTexte()) {
+    // Pages hors texte : on charge quand même la liste des textes pour le menu
+    assurerDataManager().then(function() { return DataManager.charger(); }).then(function(data) {
+      window._textesChrono = trierParDate((data && (data.tousLesTextes || data.textes)) || []);
+      afficherSommaire();
+    }).catch(function() {});
+    return;
+  }
 
   var g = document.createElement('button');
   g.id = 'simpleFlecheGauche'; g.className = 'simple-fleche gauche';
@@ -275,29 +359,18 @@ document.addEventListener('DOMContentLoaded', function() {
   d.id = 'simpleFlecheDroite'; d.className = 'simple-fleche droite';
   d.title = 'Texte suivant'; d.textContent = '→';
   d.onclick = function() { allerNav('suivant'); };
-  // Lune : change le fond (blanc → sépia → sombre)
-  var s = document.createElement('button');
-  s.className = 'lune-sortie'; s.title = 'Changer le fond (blanc / sépia / sombre)'; s.textContent = '☾';
-  s.onclick = changerFondLecture;
-  // × : quitter le mode lecture
-  var x = document.createElement('button');
-  x.className = 'lecture-fermer'; x.title = 'Quitter le mode lecture'; x.textContent = '×';
-  x.onclick = basculerModeSimple;
   // Barre de progression
   var p = document.createElement('div');
   p.className = 'lecture-progression'; p.id = 'lectureProgression';
   document.body.appendChild(g);
   document.body.appendChild(d);
-  document.body.appendChild(s);
-  document.body.appendChild(x);
   document.body.appendChild(p);
 
   // Outils sous la lune
   var outils = document.createElement('div');
   outils.className = 'lecture-outils';
   outils.innerHTML =
-      '<button class="lecture-outil outil-sommaire" title="Liste des textes" onclick="document.documentElement.classList.toggle(\'lecture-sommaire-ouvert\')">☰</button>'
-    + '<button class="lecture-outil" id="outilImprimer" title="Imprimer" onclick="ouvrirMenuImpression()">⎙</button>'
+      '<button class="lecture-outil" id="outilImprimer" title="Imprimer" onclick="ouvrirMenuImpression()">⎙</button>'
     + '<button class="lecture-outil" id="outilExos" title="Exercices" onclick="basculerExercicesLecture()">✎</button>'
     + '<button class="lecture-outil" title="Ma note sur ce texte" onclick="if(window.togglePanneauAnnotation)togglePanneauAnnotation()">✍</button>'
     + '<button class="lecture-outil" title="Partager" onclick="if(window.partagerNatif)partagerNatif()">↗</button>';
@@ -376,6 +449,5 @@ document.addEventListener('keydown', function(e) {
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
   if (e.key === 'ArrowLeft') allerNav('precedent');
   else if (e.key === 'ArrowRight') allerNav('suivant');
-  else if (e.key === 'Escape') basculerModeSimple();
 });
 </script>
