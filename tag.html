@@ -1,6 +1,6 @@
 <!-- tag.html -->
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-page="tag">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,10 +8,7 @@
   <title>Tag - Qiraat</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>◆</text></svg>" />
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Georgia:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/medit/structure.css" />
-  <link rel="stylesheet" href="/medit/theme.css" />
 
-  <link rel="stylesheet" href="/medit/page-tag.css" />
 
   <script>
     var xhr = new XMLHttpRequest();
@@ -26,8 +23,8 @@
 
   <div class="page page-blog">
 
-    <h1 id="titreTag">Tag</h1>
-    <p class="sous-titre-page">Textes associés à ce tag. Cliquez sur un texte pour le lire.</p>
+    <h1 id="titreTag" class="k-titre">Tag</h1>
+    <p class="sous-titre-page k-sous-titre">Textes associés à ce tag. Cliquez sur un texte pour le lire.</p>
 
     <div class="stats-ligne" id="statsLigne">
       <div class="stat-item">
@@ -71,6 +68,8 @@
   <script src="/medit/config.js"></script>
   <script src="/medit/auth.js"></script>
   <script src="/medit/data-manager.js"></script>
+  <script src="/medit/impression.js"></script>
+  <script src="/medit/cartes-textes.js"></script>
 
   <script>
     // ===== UTILITAIRES (identiques à textes.html) =====
@@ -95,115 +94,8 @@
       return titre.replace(/^\s*\d+\s+/, '').trim();
     }
 
-    function formatDateRelative(dateStr) {
-      if (!dateStr) return '';
-      var d = new Date(dateStr);
-      if (isNaN(d.getTime())) return '';
-      var maintenant = new Date();
-      var diffMs = maintenant - d;
-      var diffJours = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-      if (diffJours < 0) diffJours = 0;
-      if (diffJours === 0) return "Aujourd'hui";
-      if (diffJours === 1) return 'Hier';
-      if (diffJours < 7) return 'Il y a ' + diffJours + ' jours';
-      if (diffJours < 30) return 'Il y a ' + Math.floor(diffJours / 7) + ' sem.';
-      if (diffJours < 365) return 'Il y a ' + Math.floor(diffJours / 30) + ' mois';
-      return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
-    }
-
-    function formatDateComplete(dateStr) {
-      if (!dateStr) return '';
-      var d = new Date(dateStr);
-      if (isNaN(d.getTime())) return '';
-      return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
-    }
-
     function normaliserTag(t) {
       return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-    }
-
-    // ===== CARTE BLOG (copiée de textes.html) =====
-    function construireCarteBlog(texte, toutesLesReponses) {
-      var numero = extraireNumeroTexte(texte.titre);
-      var titreAffiche = extraireTitreSansNumero(texte.titre);
-      var categorie = (texte.categorie || 'Sans catégorie').trim();
-      var mots = texte.mots || 0;
-
-      var reponse = toutesLesReponses[texte.id];
-      var estValide = reponse && reponse.valide === 'valide';
-      var dateValidation = reponse && reponse.date ? reponse.date : '';
-      var dateAjout = texte.date || '';
-
-      var TYPES_EXERCICES = [
-        { prefix: 'quiz:',   label: 'QCM' },
-        { prefix: 'open:',   label: 'Ouverte' },
-        { prefix: 'ordre:',  label: 'Ordre' },
-        { prefix: 'carte:',  label: 'Carte' },
-        { prefix: 'relier:', label: 'Relier' },
-        { prefix: 'tt:',     label: 'Trous' },
-        { prefix: 'vf:',     label: 'VF' },
-        { prefix: 'copier:', label: 'Copier' }
-      ];
-
-      var ordreBlocs = texte.ordreBlocs || [];
-      var detailParts = [];
-      var nbExercices = 0;
-
-      if (ordreBlocs.length > 0) {
-        TYPES_EXERCICES.forEach(function(type) {
-          var count = 0;
-          ordreBlocs.forEach(function(ob) {
-            if (ob.indexOf(type.prefix) === 0) count++;
-          });
-          if (count > 0) {
-            nbExercices++;
-            detailParts.push(count + ' ' + type.label);
-          }
-        });
-      } else {
-        if (texte.hasQuiz)     { nbExercices++; detailParts.push('1 QCM'); }
-        if (texte.hasQuestion) { nbExercices++; detailParts.push('1 Ouverte'); }
-      }
-
-      var detailExercices = detailParts.join(' · ');
-      var extrait = texte.description || texte.extrait || '';
-      if (extrait.length > 200) extrait = extrait.substring(0, 200) + '…';
-
-      var dateLabelHtml = '';
-      var dateHtml = '';
-
-      if (estValide && dateValidation) {
-        dateLabelHtml = '<span class="date-label">Fait :</span>';
-        dateHtml = '<span class="date-validation">' + formatDateComplete(dateValidation) + '</span>';
-      } else if (dateAjout) {
-        dateHtml = '<span class="date-validation">' + formatDateRelative(dateAjout) + '</span>';
-      }
-
-      var numeroHtml = (numero !== Infinity)
-        ? '<div class="blog-numero">' + numero + '</div>'
-        : '<div class="blog-numero">◆</div>';
-
-      return `
-        <div class="carte-blog"
-             onclick="window.location.href='/medit/texte.html?id=${encodeURIComponent(texte.id)}'">
-          ${numeroHtml}
-          <div class="blog-corps">
-            <div class="blog-titre">${escapeHtml(titreAffiche)}</div>
-            <div class="blog-meta">
-              <span class="niveau-badge">Niveau ${texte.niveau}</span>
-              ${nbExercices > 0 ? '<span class="badge-icone">Nbr exercices : ' + nbExercices + '</span>' : ''}
-              ${detailExercices ? '<span class="badge-icone">' + detailExercices + '</span>' : ''}
-              ${mots > 0 ? '<span class="mots">' + mots + ' mots</span>' : ''}
-            </div>
-            ${extrait ? '<div class="blog-extrait">' + escapeHtml(extrait) + '</div>' : ''}
-            <span class="blog-categorie">${escapeHtml(categorie)}</span>
-          </div>
-          <div class="blog-date">
-            ${dateLabelHtml}
-            ${dateHtml}
-          </div>
-        </div>
-      `;
     }
 
     // ===== CHARGEMENT =====
@@ -216,16 +108,16 @@
         var loader = document.getElementById('loader');
         if (loader) loader.style.display = 'none';
         conteneur.innerHTML = `
-          <div class="vide-tags">
+          <div class="vide-tags k-vide">
             <span class="icone">◈</span>
             <h2>Aucun tag spécifié</h2>
-            <p><a href="/medit/tags.html" style="color:var(--text-secondary);">Voir tous les tags</a></p>
+            <p><a href="/medit/mots-cles.html" style="color:var(--text-secondary);">Voir tous les tags</a></p>
           </div>
         `;
         return;
       }
 
-      document.getElementById('titreTag').textContent = 'Textes tagués « #' + tag + ' »';
+      document.getElementById('titreTag').textContent = '#' + tag;
       document.title = '#' + tag + ' - Qiraat';
 
       var id = (typeof getIdUtilisateur === 'function')
@@ -255,7 +147,7 @@
             var loader = document.getElementById('loader');
             if (loader) loader.style.display = 'none';
             conteneur.innerHTML = `
-              <div class="vide-tags">
+              <div class="vide-tags k-vide">
                 <span class="icone">⚠︎</span>
                 <h2>Erreur de chargement</h2>
                 <p>Vérifiez votre connexion internet.</p>
@@ -290,22 +182,24 @@
 
       if (trouves.length === 0) {
         container.innerHTML = `
-          <div class="vide-tags">
+          <div class="vide-tags k-vide">
             <span class="icone">◈</span>
             <h2>Aucun texte ne porte ce tag</h2>
-            <p><a href="/medit/tags.html" style="color:var(--text-secondary);">Voir tous les tags</a></p>
+            <p><a href="/medit/mots-cles.html" style="color:var(--text-secondary);">Voir tous les tags</a></p>
           </div>
         `;
         return;
       }
 
-      var html = '<div class="grille-themes">';
+      var html = '<div class="liste-textes-commune">';
       trouves.forEach(function(texte) {
-        html += construireCarteBlog(texte, reponses);
+        var r = reponses[texte.id];
+        html += CartesTextes.carte(texte, { valide: !!(r && r.valide === 'valide'), dateValidation: r && r.date ? r.date : '' });
       });
       html += '</div>';
 
       container.innerHTML = html;
+      CartesTextes.remplirVignettes(trouves, container);
     }
 
     if (document.readyState === 'loading') {

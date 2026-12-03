@@ -253,7 +253,7 @@
       +   '<div class="a-rubrique">'
       +     (a.numero ? '<span class="a-numero">Note n°' + a.numero + '</span>' : '')
       +     (a.numero && (a.theme || o.theme) ? '<span class="a-sep"> · </span>' : '')
-      +     ((a.theme || o.theme) ? '<a class="a-theme" href="/medit/thème.html?cat=' + encodeURIComponent(a.theme || o.theme) + '"><span class="d">#</span>' + esc(a.theme || o.theme) + '</a>' : '')
+      +     ((a.theme || o.theme) ? '<a class="a-theme k-theme" href="/medit/thème.html?cat=' + encodeURIComponent(a.theme || o.theme) + '"><span class="d">#</span>' + esc(a.theme || o.theme) + '</a>' : '')
       +   '</div>'
       +   '<h1>' + esc(a.titre) + '</h1>'
       +   (meta.length ? '<div class="a-meta">' + meta.map(esc).join(' · ') + '</div>' : '')
@@ -261,7 +261,7 @@
       +   (a.chapeauEcrit ? '<p class="a-chapeau">' + enrichir(a.chapeauEcrit) + '</p>' : '')
       +   '<div class="a-corps">' + corpsHtml(a.corps) + '</div>'
       +   '<div class="a-fin">❧</div>'
-      +   (a.tags.length ? '<div class="a-tags">' + a.tags.map(function(t) { return '<span>#' + esc(t) + '</span>'; }).join('') + '</div>' : '')
+      +   (a.tags.length ? '<div class="a-tags">' + a.tags.map(function(t) { return '<a class="k-tag" href="/medit/tag.html?tag=' + encodeURIComponent(t) + '">#' + esc(t) + '</a>'; }).join('') + '</div>' : '')
       +   ((prec || suiv) ? '<nav class="carnet-nav">'
             + (prec ? '<button class="prec" data-i="' + (i - 1) + '"><small>← Précédent</small>' + esc(prec.titre) + '</button>' : '')
             + (suiv ? '<button class="suiv" data-i="' + (i + 1) + '"><small>Suivant →</small>' + esc(suiv.titre) + '</button>' : '')
@@ -388,7 +388,7 @@
           +   (n.date ? '<span class="cp-date">' + esc(formaterDate(n.date)) + '</span>' : '')
           + '</div>'
           + '<div class="cp-droite">'
-          +   (n.theme ? '<div class="cp-theme"><span class="d">#</span>' + esc(n.theme) + '</div>' : '')
+          +   (n.theme ? '<div class="cp-theme k-theme"><span class="d">#</span>' + esc(n.theme) + '</div>' : '')
           +   '<h3 class="cp-titre">' + esc(n.titre) + '</h3>'
           +   (n.chapeau ? '<div class="cp-chapeau">' + esc(n.chapeau) + '</div>' : '')
           +   '<span class="cp-lire">Lire la note →</span>'

@@ -52,43 +52,11 @@
     return n;
   }
 
-  /* ---------------- STYLES ---------------- */
-  function injecterStyles() {
-    if (document.getElementById('styleCartesTextes')) return;
-    if (!document.getElementById('policesCartesTextes')) {
-      var l = document.createElement('link');
-      l.id = 'policesCartesTextes'; l.rel = 'stylesheet';
-      l.href = 'https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+SC:wght@500;600&display=swap';
-      document.head.appendChild(l);
-    }
-    var st = document.createElement('style');
-    st.id = 'styleCartesTextes';
-    st.textContent = ''
-      + '.ct-carte{display:flex;align-items:center;gap:22px;padding:16px 6px;border-bottom:0.5px solid #d9cfba;'
-      +   'text-decoration:none;color:inherit;cursor:pointer;transition:background .15s;font-family:"EB Garamond",Garamond,serif;}'
-      + '.ct-carte:hover{background:var(--bg-hover);}'
-      + '.ct-carte:hover .ct-titre{text-decoration:underline;text-decoration-thickness:.5px;text-underline-offset:4px;}'
-      + '.ct-vignette{flex:0 0 104px;width:104px;height:147px;overflow:hidden;position:relative;'
-      +   'background:#fffdf8;border:1px solid var(--border,#d9cfba);box-shadow:0 1px 5px rgba(60,45,25,.14);}'
-      + '.ct-corps{flex:1;min-width:0;display:flex;align-items:baseline;gap:16px;}'
-      + '.ct-num{flex:0 0 36px;font-family:"Cormorant SC","EB Garamond",serif;font-size:26px;line-height:1;color:#9a7b3c;text-align:center;}'
-      + '.ct-texte{flex:1;min-width:0;}'
-      + '.ct-theme{font-family:"Cormorant SC","EB Garamond",serif;font-size:14.5px;letter-spacing:1.5px;color:#2d6a4f;}'
-      + '.ct-theme .d{color:#e6b400;}'
-      + '.ct-titre{font-weight:600;font-size:21px;line-height:1.25;margin:1px 0 4px;color:var(--text,#1a1712);}'
-      + '.ct-meta{display:flex;flex-wrap:wrap;gap:3px 14px;font-style:italic;font-size:15px;color:#7a705f;}'
-      + '.ct-valide{color:#2d6a4f;font-style:normal;}'
-      + '.ct-extrait{margin-top:6px;font-size:15.5px;line-height:1.45;color:var(--text-secondary,#5a5244);'
-      +   'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}'
-      + '@media(max-width:700px){.ct-carte{gap:14px;padding:14px 2px;}.ct-vignette{flex-basis:74px;width:74px;height:105px;}'
-      +   '.ct-num{display:none;}.ct-titre{font-size:18px;}.ct-meta{font-size:14px;}}';
-    document.head.appendChild(st);
-  }
+  /* Styles : dans site.css (section « CARTE DE TEXTE COMMUNE »). */
 
   /* ---------------- CARTE ----------------
      options : { valide, dateValidation, sansTheme, extrait } */
   function carte(t, options) {
-    injecterStyles();
     options = options || {};
     var n = numero(t.titre);
     var nbExo = compterExercices(t);
@@ -106,7 +74,7 @@
       + '<div class="ct-corps">'
       +   '<div class="ct-num">' + (n !== null ? n : '❧') + '</div>'
       +   '<div class="ct-texte">'
-      +     ((t.categorie && !options.sansTheme) ? '<div class="ct-theme"><span class="d">#</span>' + esc(t.categorie) + '</div>' : '')
+      +     ((t.categorie && !options.sansTheme) ? '<div class="ct-theme k-theme"><span class="d">#</span>' + esc(t.categorie) + '</div>' : '')
       +     '<div class="ct-titre">' + esc(sansNumero(t.titre)) + '</div>'
       +     (meta.length ? '<div class="ct-meta">' + meta.join('') + '</div>' : '')
       +     (extrait ? '<div class="ct-extrait">' + esc(extrait) + '</div>' : '')
