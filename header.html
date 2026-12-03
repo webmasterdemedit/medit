@@ -19,7 +19,43 @@
   html.mode-simple .barre-action-texte,
   html.mode-simple .fil-ariane,
   html.mode-simple .btn-annotation-flottant,
-  html.mode-simple .panneau-annotation { display: none !important; }
+  html.mode-simple .panneau-annotation,
+  html.mode-simple .site-header,
+  html.mode-simple .header-mobile-overlay,
+  html.mode-simple .vocab-haut,
+  html.mode-simple .tags-haut,
+  html.mode-simple .validation-texte-info { display: none !important; }
+
+  /* Fond tout blanc */
+  html.mode-simple, html.mode-simple body,
+  html.mode-simple .page, html.mode-simple .page-texte,
+  html.mode-simple #texteContainer, html.mode-simple .feuille-texte,
+  html.mode-simple .zone-memo, html.mode-simple .carte-impr {
+    background: #fff !important; box-shadow: none !important; border-color: transparent !important;
+  }
+
+  /* Une seule colonne */
+  html.mode-simple .cartes-grille { display: block !important; }
+  html.mode-simple .carte-impr { width: auto !important; margin: 0 0 24px !important; }
+  html.mode-simple .page-texte { padding-top: 40px !important; }
+
+  /* Bouton lune */
+  .header-btn-lune {
+    background: none; border: 1px solid var(--border, #ccc); border-radius: 50%;
+    width: 32px; height: 32px; cursor: pointer; font-size: 16px; line-height: 1;
+    color: inherit; margin-right: 12px; vertical-align: middle;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .header-btn-lune:hover { background: var(--bg-hover, #f3f3f3); }
+  /* Lune flottante pour sortir (l'en-tête est caché) */
+  .lune-sortie {
+    display: none; position: fixed; top: 16px; right: 16px; z-index: 9001;
+    width: 40px; height: 40px; border-radius: 50%; border: 1px solid #ddd;
+    background: #fff; cursor: pointer; font-size: 18px; color: #222;
+    align-items: center; justify-content: center; opacity: .5;
+  }
+  .lune-sortie:hover { opacity: 1; }
+  html.mode-simple .lune-sortie { display: flex; }
 
   html.mode-simple .page-texte {
     display: block !important;
@@ -87,7 +123,6 @@
       <a href="/medit/thèmes.html" class="header-link">Thèmes</a>
       <a href="/medit/mots-cles.html" class="header-link">Mots-clés</a>
       <a href="/medit/a-propos.html" class="header-link">À PROPOS</a>
-      <button type="button" class="header-link header-btn-simple" id="btnModeSimple" onclick="basculerModeSimple()">Mode simple</button>
 
       <span id="headerActions"></span>
     </nav>
@@ -102,13 +137,14 @@ function majActionsHeader() {
   var container = document.getElementById('headerActions');
   if (!container) return;
   var id = localStorage.getItem('etudiant_id');
+  var lune = '<button type="button" class="header-btn-lune" id="btnModeSimple" onclick="basculerModeSimple()" title="Mode lecture">☾</button>';
   if (id) {
-    container.innerHTML =
+    container.innerHTML = lune +
       '<a href="/medit/mes-textes.html" class="header-btn-compte" style="margin-right:12px;">Mes prochains textes</a>' +
       '<a href="/medit/mon-espace.html" class="header-btn-compte">Mon espace</a>' +
       '<button onclick="window.deconnecter()" class="header-btn-deconnexion" style="margin-left:12px;">Déconnexion</button>';
   } else {
-    container.innerHTML =
+    container.innerHTML = lune +
       '<button type="button" class="header-btn-creer" onclick="ouvrirConnexionHeader()">Se connecter / Créer un compte lecteur</button>';
   }
 }
@@ -178,8 +214,7 @@ function estSurUnTexte() {
 
 function majBoutonModeSimple() {
   var b = document.getElementById('btnModeSimple');
-  if (!b) return;
-  b.textContent = document.documentElement.classList.contains('mode-simple') ? 'Quitter le mode simple' : 'Mode simple';
+  if (b) b.textContent = '☾';
 }
 
 function basculerModeSimple() {
@@ -258,8 +293,12 @@ document.addEventListener('DOMContentLoaded', function() {
   d.id = 'simpleFlecheDroite'; d.className = 'simple-fleche droite';
   d.title = 'Texte suivant'; d.textContent = '→';
   d.onclick = function() { allerNav('suivant'); };
+  var s = document.createElement('button');
+  s.className = 'lune-sortie'; s.title = 'Quitter le mode lecture'; s.textContent = '☾';
+  s.onclick = basculerModeSimple;
   document.body.appendChild(g);
   document.body.appendChild(d);
+  document.body.appendChild(s);
 
   // Les liens arrivent après le chargement du texte
   majFleches();
