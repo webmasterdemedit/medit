@@ -1762,7 +1762,8 @@ body { font-size: 12pt; }
 
 <div class="entete-eleve">
   <div class="ligne-eleve">
-    <span><strong>Nom et prénom :</strong> .............................                            </span>
+    <span><strong>Nom et prénom :</strong> .............................</span>
+    <span><strong>Classe :</strong> ..........</span>
     <span><strong>Date :</strong>  ..... / ..... / ........</span>
     <span><strong>Feuille n° :</strong> .....</span>
   </div>
