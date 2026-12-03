@@ -936,7 +936,7 @@ body {
   padding: 0;
   margin: 0;
   text-align: left;
-  column-count: 2;
+  column-count: 3;
   column-gap: 14px;
   column-rule: 0.5px dotted #c9bda3;
 }
