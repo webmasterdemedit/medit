@@ -70,6 +70,12 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   le menu) : couvertures (1re et 4e) au vert du thème (`couleur` du Sheet),
   texte crème et doré, bande verticale comme sur le site.
 
+- Type de question **`i:`** (consigne seule) : numérotée comme les autres, sans ligne pour écrire ;
+  les mots arabes de la phrase en sont retirés et affichés en grand, centrés, en dessous
+  (`decouperConsigneArabe`, bloc `instr` dans impression.js ; ligne masquée du texte dans texte.html).
+  Le script « texte GS » met chaque ligne `i:` dans son propre paragraphe (`isInstr`) ;
+  sans lui, le site découpe quand même la ligne du paragraphe.
+
 ## Page thème
 
 - Sommaire divisé par niveau, comme le sommaire des livrets (`livret.html`).

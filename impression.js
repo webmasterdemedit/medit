@@ -356,6 +356,20 @@ function parserMemoPourImpression(txt) {
   return items;
 }
 
+// Type "i:" : consigne seule (sans ligne pour écrire). Les mots arabes de la
+// phrase en sont retirés et affichés en grand, centrés, sur une ligne à part.
+function decouperConsigneArabe(t) {
+  var AR = '\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF';
+  var mots = [];
+  var consigne = String(t || '').replace(/^i\s*:\s*/i, '').replace(new RegExp('[' + AR + '][' + AR + '\\s,،]*', 'g'), function(m) {
+    m.split(/[\s,،]+/).forEach(function(w) { if (w) mots.push(w); });
+    return ' ';
+  });
+  consigne = consigne.replace(/\s{2,}/g, ' ').replace(/\s+,/g, ',').replace(/,\s*,/g, ',').trim();
+  return { consigne: consigne, mots: mots };
+}
+function estLigneConsigne(l) { return /^i\s*:/i.test(String(l || '').trim()); }
+
 function parserQuestionsCourtesPourImpression(txt) {
   if (!txt) return [];
   var items = [];
@@ -639,6 +653,22 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
     blocsOrdonnes = nouveaux;
   }
 
+  // === "i:" : une ligne de consigne dans un paragraphe devient un bloc à part ===
+  (function() {
+    var res = [];
+    blocsOrdonnes.forEach(function(b) {
+      if (b.type !== 'paragraphe' || !String(b.data).split('\n').some(estLigneConsigne)) { res.push(b); return; }
+      var tampon = [];
+      function vider() { if (tampon.join('').trim()) res.push({ type: 'paragraphe', data: tampon.join('\n').trim() }); tampon = []; }
+      String(b.data).split('\n').forEach(function(l) {
+        if (estLigneConsigne(l)) { vider(); res.push({ type: 'instr', data: decouperConsigneArabe(l.trim()) }); }
+        else tampon.push(l);
+      });
+      vider();
+    });
+    blocsOrdonnes = res;
+  })();
+
   // === SOUS-TITRES "/..." : rattachés à l'exercice qui suit ===
   (function() {
     var res = [], enAttente = [];
@@ -692,6 +722,8 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
     } else if (b.type === 'col') {
       d.consigne = emb(d.consigne);
       d.cases = d.cases.map(function(x) { return emb(x); });
+    } else if (b.type === 'instr') {
+      d.consigne = emb(d.consigne);
     }
   });
 
@@ -710,6 +742,7 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
     else if (bloc.type === 'point') nbTotalQuestions++;
     else if (bloc.type === 'col') nbTotalQuestions += bloc.data.cases.length;
     else if (bloc.type === 'qcourt') nbTotalQuestions++;
+    else if (bloc.type === 'instr') nbTotalQuestions++;
   });
 
   // === CALCUL DU TEMPS (texte + exercices) ===
@@ -742,6 +775,8 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
       nbExercices += 6 * bloc.data.cases.length;
     } else if (bloc.type === 'qcourt') {
       nbExercices += 15;
+    } else if (bloc.type === 'instr') {
+      nbExercices += 10;
     }
   });
 
@@ -1320,6 +1355,11 @@ body {
   border-bottom: 1px dotted #6a5d47;
 }
 .col-mot { flex: 0 0 auto; font-size: 10.5pt; white-space: nowrap; }
+
+/* ---- Type "i:" : consigne seule, mots arabes en grand sur une ligne à part ---- */
+.instr-arabe { direction: rtl; text-align: center; margin: 2px 0 10px; line-height: 1.5;
+  font-family: 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif; font-size: 24pt; color: #1f1a13; }
+.instr-arabe .instr-mot { display: inline-block; margin: 0 .8em; }
 
 /* ---- Cadre de note sur 20 (en haut à droite) ---- */
 .entete-titre { position: relative; }
@@ -2004,6 +2044,20 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       ouvrirZoneExercices();
       if (TYPES_2COL[bloc.type] && bloc._col2) { ouvrir2col(); col2Morceaux.push(printHtml.length); }
       else fermer2col();
+    }
+
+    if (bloc.type === 'instr') {
+      ouvrirZoneExercices();
+      exoNum++;
+      printHtml += '<div class="exo exo-instr">';
+      afficherConsigne(bloc);
+      printHtml += '<div class="exo-ligne"><span class="exo-num-inline">' + exoNum + '</span>';
+      printHtml += '<span class="exo-texte">' + appliquerGrasItalique(bloc.data.consigne) + '</span></div>';
+      if (bloc.data.mots.length) {
+        printHtml += '<div class="instr-arabe">' + bloc.data.mots.map(function(m) { return '<span class="instr-mot">' + m + '</span>'; }).join('') + '</div>';
+      }
+      printHtml += '</div>';
+      return;
     }
 
     if (bloc.type === 'qcourt') {
