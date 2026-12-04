@@ -98,7 +98,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
     tableau (`majImpression`), boutons à droite : ajouter une impression
     (pré-remplie avec l'élève filtré, ou pour toute une classe), tableau en PDF ;
     classe choisie : Tableau des notes (PDF, paysage), Bilan de classe (PDF) ;
-    élève choisi : Relevé de notes (PDF), Bulletin de suivi (PDF), progression.
+    élève choisi : Relevé de notes, Bulletin de suivi, Progression par thème (PDF + aperçu).
+    Barre : piste = textes du thème, remplie jusqu'aux distribués ; vert = points acquis
+    (moyenne des évaluations /20), rouge pâle = non atteints, gris = sans évaluation.
     Toujours des PDF, jamais de tableur ; pas de vocabulaire dans le suivi.
 - École (lecture seule, rien n'est créé) : Sheet « Élèves » (nom_complet,
   id_classe, statut) et « Structure » → Classes (nom).

@@ -54,7 +54,8 @@
             <div class="suivi-outils-titre" id="titreEleve"></div>
             <button class="k-btn" onclick="releveDeNotes()">Relevé de notes (PDF)</button>
             <button class="k-btn" onclick="bulletinEleve()">Bulletin de suivi (PDF)</button>
-            <button class="k-btn" onclick="afficherProgression()">Progression par thème</button>
+            <button class="k-btn" onclick="progressionPdf()">Progression par thème (PDF)</button>
+            <button class="k-btn" onclick="afficherProgression()">Progression (aperçu)</button>
           </div>
           <div class="suivi-astuce" id="astuceEleve">Choisissez une classe ou un élève pour leurs documents (tableau des notes, bilan, relevé, bulletin).</div>
           <button class="k-btn suivi-export" onclick="tableauPdf()">Tableau en PDF</button>
@@ -573,28 +574,62 @@
         .sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
     }
 
-    function afficherProgression() {
-      var el = fEleve.value, lignes = lignesEleve();
+    // Progression par thème d'un élève : textes distribués / textes du thème,
+    // et pour les évaluations, points acquis / non atteints (moyenne sur 20)
+    function progressionParTheme(lignes) {
       var parTheme = {};
-      textes.forEach(function(t) { var k = t.categorie || 'Sans thème'; (parTheme[k] = parTheme[k] || { total: 0, faits: {}, notes: [] }).total++; });
+      textes.forEach(function(t) { var k = t.categorie || 'Sans thème'; (parTheme[k] = parTheme[k] || { total: 0, faits: {}, lignes: [] }).total++; });
       lignes.forEach(function(e) {
-        var k = e.theme || 'Sans thème'; parTheme[k] = parTheme[k] || { total: 0, faits: {}, notes: [] };
+        var k = e.theme || 'Sans thème'; parTheme[k] = parTheme[k] || { total: 0, faits: {}, lignes: [] };
         parTheme[k].faits[e.texteId] = true;
-        parTheme[k].notes.push(e);
+        parTheme[k].lignes.push(e);
       });
-      var lignesHtml = Object.keys(parTheme).filter(function(k) { return Object.keys(parTheme[k].faits).length; })
+      return Object.keys(parTheme).filter(function(k) { return Object.keys(parTheme[k].faits).length; })
         .sort(function(a, b) { return a.localeCompare(b, 'fr'); }).map(function(k) {
-          var p = parTheme[k], faits = Object.keys(p.faits).length, total = Math.max(p.total, faits);
-          var moy = fmtMoyenne(moyenne(p.notes)), blP = bilanLettres(p.notes), rcP = resumeCompetences(p.notes).texte;
-          var pct = total ? Math.round(faits / total * 100) : 0;
-          return '<div class="prog-ligne"><span class="k-theme"><span class="d">#</span>' + esc(k) + '</span>'
-            + '<span class="prog-barre"><span style="width:' + pct + '%"></span></span>'
-            + '<span class="prog-chiffres">' + faits + ' / ' + total + ' texte' + (total > 1 ? 's' : '') + ' · éval. ' + moy
-            + (blP.mention ? ' · exercices ' + libLettre(blP.mention) : '') + (rcP ? ' · lectures ' + rcP : '') + '</span></div>';
-        }).join('');
+          var p = parTheme[k], faits = Object.keys(p.faits).length;
+          return { theme: k, faits: faits, total: Math.max(p.total, faits), lignes: p.lignes, moyenne: moyenne(p.lignes) };
+        });
+    }
+    // La barre : piste = tous les textes du thème ; remplie jusqu'aux textes distribués ;
+    // dans la partie remplie, vert = points acquis (moyenne /20), rouge pâle = points non atteints,
+    // gris = pas encore d'évaluation notée.
+    function barreProgression(p) {
+      var distrib = p.total ? p.faits / p.total * 100 : 0;
+      if (p.moyenne === null) return '<span class="barre"><span class="b-neutre" style="width:' + distrib.toFixed(1) + '%"></span></span>';
+      var acquis = distrib * p.moyenne / 20;
+      return '<span class="barre"><span class="b-acquis" style="width:' + acquis.toFixed(1) + '%"></span>'
+        + '<span class="b-manque" style="width:' + (distrib - acquis).toFixed(1) + '%"></span></span>';
+    }
+    var LEGENDE_BARRE = '<div class="legende-barre"><span><i class="b-acquis"></i> points acquis (moyenne des évaluations)</span>'
+      + '<span><i class="b-manque"></i> points non atteints</span><span><i class="b-neutre"></i> textes distribués, sans évaluation notée</span>'
+      + '<span><i class="b-piste"></i> textes du thème pas encore distribués</span></div>';
+
+    function afficherProgression() {
+      var el = fEleve.value, prog = progressionParTheme(lignesEleve());
+      var lignesHtml = prog.map(function(p) {
+        var bl = bilanLettres(p.lignes), rc = resumeCompetences(p.lignes).texte;
+        return '<div class="prog-ligne"><span class="k-theme"><span class="d">#</span>' + esc(p.theme) + '</span>'
+          + barreProgression(p)
+          + '<span class="prog-chiffres">' + p.faits + ' / ' + p.total + ' texte' + (p.total > 1 ? 's' : '') + ' · éval. ' + fmtMoyenne(p.moyenne)
+          + (bl.mention ? ' · exercices ' + libLettre(bl.mention) : '') + (rc ? ' · lectures ' + rc : '') + '</span></div>';
+      }).join('');
       encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">progression de ' + esc(affNom(el, ' '))
         + '<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
-        + (lignesHtml || '<p class="suivi-vide">Aucun texte pour cet élève.</p>') + '</div>';
+        + (lignesHtml ? lignesHtml + LEGENDE_BARRE : '<p class="suivi-vide">Aucun texte pour cet élève.</p>') + '</div>';
+    }
+
+    function progressionPdf() {
+      var el = fEleve.value, lignes = lignesEleve(), prog = progressionParTheme(lignes);
+      if (!prog.length) { alert('Aucun texte pour cet élève.'); return; }
+      var corps = prog.map(function(p) {
+        var bl = bilanLettres(p.lignes), rc = resumeCompetences(p.lignes).texte;
+        return '<tr><td class="th">' + esc(p.theme) + '</td><td class="cbarre">' + barreProgression(p) + '</td>'
+          + '<td class="n">' + p.faits + ' / ' + p.total + '</td><td class="n">' + fmtMoyenne(p.moyenne) + '</td>'
+          + '<td class="n">' + (bl.mention ? mentionHtml(p.lignes) : '—') + '</td><td class="n petit">' + esc(rc || '—') + '</td></tr>';
+      }).join('');
+      documentPdf('Progression par thème', 'Progression - ' + affNom(el, ' '), ficheEleve(el, periodeDe(lignes)),
+        '<th>Thème</th><th>Progression</th><th>Textes</th><th>Évaluations</th><th>Exercices</th><th>Lectures</th>', corps,
+        LEGENDE_BARRE + blocMoyenne(lignes) + LEGENDE_NOTES + SIGNATURES_ELEVE, { paysage: true });
     }
 
     // Relevé de notes : document au style de l'impression, à enregistrer en PDF
@@ -666,6 +701,10 @@
         + '.d,.c{white-space:nowrap;color:#5a5244;font-style:italic}.t{font-style:italic;color:#7a705f;font-size:8.5pt}.petit{font-size:9pt}'
         + '.th{font-family:"Cormorant SC",serif;letter-spacing:.5px}.n{text-align:center;white-space:nowrap}.a{font-style:italic}'
         + '.tf{white-space:nowrap;font-family:"Cormorant SC",serif;letter-spacing:.5px;color:#5a5244}'
+        + '.cbarre{width:45%;vertical-align:middle}.barre{display:flex;height:3.2mm;background:#efebe2;border:.15mm solid #d8d2c6}'
+        + '.b-acquis{background:#2d6a4f}.b-manque{background:#e3b5a8}.b-neutre{background:#b9ad94}.b-piste{background:#efebe2;border:.15mm solid #d8d2c6}'
+        + '.legende-barre{display:flex;flex-wrap:wrap;gap:1mm 6mm;margin-top:3mm;font-size:8.5pt;color:#5a5244}'
+        + '.legende-barre i{display:inline-block;width:5mm;height:2.6mm;vertical-align:middle;margin-right:1mm}'
         + '.col{text-align:center;min-width:11mm;font-size:8.5pt}.sep{border-left:.2mm solid #1a1712}.libre{width:40mm}'
         // Notes
         + '.nt-note{font-weight:700}.nt-lettre{font-family:"Cormorant SC",serif;font-weight:700;letter-spacing:.5px}'
