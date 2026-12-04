@@ -120,11 +120,11 @@
     function libLettre(code) { return code === 'AR' ? 'À revoir' : code; }
     function afficherNote(v) {
       var n = normaliserNote(v), t = typeNote(n);
-      if (t === 'vide') return '—';
+      if (t === 'vide') return '<span class="nt-abs">Absent</span>';   // fiche distribuée sans note
       if (t === 'note') return '<span class="nt-note">' + esc(n) + '</span>';
       if (t === 'lettre') return '<span class="nt-lettre nt-' + n + '">' + libLettre(n) + '</span>';
       if (t === 'comp') return '<span class="nt-comp">' + COMPETENCES[n] + '</span>';
-      if (t === 'abs') return '<span class="nt-abs">Abs</span>';
+      if (t === 'abs') return '<span class="nt-abs">Absent</span>';
       return esc(n);
     }
     // Évaluations : moyenne des notes chiffrées seulement
@@ -150,7 +150,7 @@
     // Lectures (compétences) et absences
     function resumeCompetences(liste) {
       var c = { A: 0, EC: 0, NA: 0, ABS: 0 };
-      liste.forEach(function(e) { var n = normaliserNote(e.note); if (c[n] !== undefined) c[n]++; });
+      liste.forEach(function(e) { var n = normaliserNote(e.note); if (!n) c.ABS++; else if (c[n] !== undefined) c[n]++; });   // vide = absent
       // Mention globale en toutes lettres : la compétence la plus fréquente
       // (à égalité : celle du milieu de la série, comme pour les lettres)
       var ordre = ['A', 'EC', 'NA'], serie = [];
@@ -161,12 +161,26 @@
       return { texte: mention ? COMPETENCES[mention] : '', detail: detail, absences: c.ABS };
     }
     // Synthèse en pied de document : petit tableau sobre
-    function blocMoyenne(liste) {
-      var b = bilanLettres(liste), rc = resumeCompetences(liste);
-      return '<table class="synthese"><thead><tr><th>Évaluations</th><th>Exercices</th><th>Lectures</th><th>Absences</th></tr></thead>'
-        + '<tbody><tr><td><b>' + fmtMoyenne(moyenne(liste)) + '</b><div class="t">moyenne des notes sur 20</div></td>'
+    // Rang de l'élève et moyenne de la classe (évaluations)
+    function rangDansClasse(el) {
+      var c = classeDe(el); if (!c) return null;
+      var moys = elevesDeClasse(c).map(function(nom) {
+        return { nom: nom, m: moyenne(toutes.filter(function(e) { return e.eleve === nom && e.classe === c; })) };
+      }).filter(function(x) { return x.m !== null; });
+      var sienne = moys.filter(function(x) { return x.nom === el; })[0];
+      if (!sienne) return null;
+      var rang = 1 + moys.filter(function(x) { return x.m > sienne.m + 1e-9; }).length;
+      var classeMoy = moys.reduce(function(a, x) { return a + x.m; }, 0) / moys.length;
+      return { rang: rang, sur: moys.length, classe: classeMoy };
+    }
+    function blocMoyenne(liste, el) {
+      var b = bilanLettres(liste), rc = resumeCompetences(liste), r = el ? rangDansClasse(el) : null;
+      var rangHtml = r ? '<div class="rg">Rang : <b>' + r.rang + (r.rang === 1 ? 'er' : 'e') + '</b> sur ' + r.sur + '</div>'
+        + '<div class="rg">Moyenne de la classe : <b>' + fmtMoyenne(r.classe) + '</b></div>' : '';
+      return '<table class="synthese"><thead><tr><th>Évaluations</th><th>Exercices</th><th>Lectures</th><th>Absent</th></tr></thead>'
+        + '<tbody><tr><td><b>' + fmtMoyenne(moyenne(liste)) + '</b><div class="t">moyenne des notes sur 20</div>' + rangHtml + '</td>'
         + '<td>' + (b.mention ? mentionHtml(liste) : '—') + '<div class="t">' + esc(b.texte || 'aucune lettre') + '</div></td>'
-        + '<td>' + (rc.texte ? '<span class="nt-comp">' + esc(rc.texte) + '</span><div class="t">' + esc(rc.detail) + '</div>' : '—') + '</td><td>' + rc.absences + '</td></tr></tbody></table>';
+        + '<td>' + (rc.texte ? '<span class="nt-comp">' + esc(rc.texte) + '</span><div class="t">' + esc(rc.detail) + '</div>' : '—') + '</td><td>' + (rc.absences ? rc.absences + ' fiche' + (rc.absences > 1 ? 's' : '') : '—') + '</td></tr></tbody></table>';
     }
     // ---------------- Type de fiche, deviné par la note ----------------
     // chiffre → Évaluation · lettre → Exercice · A/EC/NA → Lecture.
@@ -202,7 +216,7 @@
     function libType(info, court) { return info ? (court ? TYPES_COURT : TYPES)[info.type] + ' ' + info.n : '—'; }
 
     var LEGENDE_NOTES = '<p class="note-bas"><b>Évaluations</b> notées sur 20 · <b>Exercices</b> en lettres : TB très bien, B bien, C assez bien, À revoir '
-      + '(la mention globale est la lettre du milieu de la série) · <b>Lectures</b> : Acquis, En cours, Non acquis (la mention globale est la plus fréquente) · <b>Abs</b> absent. '
+      + '(la mention globale est la lettre du milieu de la série) · <b>Lectures</b> : Acquis, En cours, Non acquis (la mention globale est la plus fréquente) · <b>Absent</b> : fiche notée Abs, ou distribuée sans note. '
       + 'Les lettres et les compétences ne sont jamais converties en note.</p>';
 
     // ---------------- Code enseignant ----------------
@@ -306,7 +320,7 @@
         + (moy !== null ? ' · évaluations ' + fmtMoyenne(moy) : '')
         + (bl.total ? ' · exercices ' + bl.texte + ' (mention ' + libLettre(bl.mention) + ')' : '')
         + (rc.texte ? ' · lectures ' + rc.texte : '')
-        + (rc.absences ? ' · ' + rc.absences + ' absence' + (rc.absences > 1 ? 's' : '') : '');
+        + (rc.absences ? ' · absent : ' + rc.absences + ' fiche' + (rc.absences > 1 ? 's' : '') : '');
       // Boutons propres à l'élève
       var el = fEleve.value;
       var clSel = fClasse.value || (el ? classeDe(el) : '');
@@ -503,8 +517,9 @@
       return fiche([['Élève', '<b>' + esc(affNom(el, ' ')) + '</b>'], ['Classe', esc(libClasse(c))], ['Enseignant et correcteur', esc(i.enseignant || '—')],
         ['Horaires', esc(i.horaires || '')], ['Période', esc(periode || '')], ['Édité le', esc(new Date().toLocaleDateString('fr-FR'))]]);
     }
-    var SIGNATURES_ELEVE = '<div class="sign"><div>L\'enseignant et correcteur</div><div>La direction</div><div>Les parents</div></div>';
-    var SIGNATURES_CLASSE = '<div class="sign"><div>L\'enseignant et correcteur</div><div>La direction</div></div>';
+    function encadreAppreciation(titre) { return '<div class="encadre"><div class="encadre-titre">' + titre + '</div></div>'; }
+    var SIGNATURES_ELEVE = encadreAppreciation('Appréciation de l\'enseignant') + '<div class="sign"><div>L\'enseignant et correcteur</div><div>La direction</div><div>Les parents</div></div>';
+    var SIGNATURES_CLASSE = encadreAppreciation('Appréciation sur la classe') + '<div class="sign"><div>L\'enseignant et correcteur</div><div>La direction</div></div>';
 
     // ---------------- PDF pour la classe ----------------
     // Tableau des notes : élèves en lignes, textes en colonnes (paysage)
@@ -524,13 +539,13 @@
         var siennes = toutesC.filter(function(e) { return e.eleve === nom; });
         return '<tr><td><b>' + esc(affNom(nom, ' ')) + '</b></td>' + tx.map(function(t) {
           var e = siennes.filter(function(x) { return x.texteId === t.texteId; }).pop();
-          return '<td class="n">' + (!e ? '' : (e.note ? afficherNote(e.note) : '✓')) + '</td>';
+          return '<td class="n">' + (!e ? '' : afficherNote(e.note)) + '</td>';
         }).join('') + '<td class="n sep">' + fmtMoy(moyenne(siennes)) + '</td><td class="n">' + mentionHtml(siennes) + '</td>'
           + '<td class="n petit">' + esc(resumeCompetences(siennes).texte || '—') + '</td></tr>';
       }).join('');
       var legende = '<div class="legende">' + tx.map(function(t, i) {
         return '<span><b>' + esc(etiquettes[i]) + '</b> ' + esc(t.theme ? t.theme + ' · ' : '') + esc(sansNum(t.titre)) + ' <i>(' + esc(dateFr(t.date, true)) + ')</i></span>';
-      }).join('') + '</div><p class="note-bas">✓ fiche faite, pas encore notée.</p>';
+      }).join('') + '</div>';
       documentPdf('Tableau des notes', libClasse(c) + ' - Tableau des notes', ficheClasse(c, periodeDe(toutesC)), entete, corps,
         blocMoyenne(toutesC) + legende + LEGENDE_NOTES + SIGNATURES_CLASSE, { paysage: true });
     }
@@ -548,7 +563,7 @@
           + '<td class="d">' + esc(derniere) + '</td><td class="libre"></td></tr>';
       }).join('');
       documentPdf('Bilan de classe', libClasse(c) + ' - Bilan de classe', ficheClasse(c, periodeDe(toutesC)),
-        '<th>N°</th><th>Élève</th><th>Fiches</th><th>Évaluations</th><th>Exercices</th><th>Lectures</th><th>Abs.</th><th>Dernière fiche</th><th>Observation</th>', corps,
+        '<th>N°</th><th>Élève</th><th>Fiches</th><th>Évaluations</th><th>Exercices</th><th>Lectures</th><th>Absent</th><th>Dernière fiche</th><th>Observation</th>', corps,
         blocMoyenne(toutesC) + LEGENDE_NOTES + SIGNATURES_CLASSE, { paysage: true });
     }
 
@@ -569,9 +584,7 @@
       }).join('');
       documentPdf('Bulletin de suivi', affNom(el, ' ') + ' - Bulletin de suivi', ficheEleve(el, periodeDe(lignes)),
         '<th>Thème</th><th>Textes</th><th>Évaluations</th><th>Exercices</th><th>Lectures</th><th>Appréciations récentes</th>', corps,
-        blocMoyenne(lignes)
-        + '<div class="cadre"><div class="cadre-titre">Appréciation générale de l\'enseignant</div><div class="ligne"></div><div class="ligne"></div><div class="ligne"></div></div>'
-        + LEGENDE_NOTES + SIGNATURES_ELEVE);
+        blocMoyenne(lignes, el) + LEGENDE_NOTES + SIGNATURES_ELEVE);
     }
 
     // ---------------- Outils de l'élève choisi ----------------
@@ -636,7 +649,7 @@
       }).join('');
       documentPdf('Progression par thème', affNom(el, ' ') + ' - Progression par thème', ficheEleve(el, periodeDe(lignes)),
         '<th>Thème</th><th>Progression</th><th>Textes</th><th>Évaluations</th><th>Exercices</th><th>Lectures</th>', corps,
-        LEGENDE_BARRE + blocMoyenne(lignes) + LEGENDE_NOTES + SIGNATURES_ELEVE, { paysage: true });
+        LEGENDE_BARRE + blocMoyenne(lignes, el) + LEGENDE_NOTES + SIGNATURES_ELEVE, { paysage: true });
     }
 
     // Relevé de notes : document au style de l'impression, à enregistrer en PDF
@@ -651,7 +664,7 @@
       }).join('');
       documentPdf('Relevé de notes', affNom(el, ' ') + ' - Relevé de notes', ficheEleve(el, periodeDe(lignes)),
         '<th>Type</th><th>Date</th><th>Thème</th><th>Texte</th><th>Niv.</th><th>Note</th><th>Appréciation</th>', corps,
-        blocMoyenne(lignes) + LEGENDE_NOTES + SIGNATURES_ELEVE);
+        blocMoyenne(lignes, el) + LEGENDE_NOTES + SIGNATURES_ELEVE);
     }
 
     // Tableau affiché (avec les filtres choisis) en PDF
@@ -722,13 +735,15 @@
         // Divers
         + '.legende{display:flex;flex-wrap:wrap;gap:1mm 6mm;margin-top:4mm;font-size:9pt}.legende i{color:#7a705f}'
         + '.note-bas{font-size:8.5pt;font-style:italic;color:#7a705f;margin-top:3mm}'
-        + '.cadre{margin-top:7mm;break-inside:avoid}.cadre-titre{font-family:"Cormorant SC",serif;letter-spacing:1px;font-weight:600}'
-        + '.cadre .ligne{border-bottom:.2mm dotted #8a8172;height:8mm}'
+        + '.paysage .encadre{float:left;width:52%;height:24mm;margin-top:5mm}.paysage .sign{margin:5mm 0 0 56%;gap:6mm}.paysage .sign div{padding-bottom:17mm}'
+        + '.rg{font-size:9.5pt;margin-top:.6mm;white-space:nowrap}'
+        + '.encadre{margin-top:5mm;height:26mm;border:.25mm solid #1a1712;padding:2mm 3mm;break-inside:avoid}'
+        + '.encadre-titre{font-family:"Cormorant SC",serif;letter-spacing:1px;font-weight:600;color:#5a5244}'
         + '.sign{display:flex;justify-content:space-between;gap:10mm;margin-top:12mm;font-family:"Cormorant SC",serif;color:#5a5244;letter-spacing:1px;break-inside:avoid}'
         + '.sign div{flex:1;text-align:center;padding-bottom:16mm;border-bottom:.2mm solid #1a1712}';
       var html = '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>' + esc(nomFichier) + '</title>'
         + '<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@500;600;700&display=swap" rel="stylesheet">'
-        + '<style>' + css + '</style></head><body>'
+        + '<style>' + css + '</style></head><body' + (opts.paysage ? ' class="paysage"' : '') + '>'
         + '<div class="ent"><div class="ent-prog">Programme Kitab wa Hikmah</div><div class="ent-ecole">École Va &amp; Vie</div>'
         + '<div class="ent-filet"></div><div class="orn">❦</div><h1>' + esc(titre) + '</h1><div class="ent-annee">Année scolaire ' + anneeScolaire() + '</div></div>'
         + '<div class="fiche">' + ficheHtml + '</div>'
