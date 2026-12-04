@@ -2382,7 +2382,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
 
   printHtml += `
     <div class="pied-page">
-      Association Va.& Vi.e ; PROGRAMME Kitab-wa-hikmat de W. Khan. Écrit le ${dateCreationStr || '—'}, et imprimé le ${dateImpressionStr} à ${heureImpressionStr}. n°${idPost}
+      Association Va.& Vi.e - W. Khan. Écrit ${dateCreationStr || '—'}, imprimé ${dateImpressionStr} à ${heureImpressionStr}. n°${idPost}
     </div>
   </div>
 </body>
