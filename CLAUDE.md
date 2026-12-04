@@ -104,6 +104,13 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
     Toujours des PDF, jamais de tableur ; pas de vocabulaire dans le suivi.
     Nom du fichier PDF : « Prénom NOM - Nom du bouton » (ou « Classe 17 - … ») : le titre
     de la page est changé le temps de l'impression (Chrome nomme le PDF d'après lui).
+- `courriers.html` = **Courriers aux parents** (absente des menus, lien depuis le Suivi) :
+  formulaire → lettre A4 (en-tête Association Va & Vie, 145 rue Gabriel Péri 93200 Saint-Denis,
+  assvavie@gmail.com, tél. de l'enseignant 06 66 26 20 59 ; pied de page identique), aperçu en direct,
+  PDF avec une lettre par élève (prénom NOM, code requis) ou une lettre sans nom.
+  Modèles : classe pilote (prolongation + participation), nouvelle classe, relance du coupon,
+  confirmation ; coupon-réponse accepte/refuse. C14 = arrivée plus tôt, C16 = départ plus tard ;
+  nouveaux horaires calculés depuis les horaires du Sheet Structure. Messages WhatsApp à copier.
 - École (lecture seule, rien n'est créé) : Sheet « Élèves » (nom_complet,
   id_classe, statut) et « Structure » → Classes (nom).
 - Actions du script : publiques `getTextesTous`, `getTexte`, `getThemes`,
