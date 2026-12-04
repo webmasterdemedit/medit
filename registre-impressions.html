@@ -524,7 +524,7 @@
       var legende = '<div class="legende">' + tx.map(function(t, i) {
         return '<span><b>' + esc(etiquettes[i]) + '</b> ' + esc(t.theme ? t.theme + ' · ' : '') + esc(sansNum(t.titre)) + ' <i>(' + esc(dateFr(t.date, true)) + ')</i></span>';
       }).join('') + '</div><p class="note-bas">✓ fiche faite, pas encore notée.</p>';
-      documentPdf('Tableau des notes', 'Tableau des notes - ' + libClasse(c), ficheClasse(c, periodeDe(toutesC)), entete, corps,
+      documentPdf('Tableau des notes', libClasse(c) + ' - Tableau des notes', ficheClasse(c, periodeDe(toutesC)), entete, corps,
         blocMoyenne(toutesC) + legende + LEGENDE_NOTES + SIGNATURES_CLASSE, { paysage: true });
     }
 
@@ -540,7 +540,7 @@
           + '<td class="n petit">' + esc(rc.texte || '—') + '</td><td class="n">' + (rc.absences || '') + '</td>'
           + '<td class="d">' + esc(derniere) + '</td><td class="libre"></td></tr>';
       }).join('');
-      documentPdf('Bilan de classe', 'Bilan de classe - ' + libClasse(c), ficheClasse(c, periodeDe(toutesC)),
+      documentPdf('Bilan de classe', libClasse(c) + ' - Bilan de classe', ficheClasse(c, periodeDe(toutesC)),
         '<th>N°</th><th>Élève</th><th>Fiches</th><th>Évaluations</th><th>Exercices</th><th>Lectures</th><th>Abs.</th><th>Dernière fiche</th><th>Observation</th>', corps,
         blocMoyenne(toutesC) + LEGENDE_NOTES + SIGNATURES_CLASSE, { paysage: true });
     }
@@ -560,7 +560,7 @@
         return '<tr><td class="th">' + esc(k) + '</td><td class="n">' + nb + ' / ' + tot + '</td><td class="n">' + fmtMoyenne(moyenne(l)) + '</td>'
           + '<td class="n">' + mentionHtml(l) + '</td><td class="n petit">' + esc(resumeCompetences(l).texte || '—') + '</td><td class="a">' + esc(appr) + '</td></tr>';
       }).join('');
-      documentPdf('Bulletin de suivi', 'Bulletin - ' + el, ficheEleve(el, periodeDe(lignes)),
+      documentPdf('Bulletin de suivi', affNom(el, ' ') + ' - Bulletin de suivi', ficheEleve(el, periodeDe(lignes)),
         '<th>Thème</th><th>Textes</th><th>Évaluations</th><th>Exercices</th><th>Lectures</th><th>Appréciations récentes</th>', corps,
         blocMoyenne(lignes)
         + '<div class="cadre"><div class="cadre-titre">Appréciation générale de l\'enseignant</div><div class="ligne"></div><div class="ligne"></div><div class="ligne"></div></div>'
@@ -627,7 +627,7 @@
           + '<td class="n">' + p.faits + ' / ' + p.total + '</td><td class="n">' + fmtMoyenne(p.moyenne) + '</td>'
           + '<td class="n">' + (bl.mention ? mentionHtml(p.lignes) : '—') + '</td><td class="n petit">' + esc(rc || '—') + '</td></tr>';
       }).join('');
-      documentPdf('Progression par thème', 'Progression - ' + affNom(el, ' '), ficheEleve(el, periodeDe(lignes)),
+      documentPdf('Progression par thème', affNom(el, ' ') + ' - Progression par thème', ficheEleve(el, periodeDe(lignes)),
         '<th>Thème</th><th>Progression</th><th>Textes</th><th>Évaluations</th><th>Exercices</th><th>Lectures</th>', corps,
         LEGENDE_BARRE + blocMoyenne(lignes) + LEGENDE_NOTES + SIGNATURES_ELEVE, { paysage: true });
     }
@@ -642,7 +642,7 @@
           + '<td class="th">' + esc(e.theme || '') + '</td><td><b>' + esc(sansNum(e.titre)) + '</b></td><td class="c">' + esc(e.niveau) + '</td>'
           + '<td class="n">' + afficherNote(e.note) + '</td><td class="a">' + esc(e.appreciation || '') + '</td></tr>';
       }).join('');
-      documentPdf('Relevé de notes', 'Relevé de notes - ' + affNom(el, ' '), ficheEleve(el, periodeDe(lignes)),
+      documentPdf('Relevé de notes', affNom(el, ' ') + ' - Relevé de notes', ficheEleve(el, periodeDe(lignes)),
         '<th>Type</th><th>Date</th><th>Thème</th><th>Texte</th><th>Niv.</th><th>Note</th><th>Appréciation</th>', corps,
         blocMoyenne(lignes) + LEGENDE_NOTES + SIGNATURES_ELEVE);
     }
@@ -664,7 +664,7 @@
           + '<td class="th">' + esc(e.theme || '') + '</td><td>' + esc(sansNum(e.titre)) + '</td>'
           + '<td class="c">' + esc(e.niveau) + '</td><td class="n">' + afficherNote(e.note) + '</td><td class="a">' + esc(e.appreciation || '') + '</td></tr>';
       }).join('');
-      documentPdf('Suivi des élèves', 'Suivi des élèves' + (fEleve.value ? ' - ' + fEleve.value : fClasse.value ? ' - ' + fClasse.value : ''), ident,
+      documentPdf('Suivi des élèves', (fEleve.value ? affNom(fEleve.value, ' ') : fClasse.value ? libClasse(fClasse.value) : 'Tous les élèves') + ' - Tableau', ident,
         '<th>Type</th><th>Date</th>' + (avecClasse ? '<th>Classe</th>' : '') + '<th>Élève</th><th>Thème</th><th>Texte</th><th>Niv.</th><th>Note</th><th>Appréciation</th>', corps,
         blocMoyenne(liste) + LEGENDE_NOTES, { paysage: true });
     }
@@ -731,7 +731,15 @@
       f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
       document.body.appendChild(f);
       f.contentWindow.document.open(); f.contentWindow.document.write(html); f.contentWindow.document.close();
-      setTimeout(function() { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(function() { f.remove(); }, 1000); }, 900);
+      // Chrome nomme le PDF d'après le titre de la page : « Élève - Bouton » le temps d'imprimer
+      setTimeout(function() {
+        var ancien = document.title, remis = false;
+        function remettre() { if (!remis) { remis = true; document.title = ancien; f.remove(); } }
+        document.title = nomFichier;
+        f.contentWindow.addEventListener('afterprint', function() { setTimeout(remettre, 300); });
+        f.contentWindow.focus(); f.contentWindow.print();
+        setTimeout(remettre, 60000);
+      }, 900);
       afficherAvis('Dans la fenêtre d\'impression, choisissez « Enregistrer au format PDF ».');
     }
 

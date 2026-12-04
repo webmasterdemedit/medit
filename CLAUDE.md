@@ -102,6 +102,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
     Barre : piste = textes du thème, remplie jusqu'aux distribués ; vert = points acquis
     (moyenne des évaluations /20), rouge pâle = non atteints, gris = sans évaluation.
     Toujours des PDF, jamais de tableur ; pas de vocabulaire dans le suivi.
+    Nom du fichier PDF : « Prénom NOM - Nom du bouton » (ou « Classe 17 - … ») : le titre
+    de la page est changé le temps de l'impression (Chrome nomme le PDF d'après lui).
 - École (lecture seule, rien n'est créé) : Sheet « Élèves » (nom_complet,
   id_classe, statut) et « Structure » → Classes (nom).
 - Actions du script : publiques `getTextesTous`, `getTexte`, `getThemes`,
