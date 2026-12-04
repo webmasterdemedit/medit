@@ -446,8 +446,9 @@ function ajouterBandeEtNumeros(printHtml, texte) {
     + ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1.5px; color: #7a705f;';
   var css = '<style>'
     + '@page { margin-bottom: 1.5cm; }'
-    + '@page :right { @right-bottom { ' + styleBande + ' } @bottom-left { ' + styleNum + ' text-align: left; } }'
-    + '@page :left { @left-bottom { ' + styleBande + ' } @bottom-right { ' + styleNum + ' text-align: right; } }'
+    // Même place qu'avant : la bande à environ 1,1 cm du bord du papier
+    + '@page :right { @right-bottom { ' + styleBande + ' padding-right: 0.95cm; } @bottom-left { ' + styleNum + ' text-align: left; } }'
+    + '@page :left { @left-bottom { ' + styleBande + ' padding-right: 0.25cm; } @bottom-right { ' + styleNum + ' text-align: right; } }'
     + '</style>';
   return printHtml.replace('</head>', css + '</head>');
 }
@@ -1259,7 +1260,7 @@ body {
 /* Modèle plein à recopier */
 .copier-texte-arabe {
   font-family: 'Playpen Sans Arabic', 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif;
-  font-size: 1.7em;
+  font-size: 1.85em;
   line-height: 1;
   color: #1f1a13;
   direction: rtl;
@@ -1291,7 +1292,7 @@ body {
 
 .copier-mot-pointille {
   font-family: 'KFGQPC Alphabet Dotted', 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif;
-  font-size: 1.7em;
+  font-size: 1.85em;
   line-height: 1;
   color: #8a7d68;
   direction: rtl;
@@ -1315,7 +1316,7 @@ body {
 
 .copier-mot-kfg {
   font-family: 'KFGQPC Alphabet Dotted', 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif;
-  font-size: 2.7em;
+  font-size: 1.85em;
   line-height: 1.05;
   color: #8a7d68;
   direction: rtl;
@@ -1653,13 +1654,13 @@ body { font-size: 12pt; }
 }
 
 /* Pointillé : ligne plus haute pour ne pas couper les lettres basses (أخ, ج, ي…) */
-.copier-ligne-point { height: 4.1em !important; padding-top: 0.15em; box-sizing: border-box; }
+.copier-ligne-point { height: 2.9em !important; padding-top: 0.15em; box-sizing: border-box; }
 .copier-ligne-point .copier-mot-kfg { line-height: 1.45 !important; }
 
 /* Recopier : le modèle utilise la même police pointillée et la même taille que la copie */
 .copier-texte-arabe {
   font-family: 'KFGQPC Alphabet Dotted', 'Janna LT Bold', 'Traditional Arabic', serif !important;
-  font-size: 1.7em !important;
+  font-size: 1.85em !important;
   line-height: 1.3 !important;
   color: #000 !important;
   -webkit-text-stroke: 2px #000;

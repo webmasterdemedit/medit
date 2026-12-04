@@ -64,7 +64,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 
 - Impression directe d'un texte : la bande (Kitab wa Hikmah · thème · niveau · #tags) est dans
   la marge **extérieure**, calée vers le bas : à droite au recto (pages impaires), à gauche au
-  verso (pages paires), via `@page :right / :left` (marges de page : une seule couleur, gris-brun).
+  verso (pages paires), via `@page :right / :left`, à la même place qu'avant (~1,1 cm du bord du papier, même police et taille) ; marges de page : une seule couleur, gris-brun.
   Numéro de page en bas, côté intérieur (gauche au recto, droite au verso) ; pour les copies
   d'une classe, le nom de l'élève prend cette place (`ajouterBandeEtNumeros`, `dupliquerPourCopies`).
   Pas ajouté au livret ni aux miniatures (`retournerHtml`).
@@ -73,7 +73,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   texte crème et doré, bande verticale comme sur le site.
 
 - Type de question **`i:`** (consigne seule) : numérotée comme les autres, sans ligne pour écrire ;
-  les mots arabes de la phrase en sont retirés et affichés centrés en dessous, à peine plus grands que le texte (17 pt) ; « Recopiez » (c:) ramené à 1,7em
+  les mots arabes de la phrase en sont retirés et affichés centrés en dessous, à peine plus grands que le texte (17 pt) ; « Recopiez » (c:) et pointillés (pnt:) à la même taille, 1,85em
   (`decouperConsigneArabe`, bloc `instr` dans impression.js ; ligne masquée du texte dans texte.html).
   Le script « texte GS » met chaque ligne `i:` dans son propre paragraphe (`isInstr`) ;
   sans lui, le site découpe quand même la ligne du paragraphe.
