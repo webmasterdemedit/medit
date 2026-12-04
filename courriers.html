@@ -48,6 +48,7 @@
         <label class="large">Nouveaux horaires <input id="horNouv" placeholder="calculés tout seuls, modifiables"></label>
         <label>Cotisation actuelle (€) <input id="cotis" type="number" value="50"></label>
         <label>Participation en plus (€) <input id="hausse" type="number" value="9"></label>
+        <div class="suivi-astuce large crr-prop" id="infoProp"></div>
         <label class="large">Cotisation… <input id="periode" value="par mois et par enfant"></label>
         <label>Date de la lettre <input id="dateLettre" type="date"></label>
         <label>Réponse avant le <input id="dateLimite" type="date"></label>
@@ -177,23 +178,27 @@
     function euros(n) { return String(Math.round(n * 100) / 100).replace('.', ',') + ' €'; }
 
     // ---------- Les lettres ----------
-    var PROGRAMME = 'en plus du cours de Coran (près d\'1 h 30), chaque élève reçoit des feuilles de leçons et d\'exercices '
-      + 'à travailler à la maison : récitation, apprentissage de la lecture, adorations expliquées en images '
-      + '(ablutions, prière…), jurisprudence, vie des prophètes. Ces feuilles sont distribuées, corrigées et notées : '
-      + 'elles offrent à votre enfant une véritable seconde formation.';
+    var PROGRAMME = 'en complément du cours de Coran (près d\'1 h 30), chaque élève reçoit des fiches de leçons et d\'exercices '
+      + 'à travailler à la maison : récitation, apprentissage de la lecture, enseignement illustré des actes d\'adoration '
+      + '(ablutions, prière…), jurisprudence (fiqh), vie des prophètes. Ces fiches sont distribuées, corrigées et notées : '
+      + 'elles constituent pour votre enfant une véritable seconde formation.';
+    var SUR_MESURE = 'Chaque nouvelle leçon est rédigée en tenant compte précisément des difficultés rencontrées par les élèves : '
+      + 'elle reprend ce qui n\'est pas encore acquis et progresse au rythme de la classe. Un relevé de notes peut vous être remis sur simple demande.';
+    var TACHES = 'la distribution des fiches, les consignes de réalisation, le ramassage des copies, leur correction et leur restitution';
 
     function lignesProposition(v) {
       var l = [];
-      if (v.temps) l.push('de prolonger le cours de <b>' + v.duree + ' minutes</b> : votre enfant ' + v.sensTxt
+      if (v.temps) l.push('de prolonger la séance de <b>' + v.duree + ' minutes</b> : votre enfant ' + v.sensTxt
         + (v.horNouv ? ', soit <b>' + esc(v.horNouv) + '</b>' + (v.horAct ? ' (au lieu de ' + esc(v.horAct) + ')' : '') : '')
         + ', à partir du ' + esc(v.debut) + ' ;');
-      if (v.hausse) l.push('une participation de <b>' + euros(v.hausse) + '</b> ' + esc(v.periode) + ' pour le papier, l\'impression, '
-        + 'la préparation et la correction des feuilles : la cotisation passe de ' + euros(v.cotis) + ' à <b>' + euros(v.total) + '</b>.');
+      if (v.hausse) l.push('une participation de <b>' + euros(v.hausse) + '</b> ' + esc(v.periode)
+        + (v.temps ? ', calculée en proportion du temps de cours ajouté, et qui couvre également' : ', qui couvre')
+        + ' le papier, l\'impression, la rédaction et la correction des fiches : la cotisation passe de ' + euros(v.cotis) + ' à <b>' + euros(v.total) + '</b>.');
       return '<ul>' + l.map(function(x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
     }
     function phraseRefus(v) {
-      return '<p>Si vous ne souhaitez pas poursuivre, votre enfant gardera ' + (v.temps ? 'ses horaires habituels et ' : '')
-        + 'sa cotisation actuelle, mais ne bénéficiera plus du programme de feuilles (leçons, exercices, corrections).</p>';
+      return '<p>Si vous ne souhaitez pas poursuivre, votre enfant conservera ' + (v.temps ? 'ses horaires habituels et ' : '')
+        + 'sa cotisation actuelle ; il continuera de suivre le cours de Coran, mais ne bénéficiera plus du programme de fiches (leçons, exercices, corrections).</p>';
     }
     function coupon(v, nomEleve) {
       var accord = [];
@@ -210,29 +215,30 @@
     function corpsLettre(v, nomEleve) {
       var objet, corps, avecCoupon = true;
       if (v.modele === 'pilote') {
-        objet = (v.temps ? 'Prolongation du cours de ' + v.duree + ' minutes et p' : 'P') + 'oursuite du programme Kitab wa Hikmah';
+        objet = (v.temps ? 'Prolongation de la séance de ' + v.duree + ' minutes et p' : 'P') + 'oursuite du programme Kitab wa Hikmah';
         corps = '<p>Cette année, la ' + esc(v.classe) + ' bénéficie du programme <i>Kitab wa Hikmah</i> : ' + PROGRAMME + '</p>'
-          + '<p>Vos enfants montrent une grande motivation et leurs progrès sont remarquables. Suite à ce succès, la madrasa a décidé '
-          + 'd\'adopter ce programme pour l\'ensemble de ses ' + NB_CLASSES + ' classes.</p>'
-          + '<p>Aujourd\'hui, le temps de classe ne suffit plus : distribuer les feuilles, expliquer comment les faire rapidement, '
-          + 'ramasser les copies, les corriger et les rendre demande du temps, sans empiéter sur le Coran. Comme nous en avons parlé '
-          + 'avec les élèves, et après décision en réunion, nous souhaitons d\'abord vous consulter. Pour poursuivre le programme, nous vous proposons :</p>'
+          + '<p>' + SUR_MESURE + '</p>'
+          + '<p>Vos enfants font preuve d\'une grande motivation et leurs progrès sont remarquables. Au vu de ces résultats, la madrasa a décidé '
+          + 'd\'étendre ce programme à l\'ensemble de ses ' + NB_CLASSES + ' classes.</p>'
+          + '<p>Le temps de la séance ne permet plus, toutefois, d\'assurer ' + TACHES + ', tout en préservant '
+          + 'pleinement le temps consacré au Coran. Après en avoir échangé avec les élèves et en avoir délibéré en réunion, nous souhaitons '
+          + 'recueillir votre avis avant toute décision. Pour poursuivre le programme, nous vous proposons :</p>'
           + lignesProposition(v) + phraseRefus(v);
       } else if (v.modele === 'nouvelle') {
         objet = 'Le programme Kitab wa Hikmah dans la classe de votre enfant';
         corps = '<p>Cette année, une classe pilote a suivi le programme <i>Kitab wa Hikmah</i> : ' + PROGRAMME + '</p>'
-          + '<p>Devant la motivation et les progrès remarquables des élèves, la madrasa a décidé d\'adopter ce programme pour '
-          + 'l\'ensemble de ses ' + NB_CLASSES + ' classes, dont la ' + esc(v.classe) + '.</p>'
-          + '<p>Distribuer les feuilles, expliquer comment les faire, ramasser les copies, les corriger et les rendre demande du temps '
-          + 'et du matériel. Pour que votre enfant en bénéficie, nous vous proposons :</p>'
+          + '<p>Au vu de la motivation et des progrès remarquables des élèves, la madrasa a décidé d\'étendre ce programme à '
+          + 'l\'ensemble de ses ' + NB_CLASSES + ' classes, dont la ' + esc(v.classe) + '. ' + SUR_MESURE + '</p>'
+          + '<p>Ce travail suppose ' + TACHES + ', ce qui demande du temps et du matériel. '
+          + 'Pour que votre enfant en bénéficie, nous vous proposons :</p>'
           + lignesProposition(v) + phraseRefus(v);
       } else if (v.modele === 'relance') {
         objet = 'Rappel : coupon-réponse du programme Kitab wa Hikmah';
         corps = '<p>Sauf erreur de notre part, nous n\'avons pas encore reçu votre coupon-réponse concernant la poursuite du programme '
-          + '<i>Kitab wa Hikmah</i> (' + (v.temps ? 'prolongation du cours de ' + v.duree + ' minutes' + (v.hausse ? ' et ' : '') : '')
+          + '<i>Kitab wa Hikmah</i> (' + (v.temps ? 'prolongation de la séance de ' + v.duree + ' minutes' + (v.hausse ? ' et ' : '') : '')
           + (v.hausse ? 'participation de ' + euros(v.hausse) + ' ' + esc(v.periode) : '') + ').</p>'
           + '<p>Merci de nous le retourner, signé, avant le <b>' + esc(v.limite) + '</b>. Sans réponse à cette date, votre enfant gardera '
-          + (v.temps ? 'ses horaires habituels' : 'sa cotisation actuelle') + ' et ne bénéficiera plus du programme de feuilles.</p>';
+          + (v.temps ? 'ses horaires habituels' : 'sa cotisation actuelle') + ' et ne bénéficiera plus du programme de fiches.</p>';
       } else {
         objet = 'Confirmation : poursuite du programme Kitab wa Hikmah';
         avecCoupon = false;
@@ -240,9 +246,10 @@
           + '<ul>' + (v.temps ? '<li>À partir du <b>' + esc(v.debut) + '</b>, horaires de la ' + esc(v.classe) + ' : <b>' + esc(v.horNouv || '…') + '</b>.</li>' : '')
           + (v.hausse ? '<li>Cotisation : <b>' + euros(v.total) + '</b> ' + esc(v.periode) + '.</li>' : '') + '</ul>'
           + '<p>Pour aider votre enfant :</p><ul>'
-          + '<li>relire la leçon avec lui, à voix haute, avant de faire les exercices ;</li>'
-          + '<li>le laisser chercher seul, sans regarder les réponses ;</li>'
-          + '<li>vérifier que la feuille est rapportée au cours suivant : elle est corrigée, notée et rendue.</li></ul>';
+          + '<li>relire la leçon avec lui, à voix haute, avant les exercices ;</li>'
+          + '<li>l\'encourager à chercher seul, sans consulter les réponses ;</li>'
+          + '<li>veiller à ce que la fiche soit rapportée à la séance suivante : elle est corrigée, notée et rendue.</li></ul>'
+          + '<p>' + SUR_MESURE + '</p>';
       }
       var intro = v.modele === 'confirmation' ? '' : '<p>Merci de nous retourner le coupon ci-dessous, signé, avant le <b>' + esc(v.limite) + '</b>.</p>';
       return '<div class="feuille">'
@@ -262,23 +269,23 @@
     }
 
     var CSS = ''
-      + '@page{size:A4;margin:1.3cm 1.7cm 1.5cm;@bottom-center{content:"' + ASSO.nom + ' — ' + ASSO.adresse + ' · ' + ASSO.mail + ' — ' + ASSO.tel + '";'
+      + '@page{size:A4;margin:1.1cm 1.6cm 1.4cm;@bottom-center{content:"' + ASSO.nom + ' — ' + ASSO.adresse + ' · ' + ASSO.mail + ' — ' + ASSO.tel + '";'
       +   'font-family:"Cormorant SC",serif;font-size:8.5pt;letter-spacing:.8px;color:#7a705f}}'
       + '*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
-      + 'body{margin:0;font-family:"EB Garamond",Georgia,serif;color:#1a1712;font-size:10.8pt;line-height:1.36}'
+      + 'body{margin:0;font-family:"EB Garamond",Georgia,serif;color:#1a1712;font-size:10.4pt;line-height:1.3}'
       + '.feuille{break-after:page}.feuille:last-child{break-after:auto}'
-      + '.ent{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:3mm;border-bottom:.2mm solid #1a1712;margin-bottom:5mm}'
+      + '.ent{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:2.5mm;border-bottom:.2mm solid #1a1712;margin-bottom:4mm}'
       + '.asso{font-size:9.5pt;color:#5a5244;line-height:1.3}.a-nom{font-family:"Cormorant SC",serif;font-weight:700;font-size:14pt;letter-spacing:2px;color:#1a1712}'
       + '.a-sous{font-style:italic;margin-bottom:1mm}'
       + '.prog{text-align:right;font-family:"Cormorant SC",serif;font-weight:700;font-size:11.5pt;letter-spacing:2px;color:#2d6a4f;line-height:1.2}'
       + '.orn{color:#9a7b3c;font-size:12pt;margin-top:1mm}'
-      + '.dest{margin-left:52%;margin-bottom:3mm}.lieu{text-align:right;margin-bottom:4mm;font-style:italic}'
-      + '.objet{margin-bottom:4mm}p{margin:0 0 2.6mm;text-align:justify}ul{margin:0 0 2.6mm;padding-left:6mm}li{margin-bottom:1.4mm;text-align:justify}'
-      + '.sign{text-align:right;margin:4mm 0 0;font-style:italic}'
-      + '.coupon{position:relative;margin-top:7mm;padding-top:4mm;border-top:.3mm dashed #7a705f;break-inside:avoid}'
+      + '.dest{margin-left:52%;margin-bottom:2mm}.lieu{text-align:right;margin-bottom:3mm;font-style:italic}'
+      + '.objet{margin-bottom:3mm}p{margin:0 0 2.1mm;text-align:justify}ul{margin:0 0 2.1mm;padding-left:6mm}li{margin-bottom:1mm;text-align:justify}'
+      + '.sign{text-align:right;margin:3mm 0 0;font-style:italic}'
+      + '.coupon{position:relative;margin-top:5mm;padding-top:3.5mm;border-top:.3mm dashed #7a705f;break-inside:avoid}'
       + '.ciseaux{position:absolute;top:-3.4mm;left:0;background:#fff;padding-right:2mm;color:#7a705f;font-size:11pt}'
       + '.c-titre{font-family:"Cormorant SC",serif;font-weight:700;letter-spacing:1.5px;text-align:center;margin-bottom:3mm}'
-      + '.case{padding-left:6mm;text-indent:-6mm}.c-sign{display:flex;justify-content:space-between;margin-top:5mm;padding-bottom:12mm}'
+      + '.case{padding-left:6mm;text-indent:-6mm}.c-sign{display:flex;justify-content:space-between;margin-top:4mm;padding-bottom:10mm}'
       + '.pied{display:none}'
       + '@media screen{body{background:#e8e4da;padding:14px}.feuille{background:#fff;width:210mm;min-height:297mm;margin:0 auto 14px;'
       +   'padding:13mm 17mm 18mm;position:relative;box-shadow:0 1px 6px rgba(0,0,0,.18)}'
@@ -306,6 +313,13 @@
         $('infoNb').textContent = noms[0] ? noms.length + ' lettre(s) : une par élève de ' + v.classe + ', dans un seul PDF.'
           : 'Une lettre sans nom (à photocopier).';
         afficherMessages(v);
+        // Montant proportionnel au temps ajouté (durée de séance lue dans les horaires actuels)
+        var m = (v.horAct || '').match(/(\d{1,2})\s*[hH:]\s*(\d{2})?\s*(?:-|–|à)\s*(\d{1,2})\s*[hH:]\s*(\d{2})?/);
+        var seance = m ? (+m[3] * 60 + (+m[4] || 0)) - (+m[1] * 60 + (+m[2] || 0)) : 0;
+        $('infoProp').textContent = v.temps && seance > 0 && v.cotis
+          ? 'En stricte proportion : ' + euros(v.cotis * v.duree / seance) + ' (' + euros(v.cotis) + ' × ' + v.duree + ' min ÷ ' + seance
+            + ' min de séance). Le reste de la participation couvre le papier, l\'impression et la correction.'
+          : '';
       }, 120);
     }
 
@@ -333,22 +347,22 @@
     // ---------- Messages ----------
     function afficherMessages(v) {
       var prop = [];
-      if (v.temps) prop.push('prolonger le cours de ' + v.duree + ' minutes (l\'enfant ' + v.sensTxt + (v.horNouv ? ' : ' + v.horNouv : '') + ')');
-      if (v.hausse) prop.push('une participation de ' + euros(v.hausse) + ' ' + v.periode + ' (cotisation à ' + euros(v.total) + ')');
+      if (v.temps) prop.push('prolonger la séance de ' + v.duree + ' minutes (l\'enfant ' + v.sensTxt + (v.horNouv ? ' : ' + v.horNouv : '') + ')');
+      if (v.hausse) prop.push('une participation de ' + euros(v.hausse) + ' ' + v.periode + (v.temps ? ', proportionnelle au temps ajouté' : '') + ' (cotisation à ' + euros(v.total) + ')');
       var M = [
         ['Annonce, avant la lettre',
-          'Assalamou alaykoum,\n\nVos enfants montrent une grande motivation pour les leçons et exercices sur feuille distribués après le cours de Coran (récitation, lecture, adorations en images, jurisprudence…). Suite à ce succès, la madrasa a décidé d\'étendre ce programme aux ' + NB_CLASSES + ' classes de l\'école.\n\n'
-          + 'Le temps de classe est trop court pour distribuer, expliquer, ramasser et corriger. Nous souhaitons donc vous consulter avant toute décision : ' + prop.join(' et ') + '.\n\n'
+          'Assalamou alaykoum,\n\nVos enfants font preuve d\'une grande motivation pour les fiches de leçons et d\'exercices distribuées après le cours de Coran (récitation, lecture, actes d\'adoration illustrés, jurisprudence…). Chaque leçon est rédigée en tenant compte des difficultés de vos enfants. Au vu de ces résultats, la madrasa a décidé d\'étendre ce programme aux ' + NB_CLASSES + ' classes de l\'école.\n\n'
+          + 'La séance ne laisse plus assez de temps pour la distribution, les consignes de réalisation, la correction et la restitution des fiches. Nous souhaitons donc recueillir votre avis avant toute décision : ' + prop.join(' et ') + '.\n\n'
           + 'Une lettre avec un coupon-réponse sera remise à votre enfant. Merci de la rendre signée avant le ' + v.limiteCourte + '.\nPour toute question : ' + ASSO.tel + '.\n\nBarakallahou fikoum.'],
         ['Rappel du coupon (2-3 jours avant la date)',
-          'Assalamou alaykoum,\n\nPetit rappel : merci de rendre le coupon-réponse du programme Kitab wa Hikmah avant le ' + v.limiteCourte + '. Sans réponse, votre enfant gardera ' + (v.temps ? 'ses horaires habituels' : 'sa cotisation actuelle') + ' et ne bénéficiera plus des feuilles de leçons et d\'exercices.\n\nBarakallahou fikoum.'],
+          'Assalamou alaykoum,\n\nPetit rappel : merci de rendre le coupon-réponse du programme Kitab wa Hikmah avant le ' + v.limiteCourte + '. Sans réponse, votre enfant gardera ' + (v.temps ? 'ses horaires habituels' : 'sa cotisation actuelle') + ' et ne bénéficiera plus des fiches de leçons et d\'exercices.\n\nBarakallahou fikoum.'],
         ['Démarrage (après les réponses)',
           'Assalamou alaykoum,\n\nMerci pour vos réponses et votre confiance. Le programme Kitab wa Hikmah continue' + (v.temps ? ' : à partir du ' + v.debut + ', horaires de la ' + v.classe + ' : ' + (v.horNouv || '…') : '') + '.\n\n'
-          + 'Pour aider votre enfant : relire la leçon avec lui à voix haute, le laisser chercher seul, et vérifier qu\'il rapporte sa feuille au cours suivant (elle est corrigée, notée et rendue).\n\nBarakallahou fikoum.'],
+          + 'Pour aider votre enfant : relire la leçon avec lui à voix haute, l\'encourager à chercher seul, et veiller à ce qu\'il rapporte sa fiche à la séance suivante (elle est corrigée, notée et rendue).\n\nBarakallahou fikoum.'],
         ['Réponse à un parent qui refuse',
           'Assalamou alaykoum,\n\nNous avons bien reçu votre réponse, merci. Votre enfant continue le cours de Coran ' + (v.temps ? 'aux horaires habituels' : 'comme avant') + ', sans changement de cotisation. Si vous changez d\'avis, le programme reste ouvert : il suffit de nous le dire.\n\nBarakallahou fikoum.'],
         ['Aux enseignants (généralisation)',
-          'Assalamou alaykoum,\n\nSuite aux progrès de la classe pilote, le programme Kitab wa Hikmah (leçons et exercices sur feuille, corrigés et notés) est proposé aux ' + NB_CLASSES + ' classes. Les lettres aux parents, avec coupon-réponse, sont prêtes pour chaque classe. Merci de les distribuer et de ramasser les coupons avant le ' + v.limiteCourte + '.\n\nBarakallahou fikoum.']
+          'Assalamou alaykoum,\n\nSuite aux progrès de la classe pilote, le programme Kitab wa Hikmah (fiches de leçons et d\'exercices rédigées selon les difficultés des élèves, corrigées et notées) est proposé aux ' + NB_CLASSES + ' classes. Les lettres aux parents, avec coupon-réponse, sont prêtes pour chaque classe. Merci de les distribuer et de ramasser les coupons avant le ' + v.limiteCourte + '.\n\nBarakallahou fikoum.']
       ];
       $('messages').innerHTML = M.map(function(m, i) {
         return '<div class="crr-msg"><div class="crr-msg-titre"><span>' + esc(m[0]) + '</span><button class="k-btn" type="button" onclick="copier(' + i + ', this)">Copier</button></div>'
