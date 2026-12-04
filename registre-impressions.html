@@ -123,7 +123,7 @@
       if (t === 'vide') return '—';
       if (t === 'note') return '<span class="nt-note">' + esc(n) + '</span>';
       if (t === 'lettre') return '<span class="nt-lettre nt-' + n + '">' + libLettre(n) + '</span>';
-      if (t === 'comp') return '<span class="nt-comp">' + n + '</span>';
+      if (t === 'comp') return '<span class="nt-comp">' + COMPETENCES[n] + '</span>';
       if (t === 'abs') return '<span class="nt-abs">Abs</span>';
       return esc(n);
     }
@@ -151,8 +151,14 @@
     function resumeCompetences(liste) {
       var c = { A: 0, EC: 0, NA: 0, ABS: 0 };
       liste.forEach(function(e) { var n = normaliserNote(e.note); if (c[n] !== undefined) c[n]++; });
-      var parts = ['A', 'EC', 'NA'].filter(function(k) { return c[k]; }).map(function(k) { return k + ' ' + c[k]; });
-      return { texte: parts.join(' · '), absences: c.ABS };
+      // Mention globale en toutes lettres : la compétence la plus fréquente
+      // (à égalité : celle du milieu de la série, comme pour les lettres)
+      var ordre = ['A', 'EC', 'NA'], serie = [];
+      ordre.forEach(function(k, i) { for (var x = 0; x < c[k]; x++) serie.push(i); });
+      var max = Math.max(c.A, c.EC, c.NA), meilleures = ordre.filter(function(k) { return c[k] === max; });
+      var mention = !serie.length ? '' : meilleures.length === 1 ? meilleures[0] : ordre[serie[Math.floor((serie.length - 1) / 2)]];
+      var detail = ordre.filter(function(k) { return c[k]; }).map(function(k) { return c[k] + ' ' + COMPETENCES[k].toLowerCase(); }).join(' · ');
+      return { texte: mention ? COMPETENCES[mention] : '', detail: detail, absences: c.ABS };
     }
     // Synthèse en pied de document : petit tableau sobre
     function blocMoyenne(liste) {
@@ -160,7 +166,7 @@
       return '<table class="synthese"><thead><tr><th>Évaluations</th><th>Exercices</th><th>Lectures</th><th>Absences</th></tr></thead>'
         + '<tbody><tr><td><b>' + fmtMoyenne(moyenne(liste)) + '</b><div class="t">moyenne des notes sur 20</div></td>'
         + '<td>' + (b.mention ? mentionHtml(liste) : '—') + '<div class="t">' + esc(b.texte || 'aucune lettre') + '</div></td>'
-        + '<td>' + esc(rc.texte || '—') + '</td><td>' + rc.absences + '</td></tr></tbody></table>';
+        + '<td>' + (rc.texte ? '<span class="nt-comp">' + esc(rc.texte) + '</span><div class="t">' + esc(rc.detail) + '</div>' : '—') + '</td><td>' + rc.absences + '</td></tr></tbody></table>';
     }
     // ---------------- Type de fiche, deviné par la note ----------------
     // chiffre → Évaluation · lettre → Exercice · A/EC/NA → Lecture.
@@ -196,7 +202,7 @@
     function libType(info, court) { return info ? (court ? TYPES_COURT : TYPES)[info.type] + ' ' + info.n : '—'; }
 
     var LEGENDE_NOTES = '<p class="note-bas"><b>Évaluations</b> notées sur 20 · <b>Exercices</b> en lettres : TB très bien, B bien, C assez bien, À revoir '
-      + '(la mention globale est la lettre du milieu de la série) · <b>Lectures</b> : A acquis, EC en cours, NA non acquis · <b>Abs</b> absent. '
+      + '(la mention globale est la lettre du milieu de la série) · <b>Lectures</b> : Acquis, En cours, Non acquis (la mention globale est la plus fréquente) · <b>Abs</b> absent. '
       + 'Les lettres et les compétences ne sont jamais converties en note.</p>';
 
     // ---------------- Code enseignant ----------------

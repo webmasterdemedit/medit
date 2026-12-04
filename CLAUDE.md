@@ -140,7 +140,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Une seule case « Note », reconnue automatiquement, **jamais de conversion** :
   Évaluations = note /20 → moyenne /20 ; Exercices = lettres TB · B · C · AR →
   compte par lettre + mention globale (lettre du milieu) ; Lectures = A · EC · NA
-  (comptées à part) ; Abs (absent).
+  (comptées à part ; dans les PDF écrites en toutes lettres « Acquis », « En cours », « Non acquis », mention globale = la plus fréquente, détail « 2 acquis · 1 en cours ») ; Abs (absent).
 - PDF (relevé, bulletin, tableau des notes, bilan de classe, tableau) : en-tête
   « Programme Kitab wa Hikmah / École Va & Vie », année scolaire, fiche avec
   classe + enseignant et correcteur + horaires (Sheet Structure, via getEleves →
