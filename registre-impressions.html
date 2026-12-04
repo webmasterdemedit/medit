@@ -160,6 +160,39 @@
         + '<td>' + (b.mention ? mentionHtml(liste) : '—') + '<div class="t">' + esc(b.texte || 'aucune lettre') + '</div></td>'
         + '<td>' + esc(rc.texte || '—') + '</td><td>' + rc.absences + '</td></tr></tbody></table>';
     }
+    // ---------------- Type de fiche, deviné par la note ----------------
+    // chiffre → Évaluation · lettre → Exercice · A/EC/NA → Lecture.
+    // Abs ou vide : on reprend le type donné aux autres élèves pour le même texte.
+    var TYPES = { eval: 'Évaluation', exo: 'Exercice', lecture: 'Lecture' };
+    var TYPES_COURT = { eval: 'Éval.', exo: 'Exo', lecture: 'Lect.' };
+    function typeDeNote(n) { var t = typeNote(n); return t === 'note' ? 'eval' : t === 'lettre' ? 'exo' : t === 'comp' ? 'lecture' : ''; }
+    function carteTypes() {   // type majoritaire par texte (par classe, puis tous élèves)
+      var votes = {};
+      toutes.forEach(function(e) {
+        var t = typeDeNote(e.note); if (!t) return;
+        [e.classe + '|' + e.texteId, e.texteId].forEach(function(k) { votes[k] = votes[k] || {}; votes[k][t] = (votes[k][t] || 0) + 1; });
+      });
+      var carte = {};
+      Object.keys(votes).forEach(function(k) {
+        carte[k] = Object.keys(votes[k]).sort(function(a, b) { return votes[k][b] - votes[k][a]; })[0];
+      });
+      return carte;
+    }
+    function typeFiche(e, carte) { return typeDeNote(e.note) || carte[e.classe + '|' + e.texteId] || carte[e.texteId] || ''; }
+    function ordreChrono(a, b) { return String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)); }
+    // Numéro par élève et par type, dans l'ordre chronologique : Exercice 1, Exercice 2, Évaluation 1…
+    function numerosFiches() {
+      var carte = carteTypes(), compteurs = {}, num = {};
+      toutes.slice().sort(ordreChrono).forEach(function(e) {
+        var t = typeFiche(e, carte); if (!t) return;
+        var c = compteurs[e.eleve] = compteurs[e.eleve] || {};
+        c[t] = (c[t] || 0) + 1;
+        num[e.id] = { type: t, n: c[t] };
+      });
+      return { carte: carte, num: num };
+    }
+    function libType(info, court) { return info ? (court ? TYPES_COURT : TYPES)[info.type] + ' ' + info.n : '—'; }
+
     var LEGENDE_NOTES = '<p class="note-bas"><b>Évaluations</b> notées sur 20 · <b>Exercices</b> en lettres : TB très bien, B bien, C assez bien, À revoir '
       + '(la mention globale est la lettre du milieu de la série) · <b>Lectures</b> : A acquis, EC en cours, NA non acquis · <b>Abs</b> absent. '
       + 'Les lettres et les compétences ne sont jamais converties en note.</p>';
@@ -279,17 +312,19 @@
           + '<p>Imprimez un texte (mode enseignant) ou ajoutez-en une avec le bouton à droite.</p></div>';
         return;
       }
-      var html = '<table class="registre-table suivi-table"><thead><tr><th>Date</th><th>Classe</th><th>Élève</th><th>Texte</th><th>Thème</th><th>Niv.</th>'
+      var N = numerosFiches();
+      var html = '<table class="registre-table suivi-table"><thead><tr><th>Type</th><th>Date</th><th>Classe</th><th>Élève</th><th>Thème</th><th>Texte</th><th>Niv.</th>'
         + '<th>Note</th><th>Appréciation</th><th></th></tr></thead><tbody>';
       liste.forEach(function(e) {
+        var inf = N.num[e.id];
         html += '<tr data-id="' + esc(e.id) + '">'
+          + '<td class="r-typefiche' + (inf ? ' tf-' + inf.type : '') + '">' + esc(libType(inf)) + '</td>'
           + '<td class="r-date">' + esc(dateFr(e.date, true)) + '</td>'
           + '<td class="r-doux">' + filtreLien('fClasse', e.classe, esc(e.classe || '')) + '</td>'
           + '<td class="r-eleve">' + filtreLien('fEleve', e.eleve, esc(affNom(e.eleve))) + '</td>'
-          + '<td>' + filtreLien('fTexte', e.texteId, esc(sansNum(e.titre)))
-          +   ' <a class="r-ouvrir" href="/medit/texte.html?id=' + encodeURIComponent(e.texteId) + '" target="_blank" title="Ouvrir le texte">↗</a>'
-          +   '<div class="r-type">' + esc(MODES[e.mode] || e.mode || '') + '</div></td>'
           + '<td>' + (e.theme ? filtreLien('fTheme', e.theme, '<span class="k-theme"><span class="d">#</span>' + esc(e.theme) + '</span>') : '') + '</td>'
+          + '<td>' + filtreLien('fTexte', e.texteId, esc(sansNum(e.titre)))
+          +   ' <a class="r-ouvrir" href="/medit/texte.html?id=' + encodeURIComponent(e.texteId) + '" target="_blank" title="Ouvrir le texte">↗</a></td>'
           + '<td class="r-doux">' + filtreLien('fNiveau', e.niveau, esc(e.niveau)) + '</td>'
           + '<td><input class="r-note nt-' + typeNote(e.note) + ' nt-' + esc(normaliserNote(e.note)) + '" value="' + esc(e.note || '') + '" placeholder="…" onchange="enregistrerNote(this)"></td>'
           + '<td><input class="r-appr" value="' + esc(e.appreciation || '') + '" placeholder="…" onchange="enregistrerNote(this)"></td>'
@@ -334,7 +369,7 @@
       tr.classList.add('r-envoi');
       appelEcole('majImpression', { id: e.id, note: e.note, appreciation: e.appreciation }).then(function(d) {
         tr.classList.remove('r-envoi'); tr.classList.toggle('r-erreur', !(d && d.success));
-        if (d && d.success) afficherAvis('Enregistré.');
+        if (d && d.success) { afficherAvis('Enregistré.'); afficher(); }
       }).catch(function() { tr.classList.remove('r-envoi'); tr.classList.add('r-erreur'); });
     }
 
@@ -438,7 +473,7 @@
     }
     // Informations de la classe (Sheet « Structure ») : nom, enseignant, horaires, salle
     function infoClasse(c) { return infosClasses[c] || {}; }
-    function libClasse(c) { var n = infoClasse(c).nom; return c ? c + (n ? ' — ' + n : '') : '—'; }
+    function libClasse(c) { return c ? (infoClasse(c).nom || c) : '—'; }
     function anneeScolaire() {
       var d = new Date(), a = d.getFullYear();
       return d.getMonth() >= 7 ? a + '-' + (a + 1) : (a - 1) + '-' + a;
@@ -468,7 +503,14 @@
     function tableauNotesClasse() {
       var c = classeChoisie(), noms = elevesDeClasse(c), tx = textesDeLaClasse(c), toutesC = lignesClasse(c);
       if (!tx.length) { alert('Aucune fiche enregistrée pour la classe ' + c + '.'); return; }
-      var entete = '<th>Élève</th>' + tx.map(function(t, i) { return '<th class="col">' + (i + 1) + '</th>'; }).join('')
+      var carte = carteTypes(), cpt = {};
+      var etiquettes = tx.map(function(t) {
+        var ty = carte[c + '|' + t.texteId] || carte[t.texteId] || '';
+        if (!ty) return '—';
+        cpt[ty] = (cpt[ty] || 0) + 1;
+        return TYPES_COURT[ty] + ' ' + cpt[ty];
+      });
+      var entete = '<th>Élève</th>' + tx.map(function(t, i) { return '<th class="col">' + esc(etiquettes[i]) + '</th>'; }).join('')
         + '<th class="col sep">Éval. /20</th><th class="col">Exercices</th><th class="col">Lectures</th>';
       var corps = noms.map(function(nom) {
         var siennes = toutesC.filter(function(e) { return e.eleve === nom; });
@@ -479,9 +521,9 @@
           + '<td class="n petit">' + esc(resumeCompetences(siennes).texte || '—') + '</td></tr>';
       }).join('');
       var legende = '<div class="legende">' + tx.map(function(t, i) {
-        return '<span><b>' + (i + 1) + '</b> ' + esc(sansNum(t.titre)) + ' <i>(' + esc(dateFr(t.date, true)) + ')</i></span>';
+        return '<span><b>' + esc(etiquettes[i]) + '</b> ' + esc(t.theme ? t.theme + ' · ' : '') + esc(sansNum(t.titre)) + ' <i>(' + esc(dateFr(t.date, true)) + ')</i></span>';
       }).join('') + '</div><p class="note-bas">✓ fiche faite, pas encore notée.</p>';
-      documentPdf('Tableau des notes', 'Tableau des notes - ' + c, ficheClasse(c, periodeDe(toutesC)), entete, corps,
+      documentPdf('Tableau des notes', 'Tableau des notes - ' + libClasse(c), ficheClasse(c, periodeDe(toutesC)), entete, corps,
         blocMoyenne(toutesC) + legende + LEGENDE_NOTES + SIGNATURES_CLASSE, { paysage: true });
     }
 
@@ -497,7 +539,7 @@
           + '<td class="n petit">' + esc(rc.texte || '—') + '</td><td class="n">' + (rc.absences || '') + '</td>'
           + '<td class="d">' + esc(derniere) + '</td><td class="libre"></td></tr>';
       }).join('');
-      documentPdf('Bilan de classe', 'Bilan de classe - ' + c, ficheClasse(c, periodeDe(toutesC)),
+      documentPdf('Bilan de classe', 'Bilan de classe - ' + libClasse(c), ficheClasse(c, periodeDe(toutesC)),
         '<th>N°</th><th>Élève</th><th>Fiches</th><th>Évaluations</th><th>Exercices</th><th>Lectures</th><th>Abs.</th><th>Dernière fiche</th><th>Observation</th>', corps,
         blocMoyenne(toutesC) + LEGENDE_NOTES + SIGNATURES_CLASSE, { paysage: true });
     }
@@ -559,13 +601,14 @@
     function releveDeNotes() {
       var el = fEleve.value, lignes = lignesEleve();
       if (!lignes.length) { alert('Aucune impression pour cet élève.'); return; }
-      var corps = lignes.map(function(e) {
-        return '<tr><td class="d">' + esc(dateFr(e.date, true)) + '</td><td><b>' + esc(sansNum(e.titre)) + '</b><div class="t">' + esc(MODES[e.mode] || '') + '</div></td>'
-          + '<td class="th">' + esc(e.theme || '') + '</td><td class="c">' + esc(e.niveau) + '</td>'
+      var N = numerosFiches();
+      var corps = lignes.slice().sort(ordreChrono).map(function(e) {
+        return '<tr><td class="tf">' + esc(libType(N.num[e.id])) + '</td><td class="d">' + esc(dateFr(e.date, true)) + '</td>'
+          + '<td class="th">' + esc(e.theme || '') + '</td><td><b>' + esc(sansNum(e.titre)) + '</b></td><td class="c">' + esc(e.niveau) + '</td>'
           + '<td class="n">' + afficherNote(e.note) + '</td><td class="a">' + esc(e.appreciation || '') + '</td></tr>';
       }).join('');
-      documentPdf('Relevé de notes', 'Relevé de notes - ' + el, ficheEleve(el, periodeDe(lignes)),
-        '<th>Date</th><th>Texte</th><th>Thème</th><th>Niv.</th><th>Note</th><th>Appréciation</th>', corps,
+      documentPdf('Relevé de notes', 'Relevé de notes - ' + affNom(el, ' '), ficheEleve(el, periodeDe(lignes)),
+        '<th>Type</th><th>Date</th><th>Thème</th><th>Texte</th><th>Niv.</th><th>Note</th><th>Appréciation</th>', corps,
         blocMoyenne(lignes) + LEGENDE_NOTES + SIGNATURES_ELEVE);
     }
 
@@ -573,19 +616,21 @@
     function tableauPdf() {
       var liste = filtrees().slice().sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
       if (!liste.length) { alert('Aucune ligne à mettre en PDF.'); return; }
-      var filtres = [['Classe', fClasse.value], ['Élève', fEleve.value ? affNom(fEleve.value, ' ') : ''], ['Texte', fTexte.value ? fTexte.options[fTexte.selectedIndex].text : ''],
+      var filtres = [['Classe', fClasse.value ? libClasse(fClasse.value) : ''], ['Élève', fEleve.value ? affNom(fEleve.value, ' ') : ''], ['Texte', fTexte.value ? fTexte.options[fTexte.selectedIndex].text : ''],
                      ['Niveau', fNiveau.value], ['Thème', fTheme.value]].filter(function(f) { return f[1]; });
       var cSel = fClasse.value || (fEleve.value ? classeDe(fEleve.value) : '');
       var ident = fiche((filtres.length ? filtres : [['Sélection', 'tous les élèves']]).map(function(f) { return [f[0], '<b>' + esc(f[1]) + '</b>']; })
         .concat(cSel ? [['Enseignant et correcteur', esc(infoClasse(cSel).enseignant || '—')]] : [])
         .concat([['Période', esc(periodeDe(liste))], ['Édité le', esc(new Date().toLocaleDateString('fr-FR'))]]));
+      var N = numerosFiches(), avecClasse = !cSel;   // une seule classe : déjà dans la fiche
       var corps = liste.map(function(e) {
-        return '<tr><td class="d">' + esc(dateFr(e.date, true)) + '</td><td class="c">' + esc(e.classe || '') + '</td><td><b>' + esc(affNom(e.eleve, ' ')) + '</b></td>'
-          + '<td>' + esc(sansNum(e.titre)) + '<div class="t">' + esc(MODES[e.mode] || '') + '</div></td><td class="th">' + esc(e.theme || '') + '</td>'
+        return '<tr><td class="tf">' + esc(libType(N.num[e.id])) + '</td><td class="d">' + esc(dateFr(e.date, true)) + '</td>'
+          + (avecClasse ? '<td class="c">' + esc(libClasse(e.classe)) + '</td>' : '') + '<td><b>' + esc(affNom(e.eleve, ' ')) + '</b></td>'
+          + '<td class="th">' + esc(e.theme || '') + '</td><td>' + esc(sansNum(e.titre)) + '</td>'
           + '<td class="c">' + esc(e.niveau) + '</td><td class="n">' + afficherNote(e.note) + '</td><td class="a">' + esc(e.appreciation || '') + '</td></tr>';
       }).join('');
       documentPdf('Suivi des élèves', 'Suivi des élèves' + (fEleve.value ? ' - ' + fEleve.value : fClasse.value ? ' - ' + fClasse.value : ''), ident,
-        '<th>Date</th><th>Classe</th><th>Élève</th><th>Texte</th><th>Thème</th><th>Niv.</th><th>Note</th><th>Appréciation</th>', corps,
+        '<th>Type</th><th>Date</th>' + (avecClasse ? '<th>Classe</th>' : '') + '<th>Élève</th><th>Thème</th><th>Texte</th><th>Niv.</th><th>Note</th><th>Appréciation</th>', corps,
         blocMoyenne(liste) + LEGENDE_NOTES, { paysage: true });
     }
 
@@ -620,7 +665,8 @@
         + 'td{padding:1.8mm 2mm;vertical-align:top;border-bottom:.1mm solid #e4ded2}tbody tr:last-child td{border-bottom:none}'
         + '.d,.c{white-space:nowrap;color:#5a5244;font-style:italic}.t{font-style:italic;color:#7a705f;font-size:8.5pt}.petit{font-size:9pt}'
         + '.th{font-family:"Cormorant SC",serif;letter-spacing:.5px}.n{text-align:center;white-space:nowrap}.a{font-style:italic}'
-        + '.col{text-align:center;width:9mm}.sep{border-left:.2mm solid #1a1712}.libre{width:40mm}'
+        + '.tf{white-space:nowrap;font-family:"Cormorant SC",serif;letter-spacing:.5px;color:#5a5244}'
+        + '.col{text-align:center;min-width:11mm;font-size:8.5pt}.sep{border-left:.2mm solid #1a1712}.libre{width:40mm}'
         // Notes
         + '.nt-note{font-weight:700}.nt-lettre{font-family:"Cormorant SC",serif;font-weight:700;letter-spacing:.5px}'
         + '.nt-TB,.nt-B{color:#2d6a4f}.nt-C{color:#9a7b3c}.nt-AR{color:#8a2a1a}'

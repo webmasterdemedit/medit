@@ -121,3 +121,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Style académique : en-tête centré, filets fins, tableaux à filets (épais en haut/bas), sans fond ni bordure latérale ; couleur seulement pour le programme, l’ornement et les lettres.
 - Feuilles imprimées pour une classe : **prénom** de l'élève (colonne `prenom`).
 - Listes de choix d'élève : « Prénom · NOM », triées par prénom (`nomPrenomPremier`).
+- Colonne **Type** (1re colonne, page et PDF), devinée par la note : chiffre = Évaluation,
+  lettre = Exercice, A/EC/NA = Lecture ; Abs ou vide = type des autres élèves pour ce texte.
+  Numéroté par élève et par type dans l'ordre chronologique (Exercice 1, 2, Évaluation 1…).
+  Thème avant le titre ; plus de « Texte et exercices » sous les titres ; dans les PDF, la
+  classe n'apparaît que par son nom (« Classe 17 »).
