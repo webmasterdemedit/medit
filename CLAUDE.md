@@ -108,7 +108,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   formulaire → lettre A4 (en-tête Association Va & Vie, 145 rue Gabriel Péri 93200 Saint-Denis,
   assvavie@gmail.com, tél. de l'enseignant 06 66 26 20 59 ; pied de page identique), aperçu en direct,
   PDF avec une lettre par élève (prénom NOM, code requis) ou une lettre sans nom.
-  Vocabulaire soutenu (fiches, séance, consignes de réalisation) ; participation proportionnelle au temps ajouté (aide de calcul dans le formulaire) ; leçons rédigées selon les difficultés des élèves.
+  Vocabulaire soutenu (fiches, séance, consignes de réalisation) ; participation (8 €, cotisation 58 €) proportionnelle au temps ajouté, couvrant l'ensemble du programme — pas de détail papier/encre ; supports conçus par l'enseignant de l'école, leur auteur ; leçons rédigées selon les difficultés des élèves.
   Modèles : classe pilote (prolongation + participation), nouvelle classe, relance du coupon,
   confirmation ; coupon-réponse accepte/refuse. C14 = arrivée plus tôt, C16 = départ plus tard ;
   nouveaux horaires calculés depuis les horaires du Sheet Structure. Messages WhatsApp à copier.
