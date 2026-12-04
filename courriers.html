@@ -175,7 +175,7 @@
         signataire: ($('signataire').value || '').trim()
       };
     }
-    function euros(n) { return String(Math.round(n * 100) / 100).replace('.', ',') + ' €'; }
+    function euros(n) { return String(Math.round(n * 100) / 100).replace('.', ',') + '\u00a0€'; }
 
     // ---------- Les lettres ----------
     var PROGRAMME = 'en complément du cours de Coran (près d\'1 h 30), chaque élève reçoit des fiches de leçons et d\'exercices '
@@ -183,7 +183,11 @@
       + '(ablutions, prière…), jurisprudence (fiqh), vie des prophètes. Ces fiches sont distribuées, corrigées et notées : '
       + 'elles constituent pour votre enfant une véritable seconde formation.';
     var SUR_MESURE = 'Ces supports sont conçus par l\'enseignant de notre école, qui en est l\'auteur : chaque nouvelle leçon est rédigée '
-      + 'en tenant compte précisément des difficultés rencontrées par les élèves, reprend ce qui n\'est pas encore acquis et progresse au rythme de la classe. Un relevé de notes peut vous être remis sur simple demande.';
+      + 'en tenant compte précisément des difficultés rencontrées par les élèves, reprend ce qui n\'est pas encore acquis et progresse au rythme de la classe.';
+    var AVANTAGES = '<p>Le programme offre en outre à votre enfant :</p><ul>'
+      + '<li>un <b>suivi personnalisé</b> : relevés de notes, bulletins de suivi et bilans de progression par thème, qui vous seront remis au cours de l\'année ;</li>'
+      + '<li>à l\'issue d\'un parcours de <b>six ans</b>, la délivrance d\'un <b>diplôme</b> attestant de sa formation, qui lui permettra d\'enseigner à son tour en s\'appuyant sur ces mêmes supports ;</li>'
+      + '<li>un <b>accès gratuit et illimité</b> aux nouveaux contenus que l\'auteur continuera de produire.</li></ul>';
     var TACHES = 'la distribution des fiches, les consignes de réalisation, le ramassage des copies, leur correction et leur restitution';
 
     function lignesProposition(v) {
@@ -199,7 +203,7 @@
     }
     function phraseRefus(v) {
       return '<p>Si vous ne souhaitez pas poursuivre, votre enfant conservera ' + (v.temps ? 'ses horaires habituels et ' : '')
-        + 'sa cotisation actuelle ; il continuera de suivre le cours de Coran, mais ne bénéficiera plus du programme de fiches (leçons, exercices, corrections).</p>';
+        + 'sa cotisation actuelle ; il continuera de suivre le cours de Coran, mais ne bénéficiera plus du programme de fiches (leçons, exercices, corrections) ni du suivi qui l\'accompagne.</p>';
     }
     function coupon(v, nomEleve) {
       var accord = [];
@@ -218,18 +222,17 @@
       if (v.modele === 'pilote') {
         objet = (v.temps ? 'Prolongation de la séance de ' + v.duree + ' minutes et p' : 'P') + 'oursuite du programme Kitab wa Hikmah';
         corps = '<p>Cette année, la ' + esc(v.classe) + ' bénéficie du programme <i>Kitab wa Hikmah</i> : ' + PROGRAMME + '</p>'
-          + '<p>' + SUR_MESURE + '</p>'
-          + '<p>Vos enfants font preuve d\'une grande motivation et leurs progrès sont remarquables. Au vu de ces résultats, la madrasa a décidé '
-          + 'd\'étendre ce programme à l\'ensemble de ses ' + NB_CLASSES + ' classes.</p>'
-          + '<p>Le temps de la séance ne permet plus, toutefois, d\'assurer ' + TACHES + ', tout en préservant '
-          + 'pleinement le temps consacré au Coran. Après en avoir échangé avec les élèves et en avoir délibéré en réunion, nous souhaitons '
+          + '<p>' + SUR_MESURE + '</p>' + AVANTAGES
+          + '<p>Vos enfants font preuve d\'une grande motivation et leurs progrès sont remarquables ; au vu de ces résultats, la madrasa a décidé '
+          + 'd\'étendre ce programme à ses ' + NB_CLASSES + ' classes. La séance ne permet toutefois plus d\'assurer ' + TACHES + ', tout en préservant '
+          + 'pleinement le temps consacré au Coran. Après échange avec les élèves et délibération en réunion, nous souhaitons '
           + 'recueillir votre avis avant toute décision. Pour poursuivre le programme, nous vous proposons :</p>'
           + lignesProposition(v) + phraseRefus(v);
       } else if (v.modele === 'nouvelle') {
         objet = 'Le programme Kitab wa Hikmah dans la classe de votre enfant';
         corps = '<p>Cette année, une classe pilote a suivi le programme <i>Kitab wa Hikmah</i> : ' + PROGRAMME + '</p>'
           + '<p>Au vu de la motivation et des progrès remarquables des élèves, la madrasa a décidé d\'étendre ce programme à '
-          + 'l\'ensemble de ses ' + NB_CLASSES + ' classes, dont la ' + esc(v.classe) + '. ' + SUR_MESURE + '</p>'
+          + 'l\'ensemble de ses ' + NB_CLASSES + ' classes, dont la ' + esc(v.classe) + '. ' + SUR_MESURE + '</p>' + AVANTAGES
           + '<p>Ce travail suppose ' + TACHES + ', ce qui demande du temps et du matériel. '
           + 'Pour que votre enfant en bénéficie, nous vous proposons :</p>'
           + lignesProposition(v) + phraseRefus(v);
@@ -250,7 +253,7 @@
           + '<li>relire la leçon avec lui, à voix haute, avant les exercices ;</li>'
           + '<li>l\'encourager à chercher seul, sans consulter les réponses ;</li>'
           + '<li>veiller à ce que la fiche soit rapportée à la séance suivante : elle est corrigée, notée et rendue.</li></ul>'
-          + '<p>' + SUR_MESURE + '</p>';
+          + '<p>' + SUR_MESURE + '</p>' + AVANTAGES;
       }
       var intro = v.modele === 'confirmation' ? '' : '<p>Merci de nous retourner le coupon ci-dessous, signé, avant le <b>' + esc(v.limite) + '</b>.</p>';
       return '<div class="feuille">'
@@ -273,7 +276,7 @@
       + '@page{size:A4;margin:1.1cm 1.6cm 1.4cm;@bottom-center{content:"' + ASSO.nom + ' — ' + ASSO.adresse + ' · ' + ASSO.mail + ' — ' + ASSO.tel + '";'
       +   'font-family:"Cormorant SC",serif;font-size:8.5pt;letter-spacing:.8px;color:#7a705f}}'
       + '*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
-      + 'body{margin:0;font-family:"EB Garamond",Georgia,serif;color:#1a1712;font-size:10.4pt;line-height:1.3}'
+      + 'body{margin:0;font-family:"EB Garamond",Georgia,serif;color:#1a1712;font-size:10pt;line-height:1.28}'
       + '.feuille{break-after:page}.feuille:last-child{break-after:auto}'
       + '.ent{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:2.5mm;border-bottom:.2mm solid #1a1712;margin-bottom:4mm}'
       + '.asso{font-size:9.5pt;color:#5a5244;line-height:1.3}.a-nom{font-family:"Cormorant SC",serif;font-weight:700;font-size:14pt;letter-spacing:2px;color:#1a1712}'
@@ -281,12 +284,12 @@
       + '.prog{text-align:right;font-family:"Cormorant SC",serif;font-weight:700;font-size:11.5pt;letter-spacing:2px;color:#2d6a4f;line-height:1.2}'
       + '.orn{color:#9a7b3c;font-size:12pt;margin-top:1mm}'
       + '.dest{margin-left:52%;margin-bottom:2mm}.lieu{text-align:right;margin-bottom:3mm;font-style:italic}'
-      + '.objet{margin-bottom:3mm}p{margin:0 0 2.1mm;text-align:justify}ul{margin:0 0 2.1mm;padding-left:6mm}li{margin-bottom:1mm;text-align:justify}'
+      + '.objet{margin-bottom:3mm}p{margin:0 0 1.9mm;text-align:justify}ul{margin:0 0 2.1mm;padding-left:6mm}li{margin-bottom:1mm;text-align:justify}'
       + '.sign{text-align:right;margin:3mm 0 0;font-style:italic}'
-      + '.coupon{position:relative;margin-top:5mm;padding-top:3.5mm;border-top:.3mm dashed #7a705f;break-inside:avoid}'
+      + '.coupon{position:relative;font-size:9.6pt;margin-top:4mm;padding-top:3mm;border-top:.3mm dashed #7a705f;break-inside:avoid}'
       + '.ciseaux{position:absolute;top:-3.4mm;left:0;background:#fff;padding-right:2mm;color:#7a705f;font-size:11pt}'
-      + '.c-titre{font-family:"Cormorant SC",serif;font-weight:700;letter-spacing:1.5px;text-align:center;margin-bottom:3mm}'
-      + '.case{padding-left:6mm;text-indent:-6mm}.c-sign{display:flex;justify-content:space-between;margin-top:4mm;padding-bottom:10mm}'
+      + '.c-titre{font-family:"Cormorant SC",serif;font-weight:700;letter-spacing:1.5px;text-align:center;margin-bottom:2mm}'
+      + '.case{padding-left:6mm;text-indent:-6mm}.c-sign{display:flex;justify-content:space-between;margin-top:3mm;padding-bottom:9mm}'
       + '.pied{display:none}'
       + '@media screen{body{background:#e8e4da;padding:14px}.feuille{background:#fff;width:210mm;min-height:297mm;margin:0 auto 14px;'
       +   'padding:13mm 17mm 18mm;position:relative;box-shadow:0 1px 6px rgba(0,0,0,.18)}'
@@ -352,7 +355,7 @@
       if (v.hausse) prop.push('une participation de ' + euros(v.hausse) + ' ' + v.periode + (v.temps ? ', proportionnelle au temps ajouté' : '') + ' (cotisation à ' + euros(v.total) + ')');
       var M = [
         ['Annonce, avant la lettre',
-          'Assalamou alaykoum,\n\nVos enfants font preuve d\'une grande motivation pour les fiches de leçons et d\'exercices distribuées après le cours de Coran (récitation, lecture, actes d\'adoration illustrés, jurisprudence…). Chaque leçon est rédigée par l\'enseignant de notre école, auteur de ces supports, en tenant compte des difficultés de vos enfants. Au vu de ces résultats, la madrasa a décidé d\'étendre ce programme aux ' + NB_CLASSES + ' classes de l\'école.\n\n'
+          'Assalamou alaykoum,\n\nVos enfants font preuve d\'une grande motivation pour les fiches de leçons et d\'exercices distribuées après le cours de Coran (récitation, lecture, actes d\'adoration illustrés, jurisprudence…). Chaque leçon est rédigée par l\'enseignant de notre école, auteur de ces supports, en tenant compte des difficultés de vos enfants. Le programme comprend un suivi personnalisé (relevés de notes, bulletins remis aux familles), un diplôme au terme de six ans permettant d\'enseigner à son tour avec ces supports, et un accès gratuit et illimité aux nouveaux contenus. Au vu de ces résultats, la madrasa a décidé d\'étendre ce programme aux ' + NB_CLASSES + ' classes de l\'école.\n\n'
           + 'La séance ne laisse plus assez de temps pour la distribution, les consignes de réalisation, la correction et la restitution des fiches. Nous souhaitons donc recueillir votre avis avant toute décision : ' + prop.join(' et ') + '.\n\n'
           + 'Une lettre avec un coupon-réponse sera remise à votre enfant. Merci de la rendre signée avant le ' + v.limiteCourte + '.\nPour toute question : ' + ASSO.tel + '.\n\nBarakallahou fikoum.'],
         ['Rappel du coupon (2-3 jours avant la date)',
