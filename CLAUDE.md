@@ -110,9 +110,13 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 
 ## Notation (suivi des élèves)
 
-- Une seule case « Note », reconnue automatiquement : note /20 (15, 12,5) ;
-  lettres TB · B · C · AR (à revoir), comptées dans la moyenne pour 18 · 14 · 11 · 7 ;
-  compétences A · EC · NA (hors moyenne, comptées à part) ; Abs (absent, ne compte pas).
-- Moyenne affichée « 15,5 / 20 · B » (TB ≥ 16, B ≥ 13, C ≥ 10, sinon À revoir).
-- PDF par défaut : chaque note telle que saisie + moyenne chiffrée et sa mention,
-  légende en bas. Option « PDF en lettres seulement » (localStorage `pdf_lettres_seules`).
+- Une seule case « Note », reconnue automatiquement, **jamais de conversion** :
+  Évaluations = note /20 → moyenne /20 ; Exercices = lettres TB · B · C · AR →
+  compte par lettre + mention globale (lettre du milieu) ; Lectures = A · EC · NA
+  (comptées à part) ; Abs (absent).
+- PDF (relevé, bulletin, tableau des notes, bilan de classe, tableau) : en-tête
+  « Programme Kitab wa Hikmah / École Va & Vie », année scolaire, fiche avec
+  classe + enseignant et correcteur + horaires (Sheet Structure, via getEleves →
+  `classes`), synthèse en 4 encadrés, signatures, pied de page numéroté.
+  Un peu de couleur (filets vert/doré, en-têtes teintés), économe en encre.
+- Feuilles imprimées pour une classe : **prénom** de l'élève (colonne `prenom`).

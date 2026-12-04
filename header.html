@@ -633,7 +633,8 @@ function imprimerPourClasse(texteId, titre, classe) {
     if (!d || !d.success) throw new Error((d && d.message) || 'Élèves indisponibles');
     var eleves = d.eleves || [];
     if (!eleves.length) throw new Error('Aucun élève dans cette classe');
-    var copies = eleves.map(function(e) { return { nom: e.nomComplet, classe: classe }; });
+    // Sur la feuille : le prénom (les enfants n'écrivent que leur prénom)
+    var copies = eleves.map(function(e) { return { nom: e.prenom || e.nomComplet, nomComplet: e.nomComplet, classe: classe }; });
     var cat = t.categorie || '';
     var images = (typeof chargerImagesTheme === 'function') ? chargerImagesTheme(cat).catch(function() { return {}; }) : Promise.resolve({});
     return images.then(function(imgs) {
@@ -644,7 +645,7 @@ function imprimerPourClasse(texteId, titre, classe) {
       copies.forEach(function(c, i) {
         var entree = {
           id: 'imp_' + Date.now() + '_' + i, date: maintenant, compte: 'enseignant',
-          eleve: c.nom, classe: classe, texteId: texteId, titre: titre || t.titre || '',
+          eleve: c.nomComplet || c.nom, classe: classe, texteId: texteId, titre: titre || t.titre || '',
           theme: cat, niveau: String(t.niveau == null ? '' : t.niveau), mode: 'complet'
         };
         liste.push(entree); envoyerImpression(entree);
