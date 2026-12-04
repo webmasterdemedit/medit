@@ -1574,7 +1574,13 @@ body { font-size: 12pt; }
 /* Tableaux : chaque ligne est un bloc séparé qui peut passer à la page suivante */
 .col-table-lignes { display: block; margin: 6px 0 6px 26px; }
 .col-ligne { display: flex; break-inside: avoid; page-break-inside: avoid; }
-.col-ligne .col-cell { flex: 1 1 0; }
+.col-ligne .col-cell { flex: 1 1 0; min-width: 0; }
+/* Dans une demi-colonne : le tableau garde son nombre de colonnes, en plus serré */
+.exos-2col .col-table-lignes { margin-left: 22px; }
+.exos-2col .col-cell { padding: 2px 4px !important; }
+.exos-2col .col-mot { font-size: 10pt; }
+.exos-2col .copier-ligne-inline { gap: 4px; }
+.exos-2col .copier-fleche-apres svg { width: 26px; }
 .exo.exo-col .exo-ligne { break-after: avoid; page-break-after: avoid; }
 
 /* Questions justifiées */
@@ -1960,6 +1966,8 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
 
   // Questions sur 2 colonnes (sauf écriture, tableaux, relier)
   var TYPES_2COL = { quiz: 1, vf: 1, tt: 1, qcourt: 1, carte: 1, ordre: 1, open: 1, relier: 1 };
+  // Texte en colonnes (colonne:2…) : TOUS les types de question restent dans les deux colonnes
+  if (nbColonnesTexte > 1) ['instr', 'copier', 'point', 'col'].forEach(function(t) { TYPES_2COL[t] = 1; });
   // Une question seule entre deux exercices sur une colonne reste sur une colonne
   (function marquerGroupes2col() {
     var i = 0;
