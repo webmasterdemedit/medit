@@ -284,12 +284,13 @@
       liste.forEach(function(e) {
         html += '<tr data-id="' + esc(e.id) + '">'
           + '<td class="r-date">' + esc(dateFr(e.date, true)) + '</td>'
-          + '<td class="r-doux">' + esc(e.classe || '') + '</td>'
-          + '<td class="r-eleve">' + esc(affNom(e.eleve)) + '</td>'
-          + '<td><a href="/medit/texte.html?id=' + encodeURIComponent(e.texteId) + '">' + esc(sansNum(e.titre)) + '</a>'
+          + '<td class="r-doux">' + filtreLien('fClasse', e.classe, esc(e.classe || '')) + '</td>'
+          + '<td class="r-eleve">' + filtreLien('fEleve', e.eleve, esc(affNom(e.eleve))) + '</td>'
+          + '<td>' + filtreLien('fTexte', e.texteId, esc(sansNum(e.titre)))
+          +   ' <a class="r-ouvrir" href="/medit/texte.html?id=' + encodeURIComponent(e.texteId) + '" target="_blank" title="Ouvrir le texte">↗</a>'
           +   '<div class="r-type">' + esc(MODES[e.mode] || e.mode || '') + '</div></td>'
-          + '<td><span class="k-theme">' + (e.theme ? '<span class="d">#</span>' + esc(e.theme) : '') + '</span></td>'
-          + '<td class="r-doux">' + esc(e.niveau) + '</td>'
+          + '<td>' + (e.theme ? filtreLien('fTheme', e.theme, '<span class="k-theme"><span class="d">#</span>' + esc(e.theme) + '</span>') : '') + '</td>'
+          + '<td class="r-doux">' + filtreLien('fNiveau', e.niveau, esc(e.niveau)) + '</td>'
           + '<td><input class="r-note nt-' + typeNote(e.note) + ' nt-' + esc(normaliserNote(e.note)) + '" value="' + esc(e.note || '') + '" placeholder="…" onchange="enregistrerNote(this)"></td>'
           + '<td><input class="r-appr" value="' + esc(e.appreciation || '') + '" placeholder="…" onchange="enregistrerNote(this)"></td>'
           + '<td><button class="r-suppr" title="Supprimer" onclick="supprimer(\'' + esc(e.id) + '\')">×</button></td>'
@@ -297,6 +298,29 @@
       });
       registre.innerHTML = html + '</tbody></table>';
     }
+
+    // Cellules cliquables : un clic filtre sur cette valeur, un second clic retire le filtre
+    function filtreLien(filtre, valeur, contenu) {
+      if (valeur === '' || valeur == null) return contenu;
+      var actif = document.getElementById(filtre).value === String(valeur);
+      return '<button type="button" class="r-filtre' + (actif ? ' actif' : '') + '" data-f="' + filtre + '" data-v="' + esc(valeur) + '"'
+        + ' title="' + (actif ? 'Retirer ce filtre' : 'Afficher seulement cette valeur') + '">' + contenu + '</button>';
+    }
+    // Chaque clic = une recherche neuve sur cette seule valeur (comme un filtre précis)
+    registre.addEventListener('click', function(ev) {
+      var b = ev.target.closest('.r-filtre'); if (!b) return;
+      var f = b.getAttribute('data-f'), v = b.getAttribute('data-v');
+      var retirer = document.getElementById(f).value === v;
+      fClasse.value = fEleve.value = fTexte.value = fNiveau.value = fTheme.value = '';
+      encart.innerHTML = '';
+      if (!retirer) {
+        if (f === 'fEleve') fClasse.value = classeDe(v);   // l'élève : on se place aussi sur sa classe
+        remplirFiltres();
+        document.getElementById(f).value = v;
+      }
+      remplirFiltres(); afficher();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
 
     function trouver(id) { for (var i = 0; i < toutes.length; i++) if (toutes[i].id === id) return toutes[i]; return null; }
 
