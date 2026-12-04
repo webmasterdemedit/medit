@@ -1264,7 +1264,7 @@ body {
 /* Modèle plein à recopier */
 .copier-texte-arabe {
   font-family: 'Playpen Sans Arabic', 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif;
-  font-size: 2.2em;
+  font-size: 1.7em;
   line-height: 1;
   color: #1f1a13;
   direction: rtl;
@@ -1296,7 +1296,7 @@ body {
 
 .copier-mot-pointille {
   font-family: 'KFGQPC Alphabet Dotted', 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif;
-  font-size: 2.2em;
+  font-size: 1.7em;
   line-height: 1;
   color: #8a7d68;
   direction: rtl;
@@ -1357,9 +1357,9 @@ body {
 .col-mot { flex: 0 0 auto; font-size: 10.5pt; white-space: nowrap; }
 
 /* ---- Type "i:" : consigne seule, mots arabes en grand sur une ligne à part ---- */
-.instr-arabe { direction: rtl; text-align: center; margin: 2px 0 10px; line-height: 1.5;
-  font-family: 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif; font-size: 24pt; color: #1f1a13; }
-.instr-arabe .instr-mot { display: inline-block; margin: 0 .8em; }
+.instr-arabe { direction: rtl; text-align: center; margin: 0 0 2px; line-height: 1.35;
+  font-family: 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif; font-size: 17pt; color: #1f1a13; }
+.instr-arabe .instr-mot { display: inline-block; margin: 0 .9em; }
 
 /* ---- Cadre de note sur 20 (en haut à droite) ---- */
 .entete-titre { position: relative; }
@@ -1664,14 +1664,14 @@ body { font-size: 12pt; }
 /* Recopier : le modèle utilise la même police pointillée et la même taille que la copie */
 .copier-texte-arabe {
   font-family: 'KFGQPC Alphabet Dotted', 'Janna LT Bold', 'Traditional Arabic', serif !important;
-  font-size: 2.2em !important;
+  font-size: 1.7em !important;
   line-height: 1.3 !important;
   color: #000 !important;
   -webkit-text-stroke: 2px #000;
   text-shadow: 0 0 1.5px #000, 0 0 1.5px #000, 0 0 1.5px #000, 0 0 1.5px #000;
 }
 .copier-mot-pointille { line-height: 1.3 !important; }
-.copier-ligne-inline { min-height: 56px !important; padding-bottom: 14px !important; }
+.copier-ligne-inline { min-height: 44px !important; padding-bottom: 10px !important; }
 
 .copier-fleche-apres, .copier-texte-arabe, .copier-texte-arabe-pointille { background: #fffdf8 !important; }
 
