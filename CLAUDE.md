@@ -40,7 +40,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - On ne voit que le texte. Souris au bord **gauche** : menu (Thèmes, Mots-clés,
   Carnet, Obtenir un livret, Mes tentatives, puis liste des textes avec filtre **niveau** au-dessus et
   **Par date / Par thème**). Souris au bord **droit** : outils (☾ fond, ⎙ imprimer,
-  ✍ note, ↗ partager, i mise en page). Sur téléphone : boutons ☰ et ⋯ (un toucher).
+  ✍ note, ↗ partager, i informations : date de création en premier, puis colonnes et texte serré). Sur téléphone : boutons ☰ et ⋯ (un toucher).
 - **Bande verticale** à gauche du texte : `Kitab wa Hikmah · thème · niveau · #tags`
   (ordre de l'en-tête d'impression) ; en fenêtre réduite (< 1000 px) elle passe
   en haut, à l'horizontale. Pas d'en-tête au survol sur grand écran.

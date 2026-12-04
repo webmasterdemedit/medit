@@ -449,7 +449,7 @@ document.addEventListener('DOMContentLoaded', function() {
       '<button class="lecture-outil" id="outilImprimer" title="Imprimer" onclick="ouvrirMenuImpression()">⎙</button>'
     + '<button class="lecture-outil" title="Ma note sur ce texte" onclick="if(window.togglePanneauAnnotation)togglePanneauAnnotation()">✍</button>'
     + '<button class="lecture-outil" title="Partager" onclick="if(window.partagerNatif)partagerNatif()">↗</button>'
-    + '<button class="lecture-outil" id="outilInfos" title="Mise en page" onclick="ouvrirInfosMiseEnPage()">i</button>';
+    + '<button class="lecture-outil" id="outilInfos" title="Informations" onclick="ouvrirInfosMiseEnPage()">i</button>';
   document.body.appendChild(outils);
   var menu = document.createElement('div');
   menu.className = 'lecture-menu-impr'; menu.id = 'lectureMenuImpr';
@@ -734,8 +734,12 @@ function ouvrirInfosMiseEnPage() {
     menu.classList.remove('ouvert'); btn.classList.remove('actif'); return;
   }
   var m = window.miseEnPageTexte || { colonnes: 1, serre: false };
+  // Date de création du texte (en premier)
+  var t = window.texteActuel || {}, dCrea = t.date ? new Date(t.date) : null;
+  var dateCrea = (dCrea && !isNaN(dCrea.getTime())) ? dCrea.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
   menu.innerHTML = '<div class="infos-mep">'
-    + '<div class="infos-mep-titre">mise en page</div>'
+    + '<div class="infos-mep-titre">informations</div>'
+    + '<div><span>Créé le</span><strong>' + dateCrea + '</strong></div>'
     + '<div><span>Colonnes</span><strong>' + (m.colonnes || 1) + '</strong></div>'
     + '<div><span>Texte</span><strong>' + (m.serre ? 'serré' : 'normal') + '</strong></div>'
     + '<p>Réglages utilisés pour l\'impression.</p>'
