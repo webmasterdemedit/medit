@@ -107,3 +107,12 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   `saveImpression`, `getImpressions`, `majImpression`, `supprimerImpression`,
   `getClasses`, `getElevesClasse`, `getEleves`.
 - Le `Code.gs` n'est PAS dans le dépôt (public) : identifiants des Sheets et code secret.
+
+## Notation (suivi des élèves)
+
+- Une seule case « Note », reconnue automatiquement : note /20 (15, 12,5) ;
+  lettres TB · B · C · AR (à revoir), comptées dans la moyenne pour 18 · 14 · 11 · 7 ;
+  compétences A · EC · NA (hors moyenne, comptées à part) ; Abs (absent, ne compte pas).
+- Moyenne affichée « 15,5 / 20 · B » (TB ≥ 16, B ≥ 13, C ≥ 10, sinon À revoir).
+- PDF par défaut : chaque note telle que saisie + moyenne chiffrée et sa mention,
+  légende en bas. Option « PDF en lettres seulement » (localStorage `pdf_lettres_seules`).
