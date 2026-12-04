@@ -118,5 +118,6 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   « Programme Kitab wa Hikmah / École Va & Vie », année scolaire, fiche avec
   classe + enseignant et correcteur + horaires (Sheet Structure, via getEleves →
   `classes`), synthèse en 4 encadrés, signatures, pied de page numéroté.
-  Un peu de couleur (filets vert/doré, en-têtes teintés), économe en encre.
+  Style académique : en-tête centré, filets fins, tableaux à filets (épais en haut/bas), sans fond ni bordure latérale ; couleur seulement pour le programme, l’ornement et les lettres.
 - Feuilles imprimées pour une classe : **prénom** de l'élève (colonne `prenom`).
+- Listes de choix d'élève : « Prénom · NOM », triées par prénom (`nomPrenomPremier`).

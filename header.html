@@ -484,6 +484,12 @@ function lireImpressions() {
 function ecrireImpressions(liste) {
   try { localStorage.setItem(CLE_IMPRESSIONS, JSON.stringify(liste)); } catch (e) {}
 }
+// « Yasmine · ALAOUI » : prénom d'abord (les enfants se reconnaissent à leur prénom)
+function nomPrenomPremier(e, sep) {
+  if (!e) return '';
+  return e.prenom ? e.prenom + (sep == null ? ' · ' : sep) + (e.nom || '') : (e.nomComplet || '');
+}
+
 // Élèves de l'école (Sheet « Élèves », lecture seule, code secret)
 var _elevesPromesse = null;
 function chargerElevesEcole() {
@@ -678,11 +684,12 @@ function demanderElevePourImpression(texteId, titre, mode) {
     var sel = document.getElementById('biEleve'); if (!sel) return;
     var parClasse = {};
     eleves.forEach(function(e) { (parClasse[e.classe] = parClasse[e.classe] || []).push(e); });
+    Object.keys(parClasse).forEach(function(c) { parClasse[c].sort(function(x, y) { return nomPrenomPremier(x).localeCompare(nomPrenomPremier(y), 'fr', { sensitivity: 'base' }); }); });
     sel.innerHTML = '<option value="">— Choisir un élève —</option>' + Object.keys(parClasse)
       .sort(function(a, b) { return a.localeCompare(b, 'fr', { numeric: true }); })
       .map(function(c) {
         return '<optgroup label="' + echapSom(c) + '">' + parClasse[c].map(function(e) {
-          return '<option value="' + echapSom(e.nomComplet) + '" data-classe="' + echapSom(c) + '">' + echapSom(e.nomComplet) + '</option>';
+          return '<option value="' + echapSom(e.nomComplet) + '" data-classe="' + echapSom(c) + '">' + echapSom(nomPrenomPremier(e)) + '</option>';
         }).join('') + '</optgroup>';
       }).join('');
   });

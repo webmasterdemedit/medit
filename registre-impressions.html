@@ -152,19 +152,13 @@
       var parts = ['A', 'EC', 'NA'].filter(function(k) { return c[k]; }).map(function(k) { return k + ' ' + c[k]; });
       return { texte: parts.join(' · '), absences: c.ABS };
     }
-    // Synthèse en pied de document : 4 encadrés
+    // Synthèse en pied de document : petit tableau sobre
     function blocMoyenne(liste) {
       var b = bilanLettres(liste), rc = resumeCompetences(liste);
-      function boite(titre, val, detail) {
-        return '<div class="synth"><div class="synth-titre">' + titre + '</div><div class="synth-val">' + val + '</div>'
-          + (detail ? '<div class="synth-det">' + detail + '</div>' : '') + '</div>';
-      }
-      return '<div class="synthese">'
-        + boite('Évaluations', fmtMoyenne(moyenne(liste)), 'moyenne des notes sur 20')
-        + boite('Exercices', b.mention ? mentionHtml(liste) : '—', b.texte ? esc(b.texte) : 'aucune lettre')
-        + boite('Lectures', esc(rc.texte || '—'), 'A acquis · EC en cours · NA non acquis')
-        + boite('Absences', String(rc.absences), '')
-        + '</div>';
+      return '<table class="synthese"><thead><tr><th>Évaluations</th><th>Exercices</th><th>Lectures</th><th>Absences</th></tr></thead>'
+        + '<tbody><tr><td><b>' + fmtMoyenne(moyenne(liste)) + '</b><div class="t">moyenne des notes sur 20</div></td>'
+        + '<td>' + (b.mention ? mentionHtml(liste) : '—') + '<div class="t">' + esc(b.texte || 'aucune lettre') + '</div></td>'
+        + '<td>' + esc(rc.texte || '—') + '</td><td>' + rc.absences + '</td></tr></tbody></table>';
     }
     var LEGENDE_NOTES = '<p class="note-bas"><b>Évaluations</b> notées sur 20 · <b>Exercices</b> en lettres : TB très bien, B bien, C assez bien, À revoir '
       + '(la mention globale est la lettre du milieu de la série) · <b>Lectures</b> : A acquis, EC en cours, NA non acquis · <b>Abs</b> absent. '
@@ -219,6 +213,11 @@
     }
 
     // ---------------- Filtres ----------------
+    // Nom affiché, prénom d'abord : « Yasmine · ALAOUI » (listes) ou « Yasmine ALAOUI » (documents)
+    function affNom(nomComplet, sep) {
+      for (var i = 0; i < eleves.length; i++) if (eleves[i].nomComplet === nomComplet) return nomPrenomPremier(eleves[i], sep).trim();
+      return nomComplet || '';
+    }
     function classeDe(nom) {
       for (var i = 0; i < eleves.length; i++) if (eleves[i].nomComplet === nom) return eleves[i].classe;
       return '';
@@ -243,10 +242,10 @@
         if (e.theme) th[e.theme] = e.theme;
       });
       var c = fClasse.value;
-      eleves.forEach(function(e) { if (!c || e.classe === c) nomsEleves[e.nomComplet] = e.nomComplet; });
-      toutes.forEach(function(e) { if (e.eleve && (!c || e.classe === c)) nomsEleves[e.eleve] = e.eleve; });
+      eleves.forEach(function(e) { if (!c || e.classe === c) nomsEleves[e.nomComplet] = affNom(e.nomComplet); });
+      toutes.forEach(function(e) { if (e.eleve && (!c || e.classe === c)) nomsEleves[e.eleve] = affNom(e.eleve); });
       remplirSelect('fClasse', paires(Object.keys(classes).map(function(k) { return [k, k]; })), 'Toutes');
-      remplirSelect('fEleve', paires(Object.keys(nomsEleves).map(function(k) { return [k, k]; })), 'Tous');
+      remplirSelect('fEleve', paires(Object.keys(nomsEleves).map(function(k) { return [k, nomsEleves[k]]; })), 'Tous');
       remplirSelect('fTexte', paires(Object.keys(txt).map(function(k) { return [k, txt[k]]; })), 'Tous');
       remplirSelect('fNiveau', paires(Object.keys(niv).map(function(k) { return [k, niv[k]]; })), 'Tous');
       remplirSelect('fTheme', paires(Object.keys(th).map(function(k) { return [k, k]; })), 'Tous');
@@ -274,7 +273,7 @@
       outilsClasse.style.display = clSel ? 'flex' : 'none';
       titreClasse.textContent = clSel ? 'Classe ' + clSel : '';
       astuceEleve.style.display = (el || clSel) ? 'none' : 'block';
-      titreEleve.textContent = el ? el + (classeDe(el) ? ' · ' + classeDe(el) : '') : '';
+      titreEleve.textContent = el ? affNom(el, ' ') + (classeDe(el) ? ' · ' + classeDe(el) : '') : '';
       if (!liste.length) {
         registre.innerHTML = '<div class="k-vide"><span class="icone">◈</span><h2>Aucune impression</h2>'
           + '<p>Imprimez un texte (mode enseignant) ou ajoutez-en une avec le bouton à droite.</p></div>';
@@ -286,7 +285,7 @@
         html += '<tr data-id="' + esc(e.id) + '">'
           + '<td class="r-date">' + esc(dateFr(e.date, true)) + '</td>'
           + '<td class="r-doux">' + esc(e.classe || '') + '</td>'
-          + '<td class="r-eleve">' + esc(e.eleve) + '</td>'
+          + '<td class="r-eleve">' + esc(affNom(e.eleve)) + '</td>'
           + '<td><a href="/medit/texte.html?id=' + encodeURIComponent(e.texteId) + '">' + esc(sansNum(e.titre)) + '</a>'
           +   '<div class="r-type">' + esc(MODES[e.mode] || e.mode || '') + '</div></td>'
           + '<td><span class="k-theme">' + (e.theme ? '<span class="d">#</span>' + esc(e.theme) : '') + '</span></td>'
@@ -342,7 +341,7 @@
         return '<option value="classe:' + esc(c) + '"' + (!el && c === cl ? ' selected' : '') + '>Toute la classe ' + esc(c) + ' (' + elevesDeClasse(c).length + ' élèves)</option>';
       }).join('') + '</optgroup>';
       var optEleves = optClasses + '<optgroup label="Un élève">' + eleves.filter(function(e) { return !cl || e.classe === cl; }).map(function(e) {
-        return '<option value="' + esc(e.nomComplet) + '"' + (e.nomComplet === el ? ' selected' : '') + '>' + esc(e.nomComplet) + ' · ' + esc(e.classe) + '</option>';
+        return '<option value="' + esc(e.nomComplet) + '"' + (e.nomComplet === el ? ' selected' : '') + '>' + esc(affNom(e.nomComplet)) + ' · ' + esc(e.classe) + '</option>';
       }).join('') + '</optgroup>';
       var aujourd = new Date().toISOString().slice(0, 10);
       encart.innerHTML = '<div class="suivi-encart">'
@@ -398,7 +397,7 @@
     // Élèves d'une classe (Sheet « Élèves »), triés
     function elevesDeClasse(c) {
       return eleves.filter(function(e) { return e.classe === c; }).map(function(e) { return e.nomComplet; })
-        .sort(function(a, b) { return a.localeCompare(b, 'fr', { sensitivity: 'base' }); });
+        .sort(function(a, b) { return affNom(a).localeCompare(affNom(b), 'fr', { sensitivity: 'base' }); });
     }
     function classeChoisie() { return fClasse.value || (fEleve.value ? classeDe(fEleve.value) : ''); }
     function lignesClasse(c) {
@@ -434,7 +433,7 @@
     }
     function ficheEleve(el, periode) {
       var c = classeDe(el), i = infoClasse(c);
-      return fiche([['Élève', '<b>' + esc(el) + '</b>'], ['Classe', esc(libClasse(c))], ['Enseignant et correcteur', esc(i.enseignant || '—')],
+      return fiche([['Élève', '<b>' + esc(affNom(el, ' ')) + '</b>'], ['Classe', esc(libClasse(c))], ['Enseignant et correcteur', esc(i.enseignant || '—')],
         ['Horaires', esc(i.horaires || '')], ['Période', esc(periode || '')], ['Édité le', esc(new Date().toLocaleDateString('fr-FR'))]]);
     }
     var SIGNATURES_ELEVE = '<div class="sign"><div>L\'enseignant et correcteur</div><div>La direction</div><div>Les parents</div></div>';
@@ -449,7 +448,7 @@
         + '<th class="col sep">Éval. /20</th><th class="col">Exercices</th><th class="col">Lectures</th>';
       var corps = noms.map(function(nom) {
         var siennes = toutesC.filter(function(e) { return e.eleve === nom; });
-        return '<tr><td><b>' + esc(nom) + '</b></td>' + tx.map(function(t) {
+        return '<tr><td><b>' + esc(affNom(nom, ' ')) + '</b></td>' + tx.map(function(t) {
           var e = siennes.filter(function(x) { return x.texteId === t.texteId; }).pop();
           return '<td class="n">' + (!e ? '' : (e.note ? afficherNote(e.note) : '✓')) + '</td>';
         }).join('') + '<td class="n sep">' + fmtMoy(moyenne(siennes)) + '</td><td class="n">' + mentionHtml(siennes) + '</td>'
@@ -469,7 +468,7 @@
         var l = toutesC.filter(function(e) { return e.eleve === nom; });
         var b = bilanLettres(l), rc = resumeCompetences(l);
         var derniere = l.length ? dateFr(l[l.length - 1].date, true) : '—';
-        return '<tr><td class="c">' + (i + 1) + '</td><td><b>' + esc(nom) + '</b></td><td class="n">' + l.length + ' / ' + nbTextes + '</td>'
+        return '<tr><td class="c">' + (i + 1) + '</td><td><b>' + esc(affNom(nom, ' ')) + '</b></td><td class="n">' + l.length + ' / ' + nbTextes + '</td>'
           + '<td class="n">' + fmtMoyenne(moyenne(l)) + '</td><td class="n">' + mentionHtml(l) + (b.texte ? '<div class="t">' + esc(b.texte) + '</div>' : '') + '</td>'
           + '<td class="n petit">' + esc(rc.texte || '—') + '</td><td class="n">' + (rc.absences || '') + '</td>'
           + '<td class="d">' + esc(derniere) + '</td><td class="libre"></td></tr>';
@@ -527,7 +526,7 @@
             + '<span class="prog-chiffres">' + faits + ' / ' + total + ' texte' + (total > 1 ? 's' : '') + ' · éval. ' + moy
             + (blP.mention ? ' · exercices ' + libLettre(blP.mention) : '') + (rcP ? ' · lectures ' + rcP : '') + '</span></div>';
         }).join('');
-      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">progression de ' + esc(el)
+      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">progression de ' + esc(affNom(el, ' '))
         + '<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
         + (lignesHtml || '<p class="suivi-vide">Aucun texte pour cet élève.</p>') + '</div>';
     }
@@ -550,14 +549,14 @@
     function tableauPdf() {
       var liste = filtrees().slice().sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
       if (!liste.length) { alert('Aucune ligne à mettre en PDF.'); return; }
-      var filtres = [['Classe', fClasse.value], ['Élève', fEleve.value], ['Texte', fTexte.value ? fTexte.options[fTexte.selectedIndex].text : ''],
+      var filtres = [['Classe', fClasse.value], ['Élève', fEleve.value ? affNom(fEleve.value, ' ') : ''], ['Texte', fTexte.value ? fTexte.options[fTexte.selectedIndex].text : ''],
                      ['Niveau', fNiveau.value], ['Thème', fTheme.value]].filter(function(f) { return f[1]; });
       var cSel = fClasse.value || (fEleve.value ? classeDe(fEleve.value) : '');
       var ident = fiche((filtres.length ? filtres : [['Sélection', 'tous les élèves']]).map(function(f) { return [f[0], '<b>' + esc(f[1]) + '</b>']; })
         .concat(cSel ? [['Enseignant et correcteur', esc(infoClasse(cSel).enseignant || '—')]] : [])
         .concat([['Période', esc(periodeDe(liste))], ['Édité le', esc(new Date().toLocaleDateString('fr-FR'))]]));
       var corps = liste.map(function(e) {
-        return '<tr><td class="d">' + esc(dateFr(e.date, true)) + '</td><td class="c">' + esc(e.classe || '') + '</td><td><b>' + esc(e.eleve) + '</b></td>'
+        return '<tr><td class="d">' + esc(dateFr(e.date, true)) + '</td><td class="c">' + esc(e.classe || '') + '</td><td><b>' + esc(affNom(e.eleve, ' ')) + '</b></td>'
           + '<td>' + esc(sansNum(e.titre)) + '<div class="t">' + esc(MODES[e.mode] || '') + '</div></td><td class="th">' + esc(e.theme || '') + '</td>'
           + '<td class="c">' + esc(e.niveau) + '</td><td class="n">' + afficherNote(e.note) + '</td><td class="a">' + esc(e.appreciation || '') + '</td></tr>';
       }).join('');
@@ -572,54 +571,50 @@
     function documentPdf(titre, nomFichier, ficheHtml, enteteHtml, corpsHtml, piedHtml, opts) {
       opts = opts || {};
       var css = ''
-        + '@page{size:A4' + (opts.paysage ? ' landscape' : '') + ';margin:1.3cm 1.5cm 1.6cm;'
+        + '@page{size:A4' + (opts.paysage ? ' landscape' : '') + ';margin:1.4cm 1.6cm 1.6cm;'
         +   '@bottom-left{content:"Programme Kitab wa Hikmah · École Va & Vie";font-family:"Cormorant SC",serif;font-size:8.5pt;letter-spacing:1px;color:#7a705f}'
-        +   '@bottom-right{content:"page " counter(page) " / " counter(pages);font-family:"Cormorant SC",serif;font-size:8.5pt;color:#7a705f}}'
+        +   '@bottom-right{content:counter(page) " / " counter(pages);font-family:"EB Garamond",serif;font-size:9pt;color:#7a705f}}'
         + '*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
-        + 'body{margin:0;font-family:"EB Garamond",Georgia,serif;color:#1a1712;font-size:10.5pt}'
-        // En-tête
-        + '.ent-haut{display:flex;justify-content:space-between;align-items:baseline;font-family:"Cormorant SC",serif;letter-spacing:2px}'
-        + '.ent-prog{color:#2d6a4f;font-weight:700;font-size:12.5pt}.ent-prog small{color:#7a705f;font-weight:600;font-size:9pt;letter-spacing:1px}'
-        + '.ent-ecole{color:#9a7b3c;font-weight:700;font-size:12pt}'
-        + '.ent-filets{margin:2mm 0 4mm;border-top:.7mm solid #2d6a4f;border-bottom:.25mm solid #9a7b3c;height:1.1mm}'
-        + '.ent-titre{text-align:center;margin-bottom:4mm}.orn{color:#9a7b3c;font-size:13pt;line-height:1}'
-        + 'h1{font-family:"Cormorant SC",serif;font-weight:700;font-size:22pt;letter-spacing:3px;margin:1mm 0 0;color:#1a1712}'
-        + '.ent-annee{font-style:italic;color:#7a705f;font-size:10pt}'
-        // Fiche d'identité
-        + '.fiche{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5mm 6mm;padding:3mm 4mm;margin-bottom:5mm;'
-        +   'background:#f4f8f5;border-left:1.2mm solid #2d6a4f}'
-        + '.f-ligne{display:flex;flex-direction:column}.f-lib{font-family:"Cormorant SC",serif;font-size:8.5pt;letter-spacing:1px;color:#2d6a4f}'
-        + '.f-val{font-size:11pt}'
-        // Tableau
-        + 'table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{break-inside:avoid}'
-        + 'th{font-family:"Cormorant SC",serif;font-weight:700;letter-spacing:.8px;text-align:left;color:#2d6a4f;background:#eef4f0;'
-        +   'border-bottom:.45mm solid #2d6a4f;padding:1.8mm 2mm;font-size:9.5pt}'
-        + 'td{border-bottom:.2mm solid #d8d2c6;padding:2mm;vertical-align:top}tbody tr:nth-child(even) td{background:#fbfaf6}'
-        + '.d,.c{white-space:nowrap;color:#7a705f;font-style:italic}.t{font-style:italic;color:#7a705f;font-size:8.5pt}.petit{font-size:9pt}'
-        + '.th{font-family:"Cormorant SC",serif;color:#2d6a4f;letter-spacing:.5px}.n{text-align:center;white-space:nowrap}.a{font-style:italic}'
-        + '.col{text-align:center;width:9mm}.sep{border-left:.35mm solid #2d6a4f}.libre{width:40mm}'
+        + 'body{margin:0;font-family:"EB Garamond",Georgia,serif;color:#1a1712;font-size:10.5pt;line-height:1.35}'
+        // En-tête centré, filets fins
+        + '.ent{text-align:center;margin-bottom:5mm}'
+        + '.ent-prog{font-family:"Cormorant SC",serif;font-weight:700;font-size:13pt;letter-spacing:3px;color:#2d6a4f}'
+        + '.ent-ecole{font-family:"Cormorant SC",serif;font-size:10pt;letter-spacing:2px;color:#5a5244;margin-top:.5mm}'
+        + '.ent-filet{width:60mm;margin:3mm auto 4mm;border-top:.2mm solid #1a1712}'
+        + '.orn{color:#9a7b3c;font-size:12pt;line-height:1}'
+        + 'h1{font-family:"Cormorant SC",serif;font-weight:600;font-size:21pt;letter-spacing:3px;margin:1mm 0 0}'
+        + '.ent-annee{font-style:italic;color:#5a5244;font-size:10pt}'
+        // Fiche : lignes « libellé : valeur », deux colonnes, sans fond
+        + '.fiche{display:grid;grid-template-columns:1fr 1fr;gap:.8mm 10mm;margin:0 0 6mm;padding:2.5mm 0;'
+        +   'border-top:.2mm solid #1a1712;border-bottom:.2mm solid #1a1712}'
+        + '.f-ligne{display:flex;gap:2mm;align-items:baseline}.f-lib{font-family:"Cormorant SC",serif;font-size:9pt;letter-spacing:1px;color:#5a5244;white-space:nowrap}'
+        + '.f-lib:after{content:" :"}.f-val{font-size:10.5pt}'
+        // Tableaux, style ouvrage : filet épais en haut et en bas, fin sous l\'en-tête
+        + 'table{width:100%;border-collapse:collapse;border-top:.5mm solid #1a1712;border-bottom:.5mm solid #1a1712}'
+        + 'thead{display:table-header-group}tr{break-inside:avoid}'
+        + 'th{font-family:"Cormorant SC",serif;font-weight:600;letter-spacing:.8px;text-align:left;padding:1.8mm 2mm;font-size:9.5pt;border-bottom:.2mm solid #1a1712}'
+        + 'td{padding:1.8mm 2mm;vertical-align:top;border-bottom:.1mm solid #e4ded2}tbody tr:last-child td{border-bottom:none}'
+        + '.d,.c{white-space:nowrap;color:#5a5244;font-style:italic}.t{font-style:italic;color:#7a705f;font-size:8.5pt}.petit{font-size:9pt}'
+        + '.th{font-family:"Cormorant SC",serif;letter-spacing:.5px}.n{text-align:center;white-space:nowrap}.a{font-style:italic}'
+        + '.col{text-align:center;width:9mm}.sep{border-left:.2mm solid #1a1712}.libre{width:40mm}'
         // Notes
         + '.nt-note{font-weight:700}.nt-lettre{font-family:"Cormorant SC",serif;font-weight:700;letter-spacing:.5px}'
         + '.nt-TB,.nt-B{color:#2d6a4f}.nt-C{color:#9a7b3c}.nt-AR{color:#8a2a1a}'
-        + '.nt-comp{font-family:"Cormorant SC",serif;color:#5a5244;border:.2mm solid #b9ad94;padding:0 1.5mm}.nt-abs{color:#9a917f;font-style:italic}'
-        // Synthèse
-        + '.synthese{display:flex;gap:3mm;margin-top:5mm;break-inside:avoid}'
-        + '.synth{flex:1;border:.25mm solid #b9ad94;border-top:.8mm solid #9a7b3c;padding:2mm 3mm;text-align:center}'
-        + '.synth-titre{font-family:"Cormorant SC",serif;letter-spacing:1px;color:#2d6a4f;font-weight:700;font-size:9.5pt}'
-        + '.synth-val{font-size:14pt;font-weight:600;margin:.5mm 0}.synth-det{font-size:8.5pt;font-style:italic;color:#7a705f}'
+        + '.nt-comp{font-family:"Cormorant SC",serif;color:#5a5244}.nt-abs{color:#9a917f;font-style:italic}'
+        // Synthèse : petit tableau
+        + '.synthese{margin-top:6mm;break-inside:avoid}.synthese th,.synthese td{text-align:center;width:25%}'
         // Divers
         + '.legende{display:flex;flex-wrap:wrap;gap:1mm 6mm;margin-top:4mm;font-size:9pt}.legende i{color:#7a705f}'
-        + '.note-bas{font-size:8.5pt;font-style:italic;color:#7a705f;margin-top:3mm;line-height:1.4}'
-        + '.cadre{margin-top:6mm;border:.3mm solid #b9ad94;border-left:1.2mm solid #9a7b3c;padding:3mm 5mm;break-inside:avoid}'
-        + '.cadre-titre{font-family:"Cormorant SC",serif;letter-spacing:1px;color:#2d6a4f;font-weight:700}.cadre .ligne{border-bottom:.2mm dotted #b9ad94;height:8mm}'
-        + '.sign{display:flex;justify-content:space-between;gap:8mm;margin-top:12mm;font-family:"Cormorant SC",serif;color:#7a705f;letter-spacing:1px;break-inside:avoid}'
-        + '.sign div{flex:1;border-top:.25mm solid #9a7b3c;padding-top:2mm;height:18mm}';
+        + '.note-bas{font-size:8.5pt;font-style:italic;color:#7a705f;margin-top:3mm}'
+        + '.cadre{margin-top:7mm;break-inside:avoid}.cadre-titre{font-family:"Cormorant SC",serif;letter-spacing:1px;font-weight:600}'
+        + '.cadre .ligne{border-bottom:.2mm dotted #8a8172;height:8mm}'
+        + '.sign{display:flex;justify-content:space-between;gap:10mm;margin-top:12mm;font-family:"Cormorant SC",serif;color:#5a5244;letter-spacing:1px;break-inside:avoid}'
+        + '.sign div{flex:1;text-align:center;padding-bottom:16mm;border-bottom:.2mm solid #1a1712}';
       var html = '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>' + esc(nomFichier) + '</title>'
         + '<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@500;600;700&display=swap" rel="stylesheet">'
         + '<style>' + css + '</style></head><body>'
-        + '<div class="ent-haut"><span class="ent-prog">Programme Kitab wa Hikmah</span><span class="ent-ecole">École Va &amp; Vie</span></div>'
-        + '<div class="ent-filets"></div>'
-        + '<div class="ent-titre"><div class="orn">❦</div><h1>' + esc(titre) + '</h1><div class="ent-annee">Année scolaire ' + anneeScolaire() + '</div></div>'
+        + '<div class="ent"><div class="ent-prog">Programme Kitab wa Hikmah</div><div class="ent-ecole">École Va &amp; Vie</div>'
+        + '<div class="ent-filet"></div><div class="orn">❦</div><h1>' + esc(titre) + '</h1><div class="ent-annee">Année scolaire ' + anneeScolaire() + '</div></div>'
         + '<div class="fiche">' + ficheHtml + '</div>'
         + '<table><thead><tr>' + enteteHtml + '</tr></thead><tbody>' + corpsHtml + '</tbody></table>'
         + piedHtml + '</body></html>';
