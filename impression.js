@@ -429,36 +429,27 @@ function majPremiereLettre(s) {
 // (mêmes couleurs que le site). Numéro de page en bas à gauche.
 // ============================================================
 function ajouterBandeEtNumeros(printHtml, texte) {
-  function e(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  // Bande dans la marge EXTÉRIEURE : à droite sur le recto (pages impaires),
+  // à gauche sur le verso (pages paires), loin des trous et de l'agrafe.
+  // Le numéro de page est en bas, du côté opposé (intérieur).
+  // Une marge de page n'accepte qu'un seul style : la bande est d'une seule couleur.
+  function chaineCss(x) { return '"' + String(x).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, ' ') + '"'; }
   var tags = (texte.tags || []).map(function(x) { return String(x).trim(); }).filter(Boolean);
   var niv = String(texte.niveau == null ? '' : texte.niveau).trim();
-  var sep = ' <span class="bi-sep">·</span> ';
-  var bande = '<div class="bande-impression">'
-    + '<span class="bi-signature">Kitab wa Hikmah</span>'
-    + (texte.categorie ? sep + '<span class="bi-theme">' + e(texte.categorie) + '</span>' : '')
-    + (niv ? sep + '<span class="bi-niveau">niveau ' + e(niv) + '</span>' : '')
-    + (tags.length ? sep + tags.map(function(x) { return '<span class="bi-tag">#' + e(x) + '</span>'; }).join(' ') : '')
-    + '</div>';
+  var morceaux = ['Kitab wa Hikmah'];
+  if (texte.categorie) morceaux.push(texte.categorie);
+  if (niv) morceaux.push('niveau ' + niv);
+  if (tags.length) morceaux.push(tags.map(function(x) { return '#' + x; }).join('  '));
+  var styleBande = 'content: ' + chaineCss(morceaux.join('  ·  ')) + '; writing-mode: sideways-lr; vertical-align: bottom; text-align: left;'
+    + ' padding-bottom: 3cm; font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; font-weight: 600; letter-spacing: 2px; color: #7a705f;';
+  var styleNum = 'content: counter(page); vertical-align: bottom; padding-bottom: 0.45cm;'
+    + ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1.5px; color: #7a705f;';
   var css = '<style>'
-    // La marge droite passe de 1,7 cm à 0,6 cm et le contenu est décalé de 1,1 cm :
-    // le texte reste au même endroit, la bande prend place dans cet espace
-    + '@page { margin-right: 0.6cm; margin-bottom: 1.5cm;'
-    +   ' @bottom-left { content: counter(page); vertical-align: bottom; text-align: left; padding-bottom: 0.45cm;'
-    +   ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1.5px; color: #7a705f; } }'
-    + 'body { padding-right: 1.1cm !important; }'
-    + '.bande-impression { position: fixed; top: 0; bottom: 0; right: 0; width: 0.8cm;'
-    +   ' writing-mode: sideways-lr; text-align: left; padding-bottom: 3cm; box-sizing: border-box; line-height: 1.5;'
-    +   ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; font-weight: 600; letter-spacing: 2px; color: #7a705f; }'
-    + '@supports not (writing-mode: sideways-lr) { .bande-impression { writing-mode: vertical-rl; transform: rotate(180deg); } }'
-    + '.bande-impression span { white-space: nowrap; }'
-    + '.bande-impression .bi-signature { color: #1a1712; font-weight: 700; letter-spacing: 2.5px; }'
-    + '.bande-impression .bi-sep { color: #9a7b3c; font-weight: 700; margin: 0 2px; }'
-    + '.bande-impression .bi-theme { color: #2d6a4f; font-weight: 700; }'
-    + '.bande-impression .bi-niveau { color: #7a705f; text-transform: lowercase; }'
-    + '.bande-impression .bi-tag { font-family: "EB Garamond", serif; font-style: italic; letter-spacing: 1px; color: #7a705f; margin: 0 2px; }'
-    + '@media screen { .bande-impression { display: none; } }'
+    + '@page { margin-bottom: 1.5cm; }'
+    + '@page :right { @right-bottom { ' + styleBande + ' } @bottom-left { ' + styleNum + ' text-align: left; } }'
+    + '@page :left { @left-bottom { ' + styleBande + ' } @bottom-right { ' + styleNum + ' text-align: right; } }'
     + '</style>';
-  return printHtml.replace('</head>', css + '</head>').replace('<body>', '<body>' + bande);
+  return printHtml.replace('</head>', css + '</head>');
 }
 
 // ============================================================
@@ -479,6 +470,10 @@ function dupliquerPourCopies(printHtml, copies) {
     return '.copie-' + i + ' { page: copie' + i + '; }'
       + '@page copie' + i + ' { @bottom-left { content: ' + chaineCss(c.nom + (c.classe ? ' · ' + c.classe : '')) + ';'
       + ' vertical-align: bottom; text-align: left; padding-bottom: 0.45cm;'
+      + ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1px; color: #7a705f; } }'
+      // verso : le nom passe en bas à droite (la bande est à gauche), sans numéro
+      + '@page copie' + i + ':left { @bottom-left { content: none; } @bottom-right { content: ' + chaineCss(c.nom + (c.classe ? ' · ' + c.classe : '')) + ';'
+      + ' vertical-align: bottom; text-align: right; padding-bottom: 0.45cm;'
       + ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1px; color: #7a705f; } }';
   }).join('');
   var css = '<style>.copie-eleve + .copie-eleve { break-before: page; page-break-before: always; }' + pages

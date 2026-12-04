@@ -62,10 +62,12 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 
 ## Impression (impression.js)
 
-- Impression directe d'un texte : la même bande que sur le site (sans fond de
-  couleur) est répétée dans la marge **droite** de chaque page, calée vers le
-  bas avec un espace, et le numéro de page est **en bas à gauche**
-  (`ajouterBandeEtNumeros`). Pas ajouté au livret ni aux miniatures (`retournerHtml`).
+- Impression directe d'un texte : la bande (Kitab wa Hikmah · thème · niveau · #tags) est dans
+  la marge **extérieure**, calée vers le bas : à droite au recto (pages impaires), à gauche au
+  verso (pages paires), via `@page :right / :left` (marges de page : une seule couleur, gris-brun).
+  Numéro de page en bas, côté intérieur (gauche au recto, droite au verso) ; pour les copies
+  d'une classe, le nom de l'élève prend cette place (`ajouterBandeEtNumeros`, `dupliquerPourCopies`).
+  Pas ajouté au livret ni aux miniatures (`retournerHtml`).
 - Livret (`creer-livret.html` → `livret.html`, lien « Obtenir un livret » dans
   le menu) : couvertures (1re et 4e) au vert du thème (`couleur` du Sheet),
   texte crème et doré, bande verticale comme sur le site.
