@@ -1356,6 +1356,7 @@ body {
 .instr-arabe { direction: rtl; text-align: center; margin: 0 0 2px; line-height: 1.35;
   font-family: 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif; font-size: 17pt; color: #1f1a13; }
 .instr-arabe .instr-mot { display: inline-block; margin: 0 .9em; }
+@media print { .instr-arabe { font-size: 13.5pt; line-height: 1.3; margin: 0; } }
 
 /* ---- Cadre de note sur 20 (en haut à droite) ---- */
 .entete-titre { position: relative; }

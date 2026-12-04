@@ -73,7 +73,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   texte crème et doré, bande verticale comme sur le site.
 
 - Type de question **`i:`** (consigne seule) : numérotée comme les autres, sans ligne pour écrire ;
-  les mots arabes de la phrase en sont retirés et affichés centrés en dessous, à peine plus grands que le texte (17 pt) ; « Recopiez » (c:) et pointillés (pnt:) à la même taille, 1,85em
+  les mots arabes de la phrase en sont retirés et affichés centrés en dessous, à peine plus grands que le texte (17 pt à l’écran, 13,5 pt à l’impression) ; « Recopiez » (c:) et pointillés (pnt:) à la même taille, 1,85em
   (`decouperConsigneArabe`, bloc `instr` dans impression.js ; ligne masquée du texte dans texte.html).
   Le script « texte GS » met chaque ligne `i:` dans son propre paragraphe (`isInstr`) ;
   sans lui, le site découpe quand même la ligne du paragraphe.
