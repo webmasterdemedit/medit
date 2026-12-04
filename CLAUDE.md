@@ -112,6 +112,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Modèles : classe pilote (prolongation + participation), nouvelle classe, relance du coupon,
   confirmation ; coupon-réponse accepte/refuse. C14 = arrivée plus tôt, C16 = départ plus tard ;
   nouveaux horaires calculés depuis les horaires du Sheet Structure. Messages WhatsApp à copier.
+- `presentation.html` = feuille de présentation du programme (2 pages A4, autonome, bouton « Télécharger en PDF ») :
+  verset Al-Jumu'a 62,2 (origine du nom), chiffres, tableau « supports courants / Kitab wa Hikmah »,
+  compétences avec exemples tirés des leçons, parcours sur six ans, outils, l'auteur. Illustration `illustrations/palmier.jpg`.
 - École (lecture seule, rien n'est créé) : Sheet « Élèves » (nom_complet,
   id_classe, statut) et « Structure » → Classes (nom).
 - Actions du script : publiques `getTextesTous`, `getTexte`, `getThemes`,
