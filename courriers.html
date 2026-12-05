@@ -161,6 +161,13 @@
     }
 
     // ---------- Valeurs du formulaire ----------
+    // Durée d'une séance (minutes), lue dans la première plage des horaires actuels
+    function dureeSeance(hor) {
+      var m = (hor || '').match(/(\d{1,2})\s*[hH:]\s*(\d{2})?\s*(?:-|–|à)\s*(\d{1,2})\s*[hH:]\s*(\d{2})?/);
+      var d = m ? (+m[3] * 60 + (+m[4] || 0)) - (+m[1] * 60 + (+m[2] || 0)) : 0;
+      return d > 0 ? d : 0;
+    }
+    function dureeTexte(min) { var h = Math.floor(min / 60), r = min % 60; return h ? h + ' h' + (r ? ' ' + String(r).padStart(2, '0') : '') : r + ' minutes'; }
     function valeurs() {
       var c = parseFloat($('cotis').value) || 0, h = parseFloat($('hausse').value) || 0, d = parseInt($('duree').value, 10) || 0;
       var tot = $('sens').value === 'tot';
@@ -168,7 +175,7 @@
         modele: $('modele').value, classe: classeNom(), temps: $('avecTemps').checked, duree: d,
         sensTxt: tot ? 'arrivera ' + d + ' minutes plus tôt' : 'repartira ' + d + ' minutes plus tard',
         sensCourt: tot ? d + ' min plus tôt' : d + ' min plus tard',
-        horAct: ($('horAct').value || '').trim(), horNouv: ($('horNouv').value || '').trim(),
+        seance: dureeSeance($('horAct').value), horAct: ($('horAct').value || '').trim(), horNouv: ($('horNouv').value || '').trim(),
         cotis: c, hausse: h, total: c + h, periode: ($('periode').value || '').trim(),
         dateLettre: dateCourte($('dateLettre').value), limite: dateLongue($('dateLimite').value),
         limiteCourte: dateCourte($('dateLimite').value), debut: dateLongue($('dateDebut').value),
@@ -180,14 +187,14 @@
     // ---------- Les lettres ----------
     var PROGRAMME = 'en complément du cours de Coran (près d\'1 h 30), chaque élève reçoit des fiches de leçons et d\'exercices '
       + 'à travailler à la maison : récitation, apprentissage de la lecture, enseignement illustré des actes d\'adoration '
-      + '(ablutions, prière…), jurisprudence (fiqh), vie des prophètes. Ces fiches sont distribuées, corrigées et notées : '
+      + '(ablutions, prière…), jurisprudence (fiqh), vie des prophètes. Ces fiches, que l\'école a mises en place cette année, sont distribuées, corrigées et notées : '
       + 'elles constituent pour votre enfant une véritable seconde formation.';
     var SUR_MESURE = 'Ces supports sont conçus par l\'enseignant de notre école, qui en est l\'auteur : chaque nouvelle leçon est rédigée '
       + 'en tenant compte précisément des difficultés rencontrées par les élèves, reprend ce qui n\'est pas encore acquis et progresse au rythme de la classe.';
     var AVANTAGES = '<p>Le programme offre en outre à votre enfant :</p><ul>'
-      + '<li>un <b>suivi personnalisé</b> : relevés de notes, bulletins de suivi et bilans de progression par thème, qui vous seront remis au cours de l\'année ;</li>'
+      + '<li>un <b>suivi personnalisé</b> : relevés de notes, bulletins de suivi et bilans de progression par thème, qui vous seront remis à la fin de chaque trimestre ;</li>'
       + '<li>à l\'issue d\'un parcours de <b>six ans</b>, la délivrance d\'un <b>diplôme</b> attestant de sa formation, qui lui permettra d\'enseigner à son tour en s\'appuyant sur ces mêmes supports ;</li>'
-      + '<li>un <b>accès gratuit et illimité</b> aux nouveaux contenus que l\'auteur continuera de produire.</li></ul>';
+      + '<li>après la fin du cursus, un <b>accompagnement pour s\'installer dans l\'enseignement</b>, et un <b>accès gratuit et à vie</b> aux nouveaux contenus que l\'auteur continuera de produire.</li></ul>';
     var TACHES = 'la distribution des fiches, les consignes de réalisation, le ramassage des copies, leur correction et leur restitution';
 
     function lignesProposition(v) {
@@ -196,9 +203,9 @@
         + (v.horNouv ? ', soit <b>' + esc(v.horNouv) + '</b>' + (v.horAct ? ' (au lieu de ' + esc(v.horAct) + ')' : '') : '')
         + ', à partir du ' + esc(v.debut) + ' ;');
       if (v.hausse) l.push('une participation de <b>' + euros(v.hausse) + '</b> ' + esc(v.periode)
-        + (v.temps ? ', calculée en proportion du temps de séance ajouté. Elle' : '. Elle')
-        + ' couvre l\'ensemble du programme : la rédaction de leçons adaptées à votre enfant, leur impression, leur correction '
-        + 'et son suivi. La cotisation passe de ' + euros(v.cotis) + ' à <b>' + euros(v.total) + '</b>.');
+        + (v.temps ? ', qui correspond uniquement à l\'allongement de la séance. Tout le reste (rédaction des leçons adaptées à votre enfant, '
+          + 'impression, correction et suivi) reste compris dans le forfait, comme jusqu\'à présent' : '')
+        + '. La cotisation passe de ' + euros(v.cotis) + ' à <b>' + euros(v.total) + '</b>.');
       return '<ul>' + l.map(function(x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
     }
     function phraseRefus(v) {
@@ -224,7 +231,7 @@
         corps = '<p>Cette année, la ' + esc(v.classe) + ' bénéficie du programme <i>Kitab wa Hikmah</i> : ' + PROGRAMME + '</p>'
           + '<p>' + SUR_MESURE + '</p>' + AVANTAGES
           + '<p>Vos enfants font preuve d\'une grande motivation et leurs progrès sont remarquables ; au vu de ces résultats, la madrasa a décidé '
-          + 'd\'étendre ce programme à ses ' + NB_CLASSES + ' classes. La séance ne permet toutefois plus d\'assurer ' + TACHES + ', tout en préservant '
+          + 'd\'étendre ce programme à ses ' + NB_CLASSES + ' classes. La séance actuelle' + (v.seance ? ' de ' + dureeTexte(v.seance) : '') + ' ne permet toutefois plus d\'assurer ' + TACHES + ', tout en préservant '
           + 'pleinement le temps consacré au Coran. Après échange avec les élèves et délibération en réunion, nous souhaitons '
           + 'recueillir votre avis avant toute décision. Pour poursuivre le programme, nous vous proposons :</p>'
           + lignesProposition(v) + phraseRefus(v);
@@ -355,7 +362,7 @@
       if (v.hausse) prop.push('une participation de ' + euros(v.hausse) + ' ' + v.periode + (v.temps ? ', proportionnelle au temps ajouté' : '') + ' (cotisation à ' + euros(v.total) + ')');
       var M = [
         ['Annonce, avant la lettre',
-          'Assalamou alaykoum,\n\nVos enfants font preuve d\'une grande motivation pour les fiches de leçons et d\'exercices distribuées après le cours de Coran (récitation, lecture, actes d\'adoration illustrés, jurisprudence…). Chaque leçon est rédigée par l\'enseignant de notre école, auteur de ces supports, en tenant compte des difficultés de vos enfants. Le programme comprend un suivi personnalisé (relevés de notes, bulletins remis aux familles), un diplôme au terme de six ans permettant d\'enseigner à son tour avec ces supports, et un accès gratuit et illimité aux nouveaux contenus. Au vu de ces résultats, la madrasa a décidé d\'étendre ce programme aux ' + NB_CLASSES + ' classes de l\'école.\n\n'
+          'Assalamou alaykoum,\n\nVos enfants font preuve d\'une grande motivation pour les fiches de leçons et d\'exercices distribuées après le cours de Coran (récitation, lecture, actes d\'adoration illustrés, jurisprudence…). Chaque leçon est rédigée par l\'enseignant de notre école, auteur de ces supports, en tenant compte des difficultés de vos enfants. Le programme comprend un suivi personnalisé (relevés de notes, bulletins remis aux familles), un diplôme au terme de six ans permettant d\'enseigner à son tour avec ces supports, et, après la fin du cursus, un accompagnement pour s\'installer dans l\'enseignement ainsi qu\'un accès gratuit et à vie aux nouveaux contenus. Au vu de ces résultats, la madrasa a décidé d\'étendre ce programme aux ' + NB_CLASSES + ' classes de l\'école.\n\n'
           + 'La séance ne laisse plus assez de temps pour la distribution, les consignes de réalisation, la correction et la restitution des fiches. Nous souhaitons donc recueillir votre avis avant toute décision : ' + prop.join(' et ') + '.\n\n'
           + 'Une lettre avec un coupon-réponse sera remise à votre enfant. Merci de la rendre signée avant le ' + v.limiteCourte + '.\nPour toute question : ' + ASSO.tel + '.\n\nBarakallahou fikoum.'],
         ['Rappel du coupon (2-3 jours avant la date)',

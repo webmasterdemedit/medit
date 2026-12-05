@@ -240,11 +240,15 @@ function afficherSommaire(mode) {
   mode = localStorage.getItem('lecture_sommaire') || 'chrono';
   var idActuel = estSurUnTexte() ? new URLSearchParams(location.search).get('id') : null;
   function lien(t) {
-    return '<a href="/medit/texte.html?id=' + encodeURIComponent(t.id) + '"'
+    var cle = [t.titre, t.categorie, [].concat(t.tags || []).join(' ')].join(' ');
+    return '<a data-rech="' + echapSom(sansAccentsSom(cle)) + '" href="/medit/texte.html?id=' + encodeURIComponent(t.id) + '"'
       + (String(t.id) === String(idActuel) ? ' class="actuel"' : '') + '>' + echapSom(t.titre) + '</a>';
   }
   var html = htmlNavSite();
   if (textes.length) {
+    // Recherche d'un texte (titre, thème, mots-clés), tout en haut
+    html += '<div class="som-recherche"><input type="search" id="somRecherche" placeholder="Rechercher un texte…" '
+      + 'autocomplete="off" oninput="filtrerSommaire(this.value)" value="' + echapSom(window._rechSom || '') + '"></div>';
     // Filtre par niveau (au-dessus) : « Tous » par défaut, puis le tri date / thème s'applique
     var niveaux = [];
     textes.forEach(function(t) {
@@ -287,9 +291,32 @@ function afficherSommaire(mode) {
     html += '</div>';
   }
   box.innerHTML = html;
+  if (window._rechSom) filtrerSommaire(window._rechSom);
   if (estSurUnTexte()) calculerNav();
   var act = box.querySelector('.som-liste a.actuel');
   if (act) box.scrollTop = act.offsetTop - box.clientHeight / 2;
+}
+
+function sansAccentsSom(x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+// Filtre la liste sans la reconstruire (le champ garde le curseur)
+function filtrerSommaire(q) {
+  window._rechSom = q;
+  var box = document.getElementById('lectureSommaire'); if (!box) return;
+  var mots = sansAccentsSom(q).split(/\s+/).filter(Boolean), nb = 0;
+  box.querySelectorAll('.som-liste a').forEach(function(a) {
+    var cle = a.getAttribute('data-rech') || '';
+    var ok = mots.every(function(m) { return cle.indexOf(m) !== -1; });
+    a.style.display = ok ? '' : 'none'; if (ok) nb++;
+  });
+  // En « Par thème » : on cache les thèmes sans résultat
+  box.querySelectorAll('.som-liste .som-cat').forEach(function(c) {
+    var n = c.nextElementSibling, visible = false;
+    while (n && !n.classList.contains('som-cat')) { if (n.tagName === 'A' && n.style.display !== 'none') visible = true; n = n.nextElementSibling; }
+    c.style.display = visible ? '' : 'none';
+  });
+  var vide = box.querySelector('.som-rech-vide');
+  if (!vide) { vide = document.createElement('div'); vide.className = 'som-vide som-rech-vide'; vide.textContent = 'Aucun texte trouvé.'; var l = box.querySelector('.som-liste'); if (l) l.appendChild(vide); }
+  vide.style.display = (mots.length && !nb) ? '' : 'none';
 }
 
 function choisirNiveauSommaire(n) {

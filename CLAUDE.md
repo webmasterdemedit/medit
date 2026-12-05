@@ -38,7 +38,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 ## Page texte
 
 - On ne voit que le texte. Souris au bord **gauche** : menu (Thèmes, Mots-clés,
-  Carnet, Obtenir un livret, Mes tentatives, puis liste des textes avec filtre **niveau** au-dessus et
+  Carnet, Obtenir un livret, Mes tentatives, puis liste des textes avec **recherche** (titre, thème, mots-clés,
+  sans accents) tout en haut, filtre **niveau** au-dessus et
   **Par date / Par thème**). Souris au bord **droit** : outils (☾ fond, ⎙ imprimer,
   ✍ note, ↗ partager, i informations : date de création en premier, puis colonnes et texte serré). Sur téléphone : boutons ☰ et ⋯ (un toucher).
 - **Bande verticale** à gauche du texte : `Kitab wa Hikmah · thème · niveau · #tags`
@@ -120,7 +121,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   formulaire → lettre A4 (en-tête Association Va & Vie, 145 rue Gabriel Péri 93200 Saint-Denis,
   assvavie@gmail.com, tél. de l'enseignant 06 66 26 20 59 ; pied de page identique), aperçu en direct,
   PDF avec une lettre par élève (prénom NOM, code requis) ou une lettre sans nom.
-  Vocabulaire soutenu (fiches, séance, consignes de réalisation) ; participation (8 €, cotisation 58 €) proportionnelle au temps ajouté, couvrant l'ensemble du programme — pas de détail papier/encre ; supports conçus par l'enseignant de l'école, leur auteur ; avantages : suivi personnalisé (relevés, bulletins, progression remis), diplôme au bout de 6 ans pour enseigner avec ces supports, accès gratuit et illimité aux nouveaux contenus ; leçons rédigées selon les difficultés des élèves.
+  Vocabulaire soutenu (fiches, séance, consignes de réalisation) ; « la séance actuelle de 1 h 30 » (durée lue dans les horaires) ; fiches « que l'école a mises en place cette année » ; participation (8 €, cotisation 58 €) = **uniquement l'allongement de la séance**, tout le reste (rédaction, impression, correction, suivi) reste compris dans le forfait comme jusqu'à présent ; supports conçus par l'enseignant de l'école, leur auteur ; avantages : suivi personnalisé (relevés, bulletins, progression remis à la fin de chaque trimestre), diplôme au bout de 6 ans pour enseigner avec ces supports, après la fin du cursus accompagnement pour s'installer dans l'enseignement et accès gratuit et à vie aux nouveaux contenus ; leçons rédigées selon les difficultés des élèves.
   Modèles : classe pilote (prolongation + participation), nouvelle classe, relance du coupon,
   confirmation ; coupon-réponse accepte/refuse. C14 = arrivée plus tôt, C16 = départ plus tard ;
   nouveaux horaires calculés depuis les horaires du Sheet Structure. Messages WhatsApp à copier.
@@ -141,8 +142,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Évaluations = note /20 → moyenne /20 ; Exercices = lettres TB · B · C · AR →
   compte par lettre + mention globale (lettre du milieu) ; Lectures = A · EC · NA
   (comptées à part ; dans les PDF écrites en toutes lettres « Acquis », « En cours », « Non acquis », mention globale = la plus fréquente, détail « 2 acquis · 1 en cours ») ; **Absent** = note « Abs » OU fiche distribuée sans note (affiché « Absent », compté en fiches).
-- Documents d'un élève : sous la moyenne des évaluations, **rang dans la classe** et **moyenne de la classe**
-  (`rangDansClasse`). Tous les PDF signés : **encadré d'appréciation** juste avant les signatures
+- Documents d'un élève : sous la moyenne des évaluations, **moyenne de la classe** (`rangDansClasse` ;
+  le rang est calculé mais retiré pour le moment). Tous les PDF signés : **encadré d'appréciation** juste avant les signatures
   (`encadreAppreciation`) ; en paysage, encadré à gauche et signatures à droite.
 - PDF (relevé, bulletin, tableau des notes, bilan de classe, tableau) : en-tête
   « Programme Kitab wa Hikmah / École Va & Vie », année scolaire, fiche avec
