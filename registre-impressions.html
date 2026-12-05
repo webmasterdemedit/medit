@@ -889,7 +889,7 @@
     function livretElevePdf() {
       var el = fEleve.value, et = etatLivret(el);
       if (et.ch == null && et.page == null) { alert('Aucun chapitre saisi pour cet élève dans la Méthode Madaniyya.'); return; }
-      var ch = et.ch || 0, lus = lignesLuesLecture(et);
+      var ch = et.ch || 0;
       // Date à laquelle chaque chapitre a été atteint
       var dateCh = {};
       et.historique.forEach(function(h) { if (h.r.ch != null && !dateCh[h.r.ch]) dateCh[h.r.ch] = h.date; });   // date du chapitre saisi ce jour-là seulement
@@ -904,12 +904,12 @@
       var corps = '';
       for (var i = 0; i < moitie; i++) corps += '<tr>' + cellules(i) + cellules(i + moitie).replace('<td class="c">', '<td class="c sep">').replace('<td></td><td></td><td></td>', '<td class="sep"></td><td></td><td></td>') + '</tr>';
       var mc = moyenneChapitresClasse(classeDe(el)), ry = rythme(et.ch, mc);
-      var synthese = '<table class="synthese"><thead><tr><th>Chapitres réussis</th><th>Progression</th><th>Lecture pratique</th><th>Progression</th></tr></thead><tbody><tr>'
+      // Progression = avancée dans les leçons (chapitres) comparée aux autres élèves de la classe
+      var synthese = '<table class="synthese"><thead><tr><th>Chapitres réussis</th><th>Avancement</th><th>Progression</th><th>Lecture pratique</th></tr></thead><tbody><tr>'
         + '<td><b>' + ch + ' / ' + NB_CH + '</b>' + (ch ? '<div class="t">dernier : ' + esc(CHAPITRES_LIVRET[ch - 1][0]) + '</div>' : '') + '</td>'
-        + '<td class="cbarre">' + barreSimple(ch / NB_CH) + '<div class="t">' + Math.round(ch / NB_CH * 100) + ' %'
-        + (ry ? ' · progression <b>' + ry.toLowerCase() + '</b> (classe : chapitre ' + fmtCh(mc.moy) + ' en moyenne)' : '') + '</div></td>'
+        + '<td class="cbarre">' + barreSimple(ch / NB_CH) + '<div class="t">' + Math.round(ch / NB_CH * 100) + ' % des leçons</div></td>'
+        + '<td>' + (ry ? '<b>' + ry + '</b><div class="t">classe : chapitre ' + fmtCh(mc.moy) + ' en moyenne</div>' : '—') + '</td>'
         + '<td>' + (et.page == null ? '<i>pas encore commencée</i>' : '<b>' + esc(libLecture(et)) + '</b>') + '</td>'
-        + '<td class="cbarre">' + (lus == null ? '—' : barreSimple(lus / LIGNES_LECTURE) + '<div class="t">' + lus + ' / ' + LIGNES_LECTURE + ' lignes</div>') + '</td>'
         + '</tr></tbody></table>';
       var histo = et.historique.length ? '<div class="histo"><div class="encadre-titre">Suivi</div><table><tbody>' + et.historique.slice(-4).map(function(h) {
         return '<tr><td class="d">' + esc(dateFr(h.date, true)) + '</td><td>' + (h.r.ch != null ? 'chapitre ' + h.r.ch + ' réussi' : '') + '</td>'

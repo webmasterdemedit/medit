@@ -155,6 +155,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   lecture, mise à jour, observation ; synthèse). État = dernière valeur saisie par date (`etatLivret`).
   Barres économes : vert clair + trait vert foncé en bout (`b-clair`). Date affichée seulement pour le
   chapitre saisi ce jour-là (sinon « Réussi » seul). Lecture absente : « pas encore commencée ».
+  Synthèse élève : Chapitres réussis | Avancement (barre, % des leçons) | Progression | Lecture pratique (sans barre).
   Rythme / progression **bonne · moyenne · lente** selon l'écart au chapitre moyen de la classe
   (écart ≥ max(2, 15 %) ; au moins 2 élèves suivis). PDF classe en portrait, une ligne par élève.
   Format `compact` : encadré d'appréciation à gauche et signatures à droite → tout tient sur 1 page.
