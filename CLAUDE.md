@@ -165,7 +165,12 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Format `compact` : encadré d'appréciation à gauche et signatures à droite → tout tient sur 1 page.
   Élève choisi : bouton **« ＋ Leçon Madaniyya finie »** (`ouvrirLeconLivret`) : état actuel, liste des 30
   leçons (la suivante présélectionnée, « déjà réussi » signalé), **date modifiable**, lecture pratique,
-  appréciation ; chaque saisie = nouvelle ligne « Livret » datée (étapes et dates dans le PDF).
+  appréciation ; chaque saisie = nouvelle ligne « Livret » (étapes dans le PDF).
+  **Date vide par défaut** (sauf la 1re étape de l'élève) → « Réussi » sans date : case Note « 14|43-5|nd »
+  (nd = sans date ; la ligne garde une date interne pour l'ordre). Liste « Étapes déjà saisies » : date
+  modifiable ou effaçable (`modifierDateEtape` : ligne gardée dans le navigateur, supprimée du Sheet puis
+  réenregistrée, le script ne sachant pas changer une date). Lignes gardées localement et absentes du
+  Sheet (non envoyées) : renvoyées au chargement suivant.
 
 - Une seule case « Note », reconnue automatiquement, **jamais de conversion** :
   Évaluations = note /20 → moyenne /20 ; Exercices = lettres TB · B · C · AR →

@@ -119,16 +119,16 @@
     var LIGNES_LECTURE = PAGES_LECTURE.reduce(function(a, p) { return a + p[1]; }, 0);
     function estLivret(e) { return e && e.texteId === ID_LIVRET; }
     function lireLivret(note) {
-      var parts = String(note || '').split('|'), r = { ch: null, page: null, lignes: null };
+      var parts = String(note || '').split('|'), r = { ch: null, page: null, lignes: null, sansDate: parts[2] === 'nd' };
       var ch = parseInt(parts[0], 10); if (!isNaN(ch)) r.ch = Math.max(0, Math.min(CHAPITRES_LIVRET.length, ch));
       var m = String(parts[1] || '').match(/(\d+)\s*[-–\/ ]\s*(\d+)/);
       if (m) { r.page = +m[1]; r.lignes = +m[2]; }
       return r;
     }
-    function ecrireLivret(ch, lecture) {
+    function ecrireLivret(ch, lecture, sansDate) {
       var c = parseInt(ch, 10), m = String(lecture || '').match(/(\d+)\s*[-–\/ ]\s*(\d+)/);
       var a = isNaN(c) ? '' : String(Math.max(0, Math.min(CHAPITRES_LIVRET.length, c))), b = m ? m[1] + '-' + m[2] : '';
-      return (a || b) ? a + '|' + b : '';
+      return (a || b) ? a + '|' + b + (sansDate ? '|nd' : '') : '';
     }
     function lignesLuesLecture(r) {   // lignes lues sur l'ensemble de la lecture pratique
       if (r.page == null) return null;
@@ -145,7 +145,7 @@
         var r = lireLivret(e.note);
         if (r.ch != null) etat.ch = r.ch;
         if (r.page != null) { etat.page = r.page; etat.lignes = r.lignes; }
-        if (r.ch != null || r.page != null) { etat.date = e.date; etat.historique.push({ date: e.date, r: r, appreciation: e.appreciation || '' }); }
+        if (r.ch != null || r.page != null) { etat.date = e.date; etat.historique.push({ id: e.id, date: e.date, r: r, appreciation: e.appreciation || '' }); }
       });
       return etat;
     }
@@ -310,6 +310,8 @@
         parId[e.id] = Object.assign({}, local || {}, e, garder || {});
         if (garder) aRenvoyer.push(parId[e.id]);
       });
+      var surSheet = {}; (distantes || []).forEach(function(e) { surSheet[e.id] = true; });
+      Object.keys(parId).forEach(function(k) { if (!surSheet[k] && !parId[k].envoye && distantes) aRenvoyer.push(parId[k]); });
       toutes = Object.keys(parId).map(function(k) { return parId[k]; })
         .sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); });
       // Un même élève écrit un peu différemment (espaces, majuscules, accents) :
@@ -530,7 +532,7 @@
       var tr = champ.closest('tr'), e = trouver(tr.getAttribute('data-id')); if (!e) return;
       e.appreciation = (tr.querySelector('.r-appr').value || '').trim();
       if (estLivret(e)) {
-        e.note = ecrireLivret(tr.querySelector('.r-ch').value, tr.querySelector('.r-lp').value);
+        e.note = ecrireLivret(tr.querySelector('.r-ch').value, tr.querySelector('.r-lp').value, lireLivret(e.note).sansDate);
       } else {
         e.note = normaliserNote(tr.querySelector('.r-note').value);
         var champNote = tr.querySelector('.r-note');
@@ -931,25 +933,49 @@
         var n = i + 1;
         return '<option value="' + n + '"' + (n === Math.min(ch + 1, CHAPITRES_LIVRET.length) ? ' selected' : '') + '>' + n + '. ' + esc(c[0]) + (n <= ch ? ' (déjà réussi)' : '') + '</option>';
       }).join('');
-      var aujourd = new Date().toISOString().slice(0, 10);
+      var aujourd = new Date().toISOString().slice(0, 10), premiere = !et.historique.length;
+      var etapes = et.historique.slice().reverse().map(function(h) {
+        return '<div class="etape-livret"><input type="date" value="' + (h.r.sansDate ? '' : String(h.date).slice(0, 10)) + '" title="Vide = sans date"'
+          + ' onchange="modifierDateEtape(\'' + esc(h.id) + '\', this.value)">'
+          + '<span>' + (h.r.ch != null ? 'chapitre <b>' + h.r.ch + '</b> réussi' : '') + (h.r.ch != null && h.r.page != null ? ' · ' : '')
+          + (h.r.page != null ? 'lecture ' + esc(libLecture(h.r)) : '') + (h.appreciation ? ' · <i>' + esc(h.appreciation) + '</i>' : '') + '</span></div>';
+      }).join('');
       encart.innerHTML = '<div class="suivi-encart">'
         + '<div class="suivi-encart-titre">méthode madaniyya · ' + esc(affNom(el, ' ')) + '<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
         + '<p class="suivi-option">Actuellement : ' + (ch ? 'chapitre <b>' + ch + '</b> réussi (' + esc(CHAPITRES_LIVRET[ch - 1][0]) + ')' : 'aucun chapitre réussi')
         + ' · lecture pratique : ' + esc(libLecture(et)) + '</p>'
         + '<div class="suivi-form">'
         +   '<label class="large">Leçon finie (dernier chapitre réussi) <select id="lChapitre"><option value="">— pas de changement —</option>' + opts + '</select></label>'
-        +   '<label>Date <input id="lDate" type="date" value="' + aujourd + '"></label>'
+        +   '<label>Date <span class="ajout-niv">(laisser vide : « Réussi » sans date)</span><input id="lDate" type="date" value="' + (premiere ? aujourd : '') + '"></label>'
         +   '<label>Lecture pratique (page-lignes) <input id="lLecture" placeholder="43-5" value="' + (et.page == null ? '' : et.page + '-' + et.lignes) + '"></label>'
         +   '<label class="large">Appréciation <input id="lAppr"></label>'
         + '</div>'
         + '<div class="suivi-encart-actions"><button class="k-btn bi-ok" onclick="enregistrerLeconLivret()">Enregistrer</button></div>'
+        + (etapes ? '<div class="etapes-livret"><div class="suivi-outils-titre">Étapes déjà saisies <span class="ajout-niv">(changer ou effacer la date)</span></div>' + etapes + '</div>' : '')
         + '</div>';
+    }
+
+    // Changer la date d'une étape (vide = sans date). Le script ne sait pas changer une date :
+    // la ligne est gardée dans ce navigateur, supprimée du Sheet puis réenregistrée avec la nouvelle date.
+    function modifierDateEtape(id, valeur) {
+      var e = trouver(id); if (!e) return;
+      var r = lireLivret(e.note);
+      e.note = ecrireLivret(r.ch, r.page == null ? '' : r.page + '-' + r.lignes, !valeur);
+      if (valeur) e.date = new Date(valeur + 'T12:00:00').toISOString();
+      e.envoye = false;
+      var l = lireImpressions().filter(function(x) { return x.id !== id; }); l.push(e); ecrireImpressions(l);
+      toutes.sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); });
+      appelEcole('supprimerImpression', { id: id }).catch(function() {})
+        .then(function() { return envoyerImpressionAttendre(e); })
+        .then(function() { afficherAvis(valeur ? 'Date enregistrée.' : 'Étape sans date.'); });
+      afficherQuandLibre();
+      ouvrirLeconLivret();
     }
     function enregistrerLeconLivret() {
       var el = fEleve.value, et = etatLivret(el);
       var lecture = (lLecture.value || '').trim(), lectureAvant = et.page == null ? '' : et.page + '-' + et.lignes;
       // On n'enregistre la lecture que si elle a changé (sinon l'historique se répète)
-      var note = ecrireLivret(lChapitre.value, lecture !== lectureAvant ? lecture : '');
+      var note = ecrireLivret(lChapitre.value, lecture !== lectureAvant ? lecture : '', !lDate.value);
       if (!note) { lChapitre.focus(); afficherAvis('Choisissez la leçon finie ou indiquez la lecture pratique.'); return; }
       var d = lDate.value ? new Date(lDate.value + 'T12:00:00') : new Date();
       ajouterLignes([{
@@ -989,7 +1015,7 @@
       var ch = et.ch || 0;
       // Date à laquelle chaque chapitre a été atteint
       var dateCh = {};
-      et.historique.forEach(function(h) { if (h.r.ch != null && !dateCh[h.r.ch]) dateCh[h.r.ch] = h.date; });   // date du chapitre saisi ce jour-là seulement
+      et.historique.forEach(function(h) { if (h.r.ch != null && !h.r.sansDate && !dateCh[h.r.ch]) dateCh[h.r.ch] = h.date; });   // date seulement si l'étape est datée
       var moitie = Math.ceil(NB_CH / 2);
       function cellules(i) {
         if (i >= NB_CH) return '<td></td><td></td><td></td>';
@@ -1009,7 +1035,7 @@
         + '<td>' + (et.page == null ? '<i>pas encore commencée</i>' : '<b>' + esc(libLecture(et)) + '</b>') + '</td>'
         + '</tr></tbody></table>';
       var histo = et.historique.length ? '<div class="histo"><div class="encadre-titre">Suivi</div><table><tbody>' + et.historique.slice(-4).map(function(h) {
-        return '<tr><td class="d">' + esc(dateFr(h.date, true)) + '</td><td>' + (h.r.ch != null ? 'chapitre ' + h.r.ch + ' réussi' : '') + '</td>'
+        return '<tr><td class="d">' + (h.r.sansDate ? '—' : esc(dateFr(h.date, true))) + '</td><td>' + (h.r.ch != null ? 'chapitre ' + h.r.ch + ' réussi' : '') + '</td>'
           + '<td>' + (h.r.page != null ? 'lecture ' + esc(libLecture(h.r)) : '') + '</td><td class="a">' + esc(h.appreciation) + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '';
       documentPdf('Méthode Madaniyya', affNom(el, ' ') + ' - Méthode Madaniyya', ficheEleve(el, et.historique.length ? periodeDe(et.historique) : '—'),
