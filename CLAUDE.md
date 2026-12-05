@@ -117,6 +117,11 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
     Barre : piste = textes du thème, remplie jusqu'aux distribués ; vert = points acquis
     (moyenne des évaluations /20), rouge pâle = non atteints, gris = sans évaluation.
     Toujours des PDF, jamais de tableur ; pas de vocabulaire dans le suivi.
+    Noms d'élèves ramenés au nom exact du Sheet « Élèves » au chargement (`cleNom` : espaces, majuscules,
+    accents). Après l'enregistrement d'une note, la ligne seule est mise à jour (pas de redessin du tableau,
+    qui effaçait une note en cours de saisie) ; une note gardée dans le navigateur mais absente du Sheet est
+    réaffichée et renvoyée au chargement. Fenêtre < 1180 px : boutons en ligne au-dessus du tableau ;
+    le tableau défile au lieu de passer sous les boutons.
     Nom du fichier PDF : « Prénom NOM - Nom du bouton » (ou « Classe 17 - … ») : le titre
     de la page est changé le temps de l'impression (Chrome nomme le PDF d'après lui).
 - `courriers.html` = **Courriers aux parents** (absente des menus, lien depuis le Suivi) :

@@ -312,9 +312,21 @@
         // Impressions du Sheet + celles de ce navigateur pas encore envoyées
         var parId = {};
         lireImpressions().forEach(function(e) { if (e && e.id) parId[e.id] = e; });
-        distantes.forEach(function(e) { parId[e.id] = Object.assign(parId[e.id] || {}, e); });
+        var aRenvoyer = [];
+        distantes.forEach(function(e) {
+          var local = parId[e.id];
+          // Note gardée dans ce navigateur mais pas arrivée dans le Sheet : on la garde et on la renvoie
+          var garder = local && local.note && !e.note ? { note: local.note, appreciation: local.appreciation || e.appreciation } : null;
+          parId[e.id] = Object.assign(local || {}, e, garder || {});
+          if (garder) aRenvoyer.push(parId[e.id]);
+        });
+        setTimeout(function() { aRenvoyer.reduce(function(p, e) { return p.then(function() { return majOuCreer(e).catch(function() {}); }); }, Promise.resolve()); }, 1500);
         toutes = Object.keys(parId).map(function(k) { return parId[k]; })
           .sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); });
+        // Un même élève écrit un peu différemment (espaces, majuscules, accents) :
+        // on le ramène au nom exact du Sheet « Élèves », sinon il « disparaît » quand on le cherche
+        var canon = {}; eleves.forEach(function(x) { canon[cleNom(x.nomComplet)] = x.nomComplet; });
+        toutes.forEach(function(e) { var c = canon[cleNom(e.eleve)]; if (c) e.eleve = c; });
         remplirFiltres(); afficher();
       }).catch(function() {
         zoneCode.hidden = true; zoneSuivi.hidden = false;
@@ -369,7 +381,7 @@
     }
 
     // ---------------- Tableau ----------------
-    function afficher() {
+    function majCompte() {
       var liste = filtrees();
       var moy = moyenne(liste), bl = bilanLettres(liste), rc = resumeCompetences(liste);
       compte.textContent = liste.length + ' impression' + (liste.length > 1 ? 's' : '')
@@ -377,6 +389,16 @@
         + (bl.total ? ' · exercices ' + bl.texte + ' (mention ' + libLettre(bl.mention) + ')' : '')
         + (rc.texte ? ' · lectures ' + rc.texte : '')
         + (rc.absences ? ' · absent : ' + rc.absences + ' fiche' + (rc.absences > 1 ? 's' : '') : '');
+    }
+    // Une ligne enregistrée : on met juste à jour son type (Évaluation, Exercice…), sans toucher aux autres cases
+    function majLigne(tr, e) {
+      if (estLivret(e)) return;
+      var inf = numerosFiches().num[e.id], td = tr.querySelector('.r-typefiche');
+      if (td) { td.textContent = libType(inf); td.className = 'r-typefiche' + (inf ? ' tf-' + inf.type : ''); }
+    }
+    function afficher() {
+      var liste = filtrees();
+      majCompte();
       // Boutons propres à l'élève
       var el = fEleve.value;
       var clSel = fClasse.value || (el ? classeDe(el) : '');
@@ -436,6 +458,7 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
+    function cleNom(n) { return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
     function trouver(id) { for (var i = 0; i < toutes.length; i++) if (toutes[i].id === id) return toutes[i]; return null; }
 
     // Livret : « dernier chapitre réussi » et « lecture pratique (page-lignes) »
@@ -462,7 +485,7 @@
       var l = lireImpressions(); l.forEach(function(x) { if (x.id === e.id) { x.note = e.note; x.appreciation = e.appreciation; } }); ecrireImpressions(l);
       majOuCreer(e).then(function(d) {
         tr.classList.remove('r-envoi'); tr.classList.toggle('r-erreur', !(d && d.success));
-        if (d && d.success) { afficherAvis('Enregistré.'); afficher(); }
+        if (d && d.success) { afficherAvis('Enregistré.'); majCompte(); majLigne(tr, e); }
         else afficherAvis('Note non enregistrée : ' + ((d && d.message) || 'le script Google ne répond pas') + '.');
       }).catch(function() { tr.classList.remove('r-envoi'); tr.classList.add('r-erreur'); afficherAvis('Note non enregistrée : le script Google ne répond pas.'); });
     }
