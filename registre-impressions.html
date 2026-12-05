@@ -50,12 +50,14 @@
             <div class="suivi-outils-titre" id="titreClasse"></div>
             <button class="k-btn" onclick="tableauNotesClasse()">Tableau des notes (PDF)</button>
             <button class="k-btn" onclick="bilanClasse()">Bilan de classe (PDF)</button>
+            <button class="k-btn" onclick="livretClassePdf()">Méthode Madaniyya (PDF)</button>
           </div>
           <div id="outilsEleve" class="suivi-outils-eleve">
             <div class="suivi-outils-titre" id="titreEleve"></div>
             <button class="k-btn" onclick="releveDeNotes()">Relevé de notes (PDF)</button>
             <button class="k-btn" onclick="bulletinEleve()">Bulletin de suivi (PDF)</button>
             <button class="k-btn" onclick="progressionPdf()">Progression par thème (PDF)</button>
+            <button class="k-btn" onclick="livretElevePdf()">Méthode Madaniyya (PDF)</button>
             <button class="k-btn" onclick="afficherProgression()">Progression (aperçu)</button>
           </div>
           <div class="suivi-astuce" id="astuceEleve">Choisissez une classe ou un élève pour leurs documents (tableau des notes, bilan, relevé, bulletin).</div>
@@ -96,9 +98,61 @@
     var ORDRE_LETTRES = ['TB', 'B', 'C', 'AR'];
     var COMPETENCES = { A: 'Acquis', EC: 'En cours', NA: 'Non acquis' };
 
+    // ---------------- Livret « Méthode Madaniyya » ----------------
+    // Une ligne du suivi par élève (texteId = ID_LIVRET). La case Note contient
+    // « chapitre|page-lignes » : dernier chapitre réussi et lecture pratique (ex. « 14|43-5 »).
+    var ID_LIVRET = 'livret_madaniyya';
+    var LIVRET = { id: ID_LIVRET, titre: 'Méthode Madaniyya', categorie: 'Livret', niveau: '' };
+    var CHAPITRES_LIVRET = [
+      ['Description des sons', ''], ['Les lettres de l\'alphabet', 'حروف الهجاء'], ['La Fatha', 'الفتحة'], ['La Kasra', 'الكسرة'],
+      ['La Dhamma', 'الضمة'], ['L\'Alif de prolongation', 'مد بالألف'], ['Le yaa de prolongation', 'مد بالياء'], ['Le waw de prolongation', 'مد بالواو'],
+      ['Le Petit Alif', 'الألف الصغير'], ['Le petit Waw et Yaa', 'الواو والياء الصغيرة'], ['Le soukoun', 'السكون'], ['La chadda', 'الشدة'],
+      ['La ghunnah', 'الغنة'], ['Les tanwins', 'التنوين'], ['Les grandes prolongations', 'المدود'], ['Le hamza wasl', 'همزة الوصل'],
+      ['Les lettres emphatiques', 'حروف الاستعلاء'], ['Izhâr halqi', 'الإظهار الحلقي'], ['Ikhfâ haqîqi', 'الإخفاء الحقيقي'],
+      ['Préparation lors de l\'ikhfâ', 'مراتب الإخفاء'], ['Idghâm nâqis', 'إدغام ناقص'], ['Idghâm kâmil', 'إدغام كامل'], ['Iqlâb', 'الإقلاب'],
+      ['Les règles du mim', 'أحكام الميم'], ['Autres idghâms', 'إدغام المتماثلين والمتقاربين والمتجانسين'], ['Tanwin avec kasra', 'التنوين المكسور'],
+      ['Les lettres muettes', ''], ['Les arrêts', 'الوقوف'], ['Les signes d\'arrêts', 'علامات الوقف'], ['Règles diverses', '']
+    ];
+    // Lecture pratique : pages du livret et nombre de lignes de chacune
+    var PAGES_LECTURE = [[41, 8], [42, 9], [43, 7], [44, 9], [45, 9]];
+    var LIGNES_LECTURE = PAGES_LECTURE.reduce(function(a, p) { return a + p[1]; }, 0);
+    function estLivret(e) { return e && e.texteId === ID_LIVRET; }
+    function lireLivret(note) {
+      var parts = String(note || '').split('|'), r = { ch: null, page: null, lignes: null };
+      var ch = parseInt(parts[0], 10); if (!isNaN(ch)) r.ch = Math.max(0, Math.min(CHAPITRES_LIVRET.length, ch));
+      var m = String(parts[1] || '').match(/(\d+)\s*[-–\/ ]\s*(\d+)/);
+      if (m) { r.page = +m[1]; r.lignes = +m[2]; }
+      return r;
+    }
+    function ecrireLivret(ch, lecture) {
+      var c = parseInt(ch, 10), m = String(lecture || '').match(/(\d+)\s*[-–\/ ]\s*(\d+)/);
+      var a = isNaN(c) ? '' : String(Math.max(0, Math.min(CHAPITRES_LIVRET.length, c))), b = m ? m[1] + '-' + m[2] : '';
+      return (a || b) ? a + '|' + b : '';
+    }
+    function lignesLuesLecture(r) {   // lignes lues sur l'ensemble de la lecture pratique
+      if (r.page == null) return null;
+      var n = 0;
+      PAGES_LECTURE.forEach(function(p) { if (p[0] < r.page) n += p[1]; else if (p[0] === r.page) n += Math.min(p[1], r.lignes || 0); });
+      return Math.min(n, LIGNES_LECTURE);
+    }
+    function libLecture(r) { return r.page == null ? '—' : 'page ' + r.page + ', ' + r.lignes + ' ligne' + (r.lignes > 1 ? 's' : ''); }
+    // État d'un élève : dernière valeur saisie (par date) pour le chapitre et pour la lecture
+    function etatLivret(nom) {
+      var l = toutes.filter(function(e) { return e.eleve === nom && estLivret(e); }).sort(ordreChrono);
+      var etat = { ch: null, page: null, lignes: null, date: '', historique: [] };
+      l.forEach(function(e) {
+        var r = lireLivret(e.note);
+        if (r.ch != null) etat.ch = r.ch;
+        if (r.page != null) { etat.page = r.page; etat.lignes = r.lignes; }
+        if (r.ch != null || r.page != null) { etat.date = e.date; etat.historique.push({ date: e.date, r: r, appreciation: e.appreciation || '' }); }
+      });
+      return etat;
+    }
+
     function normaliserNote(v) {
       var t = String(v == null ? '' : v).trim();
       if (!t) return '';
+      if (t.indexOf('|') !== -1) return t;   // livret : « chapitre|page-lignes »
       var u = t.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.\s]+/g, ' ').trim();
       var alias = { 'TB': 'TB', 'T B': 'TB', 'TRES BIEN': 'TB', 'B': 'B', 'BIEN': 'B', 'C': 'C', 'AB': 'C', 'ASSEZ BIEN': 'C',
         'AR': 'AR', 'A REVOIR': 'AR', 'AREVOIR': 'AR', 'R': 'AR', 'A': 'A', 'ACQUIS': 'A', 'EC': 'EC', 'EN COURS': 'EC',
@@ -111,6 +165,7 @@
     function typeNote(v) {
       var n = normaliserNote(v);
       if (!n) return 'vide';
+      if (n.indexOf('|') !== -1) return 'livret';
       if (LETTRES[n]) return 'lettre';
       if (COMPETENCES[n]) return 'comp';
       if (n === 'ABS') return 'abs';
@@ -151,7 +206,7 @@
     // Lectures (compétences) et absences
     function resumeCompetences(liste) {
       var c = { A: 0, EC: 0, NA: 0, ABS: 0 };
-      liste.forEach(function(e) { var n = normaliserNote(e.note); if (!n) c.ABS++; else if (c[n] !== undefined) c[n]++; });   // vide = absent
+      liste.forEach(function(e) { if (estLivret(e)) return; var n = normaliserNote(e.note); if (!n) c.ABS++; else if (c[n] !== undefined) c[n]++; });   // vide = absent
       // Mention globale en toutes lettres : la compétence la plus fréquente
       // (à égalité : celle du milieu de la série, comme pour les lettres)
       var ordre = ['A', 'EC', 'NA'], serie = [];
@@ -341,15 +396,16 @@
       liste.forEach(function(e) {
         var inf = N.num[e.id];
         html += '<tr data-id="' + esc(e.id) + '">'
-          + '<td class="r-typefiche' + (inf ? ' tf-' + inf.type : '') + '">' + esc(libType(inf)) + '</td>'
+          + '<td class="r-typefiche' + (inf ? ' tf-' + inf.type : '') + '">' + (estLivret(e) ? 'Livret' : esc(libType(inf))) + '</td>'
           + '<td class="r-date">' + esc(dateFr(e.date, true)) + '</td>'
           + '<td class="r-doux">' + filtreLien('fClasse', e.classe, esc(e.classe || '')) + '</td>'
           + '<td class="r-eleve">' + filtreLien('fEleve', e.eleve, esc(affNom(e.eleve))) + '</td>'
           + '<td>' + (e.theme ? filtreLien('fTheme', e.theme, '<span class="k-theme"><span class="d">#</span>' + esc(e.theme) + '</span>') : '') + '</td>'
           + '<td>' + filtreLien('fTexte', e.texteId, esc(sansNum(e.titre)))
-          +   ' <a class="r-ouvrir" href="/medit/texte.html?id=' + encodeURIComponent(e.texteId) + '" target="_blank" title="Ouvrir le texte">↗</a></td>'
+          +   (estLivret(e) ? '' : ' <a class="r-ouvrir" href="/medit/texte.html?id=' + encodeURIComponent(e.texteId) + '" target="_blank" title="Ouvrir le texte">↗</a>') + '</td>'
           + '<td class="r-doux">' + filtreLien('fNiveau', e.niveau, esc(e.niveau)) + '</td>'
-          + '<td><input class="r-note nt-' + typeNote(e.note) + ' nt-' + esc(normaliserNote(e.note)) + '" value="' + esc(e.note || '') + '" placeholder="…" onchange="enregistrerNote(this)"></td>'
+          + (estLivret(e) ? caseLivret(e)
+            : '<td><input class="r-note nt-' + typeNote(e.note) + ' nt-' + esc(normaliserNote(e.note)) + '" value="' + esc(e.note || '') + '" placeholder="…" onchange="enregistrerNote(this)"></td>')
           + '<td><input class="r-appr" value="' + esc(e.appreciation || '') + '" placeholder="…" onchange="enregistrerNote(this)"></td>'
           + '<td><button class="r-suppr" title="Supprimer" onclick="supprimer(\'' + esc(e.id) + '\')">×</button></td>'
           + '</tr>';
@@ -382,13 +438,25 @@
 
     function trouver(id) { for (var i = 0; i < toutes.length; i++) if (toutes[i].id === id) return toutes[i]; return null; }
 
+    // Livret : « dernier chapitre réussi » et « lecture pratique (page-lignes) »
+    function caseLivret(e) {
+      var r = lireLivret(e.note);
+      return '<td class="r-livret"><input class="r-ch" value="' + (r.ch == null ? '' : r.ch) + '" placeholder="ch." title="Dernier chapitre réussi (1 à '
+        + CHAPITRES_LIVRET.length + ')" onchange="enregistrerNote(this)">'
+        + '<input class="r-lp" value="' + (r.page == null ? '' : r.page + '-' + r.lignes) + '" placeholder="p-l" title="Lecture pratique : page-lignes (ex. 43-5)" onchange="enregistrerNote(this)"></td>';
+    }
+
     function enregistrerNote(champ) {
       var tr = champ.closest('tr'), e = trouver(tr.getAttribute('data-id')); if (!e) return;
-      e.note = normaliserNote(tr.querySelector('.r-note').value);
       e.appreciation = (tr.querySelector('.r-appr').value || '').trim();
-      var champNote = tr.querySelector('.r-note');
-      champNote.value = e.note;
-      champNote.className = 'r-note nt-' + typeNote(e.note) + ' nt-' + e.note;
+      if (estLivret(e)) {
+        e.note = ecrireLivret(tr.querySelector('.r-ch').value, tr.querySelector('.r-lp').value);
+      } else {
+        e.note = normaliserNote(tr.querySelector('.r-note').value);
+        var champNote = tr.querySelector('.r-note');
+        champNote.value = e.note;
+        champNote.className = 'r-note nt-' + typeNote(e.note) + ' nt-' + e.note;
+      }
       tr.classList.add('r-envoi');
       // Copie de ce navigateur à jour aussi (si la fiche n'est pas encore arrivée dans le Sheet)
       var l = lireImpressions(); l.forEach(function(x) { if (x.id === e.id) { x.note = e.note; x.appreciation = e.appreciation; } }); ecrireImpressions(l);
@@ -426,10 +494,11 @@
     function textesParTheme() {
       var parTheme = {};
       textes.forEach(function(t) { (parTheme[t.categorie || 'Sans thème'] = parTheme[t.categorie || 'Sans thème'] || []).push(t); });
-      return Object.keys(parTheme).sort(function(a, b) { return a.localeCompare(b, 'fr'); }).map(function(th) {
+      return [{ theme: 'Livret', textes: [LIVRET] }].concat(Object.keys(parTheme).sort(function(a, b) { return a.localeCompare(b, 'fr'); }).map(function(th) {
         return { theme: th, textes: parTheme[th].slice().sort(function(a, b) { return String(a.titre).localeCompare(String(b.titre), 'fr', { numeric: true }); }) };
-      });
+      }));
     }
+    function texteParId(id) { return id === ID_LIVRET ? LIVRET : (textes.filter(function(x) { return String(x.id) === String(id); })[0] || {}); }
     function classesDisponibles() {
       var l = [];
       eleves.forEach(function(e) { if (e.classe && l.indexOf(e.classe) === -1) l.push(e.classe); });
@@ -456,25 +525,33 @@
         + '<div class="suivi-form">'
         +   '<label>Élève <select id="aEleve"><option value="">—</option>' + optEleves + '</select></label>'
         +   '<label>Date <input id="aDate" type="date" value="' + aujourd + '"></label>'
-        +   '<label class="large">Texte <select id="aTexte"><option value="">—</option>' + optTextes + '</select></label>'
+        +   '<label class="large">Texte <select id="aTexte" onchange="majAjoutLivret()"><option value="">—</option>' + optTextes + '</select></label>'
         +   '<label>Impression <select id="aMode">' + OPT_MODES + '</select></label>'
-        +   '<label>Note <input id="aNote" placeholder="15, TB, A, Abs…"></label>'
+        +   '<label><span id="aNoteLib">Note</span> <input id="aNote" placeholder="15, TB, A, Abs…"></label>'
+        +   '<label id="aLectureLbl" hidden>Lecture pratique (page-lignes) <input id="aLecture" placeholder="43-5"></label>'
         +   '<label class="large">Appréciation <input id="aAppr"></label>'
         + '</div>'
         + '<div class="suivi-encart-actions"><button class="k-btn bi-ok" onclick="enregistrerAjout()">Enregistrer</button></div>'
         + '</div>';
     }
 
+    function majAjoutLivret() {
+      var livret = aTexte.value === ID_LIVRET;
+      aLectureLbl.hidden = !livret;
+      aNoteLib.textContent = livret ? 'Dernier chapitre réussi' : 'Note';
+      aNote.placeholder = livret ? '1 à ' + CHAPITRES_LIVRET.length : '15, TB, A, Abs…';
+    }
+
     function enregistrerAjout() {
       var nom = aEleve.value, tid = aTexte.value;
       if (!nom) { aEleve.focus(); return; }
       if (!tid) { aTexte.focus(); return; }
-      var t = textes.filter(function(x) { return String(x.id) === tid; })[0] || {};
+      var t = texteParId(tid);
       var d = aDate.value ? new Date(aDate.value + 'T12:00:00') : new Date();
       ajouterLignes([{
         id: 'imp_' + Date.now(), date: d.toISOString(), compte: 'enseignant', eleve: nom, classe: classeDe(nom),
         texteId: tid, titre: t.titre || '', theme: t.categorie || '', niveau: String(t.niveau == null ? '' : t.niveau),
-        mode: aMode.value, note: normaliserNote(aNote.value), appreciation: (aAppr.value || '').trim()
+        mode: aMode.value, note: tid === ID_LIVRET ? ecrireLivret(aNote.value, aLecture.value) : normaliserNote(aNote.value), appreciation: (aAppr.value || '').trim()
       }]);
       afficherAvis('Impression ajoutée pour ' + affNom(nom, ' ') + '.');
     }
@@ -512,7 +589,7 @@
         return '<div class="ajout-theme"><div class="ajout-theme-titre">' + esc(g.theme) + '</div>' + items.map(function(t) {
           var id = String(t.id), coche = choixTextesClasse.indexOf(id) !== -1;
           return '<label class="ajout-texte' + (deja[id] ? ' deja' : '') + '"><input type="checkbox" value="' + esc(id) + '"' + (coche ? ' checked' : '')
-            + ' onchange="cocherTexteClasse(this)"> ' + esc(sansNum(t.titre)) + ' <span class="ajout-niv">niv. ' + esc(t.niveau) + '</span>'
+            + ' onchange="cocherTexteClasse(this)"> ' + esc(sansNum(t.titre)) + (t.niveau !== '' && t.niveau != null ? ' <span class="ajout-niv">niv. ' + esc(t.niveau) + '</span>' : ' <span class="ajout-niv">chapitres et lecture pratique</span>')
             + (deja[id] ? ' <span class="ajout-deja">déjà distribué</span>' : '') + '</label>';
         }).join('') + '</div>';
       }).join('') || '<p class="suivi-vide">Aucun texte trouvé.</p>';
@@ -540,7 +617,7 @@
       var base = Date.now(), n = 0, nouvelles = [];
       // Une minute d'écart par texte : l'ordre des fiches suit l'ordre où les textes ont été cochés
       choixTextesClasse.forEach(function(tid, k) {
-        var t = textes.filter(function(x) { return String(x.id) === tid; })[0] || {};
+        var t = texteParId(tid);
         var dk = new Date(d.getTime() + k * 60000).toISOString();
         noms.forEach(function(nom) {
           nouvelles.push({
@@ -580,7 +657,7 @@
     }
     function classeChoisie() { return fClasse.value || (fEleve.value ? classeDe(fEleve.value) : ''); }
     function lignesClasse(c) {
-      return toutes.filter(function(e) { return e.classe === c; }).sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
+      return toutes.filter(function(e) { return e.classe === c && !estLivret(e); }).sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
     }
     function textesDeLaClasse(c) {   // textes distribués à la classe, dans l'ordre chronologique
       var vus = {}, res = [];
@@ -688,7 +765,7 @@
     // ---------------- Outils de l'élève choisi ----------------
     function lignesEleve() {
       var el = fEleve.value;
-      return toutes.filter(function(e) { return e.eleve === el; })
+      return toutes.filter(function(e) { return e.eleve === el && !estLivret(e); })
         .sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
     }
 
@@ -765,9 +842,75 @@
         blocMoyenne(lignes, el) + LEGENDE_NOTES + SIGNATURES_ELEVE);
     }
 
+    // ---------------- Méthode Madaniyya : PDF ----------------
+    function barreSimple(part) {   // part entre 0 et 1
+      var x = Math.max(0, Math.min(1, part || 0)) * 100;
+      return '<span class="barre"><span class="b-acquis" style="width:' + x.toFixed(1) + '%"></span></span>';
+    }
+    var NB_CH = CHAPITRES_LIVRET.length;
+    var LEGENDE_LIVRET = '<p class="note-bas">Méthode Madaniyya pour apprendre à lire le Coran avec tajwid (W. Khan) : ' + NB_CH + ' chapitres, '
+      + 'puis lecture pratique (pages ' + PAGES_LECTURE[0][0] + ' à ' + PAGES_LECTURE[PAGES_LECTURE.length - 1][0] + ', ' + LIGNES_LECTURE + ' lignes). '
+      + '« Réussi » : chapitre validé par l\'enseignant ; « en cours » : chapitre suivant.</p>';
+
+    function livretElevePdf() {
+      var el = fEleve.value, et = etatLivret(el);
+      if (et.ch == null && et.page == null) { alert('Aucun chapitre saisi pour cet élève dans la Méthode Madaniyya.'); return; }
+      var ch = et.ch || 0, lus = lignesLuesLecture(et);
+      // Date à laquelle chaque chapitre a été atteint
+      var dateCh = {};
+      et.historique.forEach(function(h) { if (h.r.ch != null) for (var k = 1; k <= h.r.ch; k++) if (!dateCh[k]) dateCh[k] = h.date; });
+      var moitie = Math.ceil(NB_CH / 2);
+      function cellules(i) {
+        if (i >= NB_CH) return '<td></td><td></td><td></td>';
+        var n = i + 1, c = CHAPITRES_LIVRET[i];
+        var etat = n <= ch ? '<span class="ok">Réussi</span>' + (dateCh[n] ? ' <span class="t">' + esc(dateFr(dateCh[n], true)) + '</span>' : '')
+          : n === ch + 1 ? '<span class="encours">En cours</span>' : '';
+        return '<td class="c">' + n + '</td><td' + (n <= ch ? ' class="fait"' : '') + '>' + esc(c[0]) + (c[1] ? ' <span class="ar">' + c[1] + '</span>' : '') + '</td><td class="n">' + etat + '</td>';
+      }
+      var corps = '';
+      for (var i = 0; i < moitie; i++) corps += '<tr>' + cellules(i) + cellules(i + moitie).replace('<td class="c">', '<td class="c sep">').replace('<td></td><td></td><td></td>', '<td class="sep"></td><td></td><td></td>') + '</tr>';
+      var synthese = '<table class="synthese"><thead><tr><th>Chapitres réussis</th><th>Progression</th><th>Lecture pratique</th><th>Progression</th></tr></thead><tbody><tr>'
+        + '<td><b>' + ch + ' / ' + NB_CH + '</b>' + (ch ? '<div class="t">dernier : ' + esc(CHAPITRES_LIVRET[ch - 1][0]) + '</div>' : '') + '</td>'
+        + '<td class="cbarre">' + barreSimple(ch / NB_CH) + '<div class="t">' + Math.round(ch / NB_CH * 100) + ' %</div></td>'
+        + '<td><b>' + esc(libLecture(et)) + '</b></td>'
+        + '<td class="cbarre">' + (lus == null ? '—' : barreSimple(lus / LIGNES_LECTURE) + '<div class="t">' + lus + ' / ' + LIGNES_LECTURE + ' lignes</div>') + '</td>'
+        + '</tr></tbody></table>';
+      var histo = et.historique.length ? '<div class="histo"><div class="encadre-titre">Suivi</div><table><tbody>' + et.historique.slice(-5).map(function(h) {
+        return '<tr><td class="d">' + esc(dateFr(h.date, true)) + '</td><td>' + (h.r.ch != null ? 'chapitre ' + h.r.ch + ' réussi' : '') + '</td>'
+          + '<td>' + (h.r.page != null ? 'lecture ' + esc(libLecture(h.r)) : '') + '</td><td class="a">' + esc(h.appreciation) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' : '';
+      documentPdf('Méthode Madaniyya', affNom(el, ' ') + ' - Méthode Madaniyya', ficheEleve(el, et.historique.length ? periodeDe(et.historique) : '—'),
+        '<th>N°</th><th>Chapitre</th><th>État</th><th class="sep">N°</th><th>Chapitre</th><th>État</th>', corps,
+        synthese + histo + LEGENDE_LIVRET + SIGNATURES_ELEVE, { compact: true });
+    }
+
+    function livretClassePdf() {
+      var c = classeChoisie(), noms = elevesDeClasse(c);
+      var etats = noms.map(function(nom) { return { nom: nom, et: etatLivret(nom) }; });
+      if (!etats.some(function(x) { return x.et.ch != null || x.et.page != null; })) { alert('Aucun chapitre saisi pour la classe ' + libClasse(c) + ' dans la Méthode Madaniyya.'); return; }
+      var corps = etats.map(function(x, i) {
+        var et = x.et, ch = et.ch || 0, lus = lignesLuesLecture(et);
+        return '<tr><td class="c">' + (i + 1) + '</td><td><b>' + esc(affNom(x.nom, ' ')) + '</b></td>'
+          + '<td class="n"><b>' + (et.ch == null ? '—' : ch + ' / ' + NB_CH) + '</b>' + (ch ? '<div class="t">' + esc(CHAPITRES_LIVRET[ch - 1][0]) + '</div>' : '') + '</td>'
+          + '<td class="cbarre" style="width:32%">' + barreSimple(ch / NB_CH) + '</td>'
+          + '<td class="n">' + esc(libLecture(et)) + (lus == null ? '' : '<div class="t">' + lus + ' / ' + LIGNES_LECTURE + ' lignes</div>') + '</td>'
+          + '<td class="d">' + (et.date ? esc(dateFr(et.date, true)) : '—') + '</td><td class="libre"></td></tr>';
+      }).join('');
+      var avec = etats.filter(function(x) { return x.et.ch != null; });
+      var moy = avec.length ? avec.reduce(function(a, x) { return a + x.et.ch; }, 0) / avec.length : null;
+      var synthese = '<table class="synthese"><thead><tr><th>Élèves suivis</th><th>Chapitre moyen</th><th>Plus avancé</th><th>Lecture pratique commencée</th></tr></thead><tbody><tr>'
+        + '<td><b>' + avec.length + ' / ' + noms.length + '</b></td>'
+        + '<td><b>' + (moy == null ? '—' : String(Math.round(moy * 10) / 10).replace('.', ',') + ' / ' + NB_CH) + '</b></td>'
+        + '<td><b>' + (avec.length ? Math.max.apply(null, avec.map(function(x) { return x.et.ch; })) + ' / ' + NB_CH : '—') + '</b></td>'
+        + '<td><b>' + etats.filter(function(x) { return x.et.page != null; }).length + ' élève(s)</b></td></tr></tbody></table>';
+      documentPdf('Méthode Madaniyya', libClasse(c) + ' - Méthode Madaniyya', ficheClasse(c, '—'),
+        '<th>N°</th><th>Élève</th><th>Chapitre réussi</th><th>Progression</th><th>Lecture pratique</th><th>Mise à jour</th><th>Observation</th>', corps,
+        synthese + LEGENDE_LIVRET + SIGNATURES_CLASSE, { paysage: true, compact: true });
+    }
+
     // Tableau affiché (avec les filtres choisis) en PDF
     function tableauPdf() {
-      var liste = filtrees().slice().sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
+      var liste = filtrees().filter(function(e) { return !estLivret(e); }).sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
       if (!liste.length) { alert('Aucune ligne à mettre en PDF.'); return; }
       var filtres = [['Classe', fClasse.value ? libClasse(fClasse.value) : ''], ['Élève', fEleve.value ? affNom(fEleve.value, ' ') : ''], ['Texte', fTexte.value ? fTexte.options[fTexte.selectedIndex].text : ''],
                      ['Niveau', fNiveau.value], ['Thème', fTheme.value]].filter(function(f) { return f[1]; });
@@ -834,14 +977,18 @@
         + '.legende{display:flex;flex-wrap:wrap;gap:1mm 6mm;margin-top:4mm;font-size:9pt}.legende i{color:#7a705f}'
         + '.note-bas{font-size:8.5pt;font-style:italic;color:#7a705f;margin-top:3mm}'
         + '.paysage .encadre{float:left;width:52%;height:24mm;margin-top:5mm}.paysage .sign{margin:5mm 0 0 56%;gap:6mm}.paysage .sign div{padding-bottom:17mm}'
+        + '.ok{color:#2d6a4f;font-family:"Cormorant SC",serif;font-weight:700}.encours{color:#9a7b3c;font-family:"Cormorant SC",serif;font-weight:700}'
+        + 'td.fait{color:#1a1712}.ar{font-family:"Amiri",serif;font-size:10pt;color:#5a5244;direction:rtl;unicode-bidi:isolate}'
+        + '.histo{margin-top:6mm;break-inside:avoid}.histo table{border-top:.2mm solid #1a1712;border-bottom:.2mm solid #1a1712;font-size:9.5pt}.histo td{padding:1.2mm 2mm}'
+        + '.compact tbody td{padding:.9mm 2mm;white-space:nowrap}.compact h1{font-size:18pt}.compact .ent{margin-bottom:3mm}.compact .ent-filet{margin:2mm auto 2mm}.compact .fiche{margin-bottom:4mm}.compact .encadre{height:20mm;margin-top:4mm}.compact .sign{margin-top:5mm}.compact .sign div{padding-bottom:11mm}.compact .histo{margin-top:4mm}.compact .synthese{margin-top:4mm}'
         + '.rg{font-size:9.5pt;margin-top:.6mm;white-space:nowrap}'
         + '.encadre{margin-top:5mm;height:26mm;border:.25mm solid #1a1712;padding:2mm 3mm;break-inside:avoid}'
         + '.encadre-titre{font-family:"Cormorant SC",serif;letter-spacing:1px;font-weight:600;color:#5a5244}'
         + '.sign{display:flex;justify-content:space-between;gap:10mm;margin-top:12mm;font-family:"Cormorant SC",serif;color:#5a5244;letter-spacing:1px;break-inside:avoid}'
         + '.sign div{flex:1;text-align:center;padding-bottom:16mm;border-bottom:.2mm solid #1a1712}';
       var html = '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>' + esc(nomFichier) + '</title>'
-        + '<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@500;600;700&display=swap" rel="stylesheet">'
-        + '<style>' + css + '</style></head><body' + (opts.paysage ? ' class="paysage"' : '') + '>'
+        + '<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">'
+        + '<style>' + css + '</style></head><body class="' + (opts.paysage ? 'paysage' : '') + (opts.compact ? ' compact' : '') + '">'
         + '<div class="ent"><div class="ent-prog">Programme Kitab wa Hikmah</div><div class="ent-ecole">École Va &amp; Vie</div>'
         + '<div class="ent-filet"></div><div class="orn">❦</div><h1>' + esc(titre) + '</h1><div class="ent-annee">Année scolaire ' + anneeScolaire() + '</div></div>'
         + '<div class="fiche">' + ficheHtml + '</div>'

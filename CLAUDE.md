@@ -140,6 +140,15 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 
 ## Notation (suivi des élèves)
 
+- **Livret « Méthode Madaniyya »** (W. Khan, 30 chapitres + lecture pratique pages 41-45, 42 lignes) :
+  proposé en tête des textes dans « Ajouter pour une classe / un élève » (`ID_LIVRET = 'livret_madaniyya'`,
+  `CHAPITRES_LIVRET`, `PAGES_LECTURE`). Dans le tableau, deux cases : **dernier chapitre réussi** et
+  **lecture pratique** « page-lignes » (ex. 43-5) ; stocké dans la case Note sous la forme « 14|43-5 ».
+  Jamais compté dans les notes ni les absences, exclu des relevés/bulletins/tableaux de notes.
+  PDF « Méthode Madaniyya » : élève (30 chapitres en 2 colonnes, Réussi + date / En cours, barres
+  chapitres et lecture, suivi daté, appréciation, signatures, 1 page) et classe (paysage : chapitre, barre,
+  lecture, mise à jour, observation ; synthèse). État = dernière valeur saisie par date (`etatLivret`).
+
 - Une seule case « Note », reconnue automatiquement, **jamais de conversion** :
   Évaluations = note /20 → moyenne /20 ; Exercices = lettres TB · B · C · AR →
   compte par lettre + mention globale (lettre du milieu) ; Lectures = A · EC · NA
