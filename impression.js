@@ -1824,6 +1824,11 @@ body { font-size: 12pt; }
 .exos-2col-pages .ordre-cell-texte, .exos-2col-pages .ordre-cell-pointille { white-space: normal; }
 .exos-2col-pages .relier-zone-lignes { margin-left: 22px; }
 .exos-2col-pages .relier-lignes-grid { gap: 24px; }
+/* Tableaux Ncol:/case: (même 1 case par ligne) : se coupent ligne par ligne, aussi en deux colonnes */
+.exo.exo-col, .exos-2col .exo.exo-col, .exos-2col-pages .exo.exo-col {
+  break-inside: auto !important; page-break-inside: auto !important; display: block !important;
+}
+.exo.exo-col .col-table-lignes, .exo.exo-col .col-ligne + .col-ligne { break-before: auto; }
 /* Remettre dans l'ordre : peut se couper entre deux pages/colonnes (ligne par ligne) */
 .exo.exo-ordre, .exos-2col .exo.exo-ordre, .exos-2col-pages .exo.exo-ordre {
   break-inside: auto !important; page-break-inside: auto !important;
