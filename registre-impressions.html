@@ -57,6 +57,7 @@
             <button class="k-btn" onclick="releveDeNotes()">Relevé de notes (PDF)</button>
             <button class="k-btn" onclick="bulletinEleve()">Bulletin de suivi (PDF)</button>
             <button class="k-btn" onclick="progressionPdf()">Progression par thème (PDF)</button>
+            <button class="k-btn" onclick="ouvrirLeconLivret()">＋ Leçon Madaniyya finie</button>
             <button class="k-btn" onclick="livretElevePdf()">Méthode Madaniyya (PDF)</button>
             <button class="k-btn" onclick="afficherProgression()">Progression (aperçu)</button>
           </div>
@@ -919,6 +920,46 @@
       documentPdf('Relevé de notes', affNom(el, ' ') + ' - Relevé de notes', ficheEleve(el, periodeDe(lignes)),
         '<th>Type</th><th>Date</th><th>Thème</th><th>Texte</th><th>Niv.</th><th>Note</th><th>Appréciation</th>', corps,
         blocMoyenne(lignes, el) + LEGENDE_NOTES + SIGNATURES_ELEVE);
+    }
+
+    // ---------------- Méthode Madaniyya : indiquer une leçon finie (élève choisi) ----------------
+    // Chaque saisie crée une étape datée (nouvelle ligne « Livret ») : le PDF retrace ainsi les dates.
+    function ouvrirLeconLivret() {
+      var el = fEleve.value; if (!el) return;
+      var et = etatLivret(el), ch = et.ch || 0;
+      var opts = CHAPITRES_LIVRET.map(function(c, i) {
+        var n = i + 1;
+        return '<option value="' + n + '"' + (n === Math.min(ch + 1, CHAPITRES_LIVRET.length) ? ' selected' : '') + '>' + n + '. ' + esc(c[0]) + (n <= ch ? ' (déjà réussi)' : '') + '</option>';
+      }).join('');
+      var aujourd = new Date().toISOString().slice(0, 10);
+      encart.innerHTML = '<div class="suivi-encart">'
+        + '<div class="suivi-encart-titre">méthode madaniyya · ' + esc(affNom(el, ' ')) + '<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
+        + '<p class="suivi-option">Actuellement : ' + (ch ? 'chapitre <b>' + ch + '</b> réussi (' + esc(CHAPITRES_LIVRET[ch - 1][0]) + ')' : 'aucun chapitre réussi')
+        + ' · lecture pratique : ' + esc(libLecture(et)) + '</p>'
+        + '<div class="suivi-form">'
+        +   '<label class="large">Leçon finie (dernier chapitre réussi) <select id="lChapitre"><option value="">— pas de changement —</option>' + opts + '</select></label>'
+        +   '<label>Date <input id="lDate" type="date" value="' + aujourd + '"></label>'
+        +   '<label>Lecture pratique (page-lignes) <input id="lLecture" placeholder="43-5" value="' + (et.page == null ? '' : et.page + '-' + et.lignes) + '"></label>'
+        +   '<label class="large">Appréciation <input id="lAppr"></label>'
+        + '</div>'
+        + '<div class="suivi-encart-actions"><button class="k-btn bi-ok" onclick="enregistrerLeconLivret()">Enregistrer</button></div>'
+        + '</div>';
+    }
+    function enregistrerLeconLivret() {
+      var el = fEleve.value, et = etatLivret(el);
+      var lecture = (lLecture.value || '').trim(), lectureAvant = et.page == null ? '' : et.page + '-' + et.lignes;
+      // On n'enregistre la lecture que si elle a changé (sinon l'historique se répète)
+      var note = ecrireLivret(lChapitre.value, lecture !== lectureAvant ? lecture : '');
+      if (!note) { lChapitre.focus(); afficherAvis('Choisissez la leçon finie ou indiquez la lecture pratique.'); return; }
+      var d = lDate.value ? new Date(lDate.value + 'T12:00:00') : new Date();
+      ajouterLignes([{
+        id: 'imp_' + Date.now(), date: d.toISOString(), compte: 'enseignant', eleve: el, classe: classeDe(el),
+        texteId: ID_LIVRET, titre: LIVRET.titre, theme: LIVRET.categorie, niveau: '', mode: 'complet',
+        note: note, appreciation: (lAppr.value || '').trim()
+      }]);
+      var r = lireLivret(note);
+      afficherAvis(affNom(el, ' ') + ' : ' + (r.ch != null ? 'chapitre ' + r.ch + ' réussi' : '') + (r.ch != null && r.page != null ? ', ' : '')
+        + (r.page != null ? 'lecture ' + libLecture(r) : '') + '.');
     }
 
     // ---------------- Méthode Madaniyya : PDF ----------------

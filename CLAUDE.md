@@ -163,6 +163,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Rythme / progression **bonne · moyenne · lente** selon l'écart au chapitre moyen de la classe
   (écart ≥ max(2, 15 %) ; au moins 2 élèves suivis). PDF classe en portrait, une ligne par élève.
   Format `compact` : encadré d'appréciation à gauche et signatures à droite → tout tient sur 1 page.
+  Élève choisi : bouton **« ＋ Leçon Madaniyya finie »** (`ouvrirLeconLivret`) : état actuel, liste des 30
+  leçons (la suivante présélectionnée, « déjà réussi » signalé), **date modifiable**, lecture pratique,
+  appréciation ; chaque saisie = nouvelle ligne « Livret » datée (étapes et dates dans le PDF).
 
 - Une seule case « Note », reconnue automatiquement, **jamais de conversion** :
   Évaluations = note /20 → moyenne /20 ; Exercices = lettres TB · B · C · AR →
