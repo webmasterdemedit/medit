@@ -283,56 +283,111 @@
     }
     champCode.addEventListener('keydown', function(e) { if (e.key === 'Enter') validerCode(); });
 
+    // ---------------- Chargement : copie gardée + mise à jour ----------------
+    // La page s'affiche tout de suite avec la dernière copie gardée dans ce navigateur,
+    // puis se met à jour depuis le Sheet. Si le script Google ne répond pas, la copie reste affichée.
+    var CLE_CACHE_SUIVI = 'suivi_cache_v1';
+    function lireCacheSuivi() { try { return JSON.parse(localStorage.getItem(CLE_CACHE_SUIVI) || 'null'); } catch (e) { return null; } }
+    function ecrireCacheSuivi(o) { try { localStorage.setItem(CLE_CACHE_SUIVI, JSON.stringify(o)); } catch (e) {} }
+    function etatSuivi(texte) {
+      var b = document.getElementById('etatSuivi');
+      if (!b) { b = document.createElement('div'); b.id = 'etatSuivi'; b.className = 'suivi-etat'; compte.parentNode.insertBefore(b, compte); }
+      b.innerHTML = texte || ''; b.hidden = !texte;
+    }
+
+    function appliquerDonnees(elevesSheet, classesSheet, distantes) {
+      eleves = elevesSheet || [];
+      infosClasses = classesSheet || {};
+      // Impressions du Sheet + celles de ce navigateur pas encore envoyées
+      var parId = {};
+      lireImpressions().forEach(function(e) { if (e && e.id) parId[e.id] = e; });
+      var aRenvoyer = [];
+      (distantes || []).forEach(function(e) {
+        var local = parId[e.id];
+        // Note gardée dans ce navigateur mais pas arrivée dans le Sheet : on la garde et on la renvoie
+        var garder = local && local.note && !e.note ? { note: local.note, appreciation: local.appreciation || e.appreciation } : null;
+        parId[e.id] = Object.assign({}, local || {}, e, garder || {});
+        if (garder) aRenvoyer.push(parId[e.id]);
+      });
+      toutes = Object.keys(parId).map(function(k) { return parId[k]; })
+        .sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); });
+      // Un même élève écrit un peu différemment (espaces, majuscules, accents) :
+      // on le ramène au nom exact du Sheet « Élèves », sinon il « disparaît » quand on le cherche
+      var canon = {}; eleves.forEach(function(x) { canon[cleNom(x.nomComplet)] = x.nomComplet; });
+      toutes.forEach(function(e) { var c = canon[cleNom(e.eleve)]; if (c) e.eleve = c; });
+      return aRenvoyer;
+    }
+
+    // Redessine sans effacer une note en cours de saisie : on attend que le champ soit quitté
+    function afficherQuandLibre() {
+      var a = document.activeElement;
+      if (a && a.tagName === 'INPUT' && registre.contains(a)) {
+        a.addEventListener('blur', function() { setTimeout(afficherQuandLibre, 50); }, { once: true });
+        return;
+      }
+      remplirFiltres(); lireFiltresUrl(); afficher();
+    }
+
     function demarrer() {
       if (!codeClasses()) { zoneCode.hidden = false; zoneSuivi.hidden = true; return; }
+      var cache = lireCacheSuivi(), dejaAffiche = false;
+      if (cache && cache.eleves) {
+        zoneCode.hidden = true; zoneSuivi.hidden = false;
+        appliquerDonnees(cache.eleves, cache.classes, cache.impressions);
+        remplirFiltres(); lireFiltresUrl(); afficher();
+        etatSuivi('Mise à jour depuis le Sheet…');
+        dejaAffiche = true;
+      }
       Promise.all([
         appelEcole('getEleves'),
         appelEcole('getImpressions'),
         DataManager.charger().catch(function() { return {}; })
       ]).then(function(res) {
+        textes = (res[2] && (res[2].tousLesTextes || res[2].textes)) || textes;
+        themes = (res[2] && res[2].themes) || themes;
         if (!res[0] || !res[0].success) {
           if (estRefusCode(res[0])) {
-            // Code vraiment refusé : on le redemande
-            localStorage.removeItem('code_classes');
+            // Code vraiment refusé : on le redemande (et on oublie la copie)
+            localStorage.removeItem('code_classes'); localStorage.removeItem(CLE_CACHE_SUIVI);
             erreurCode.textContent = res[0].message;
             zoneCode.hidden = false; zoneSuivi.hidden = true; return;
           }
-          // Autre souci (script occupé…) : on garde le code et on propose de réessayer
-          zoneCode.hidden = true; zoneSuivi.hidden = false;
-          registre.innerHTML = '<div class="k-vide"><h2>Le script Google ne répond pas pour le moment</h2>'
-            + '<p>' + esc((res[0] && res[0].message) || '') + '</p><button class="k-btn" onclick="location.reload()">Réessayer</button></div>';
+          throw new Error((res[0] && res[0].message) || 'script occupé');
+        }
+        if (!(res[1] && res[1].success)) throw new Error((res[1] && res[1].message) || 'impressions indisponibles');
+        zoneCode.hidden = true; zoneSuivi.hidden = false;
+        var aRenvoyer = appliquerDonnees(res[0].eleves, res[0].classes, res[1].impressions);
+        ecrireCacheSuivi({ date: new Date().toISOString(), eleves: eleves, classes: infosClasses, impressions: res[1].impressions });
+        etatSuivi('');
+        if (dejaAffiche) afficherQuandLibre(); else { remplirFiltres(); lireFiltresUrl(); afficher(); }
+        setTimeout(function() { aRenvoyer.reduce(function(p, e) { return p.then(function() { return majOuCreer(e).catch(function() {}); }); }, Promise.resolve()); }, 1500);
+      }).catch(function(err) {
+        zoneCode.hidden = true; zoneSuivi.hidden = false;
+        if (dejaAffiche) {
+          etatSuivi('Le script Google ne répond pas : affichage de la copie du ' + esc(new Date(cache.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }))
+            + '. <button class="k-btn" onclick="location.reload()">Réessayer</button>');
           return;
         }
-        zoneCode.hidden = true; zoneSuivi.hidden = false;
-        eleves = res[0].eleves || [];
-        infosClasses = res[0].classes || {};
-        var distantes = (res[1] && res[1].success && res[1].impressions) || [];
-        textes = (res[2] && (res[2].tousLesTextes || res[2].textes)) || [];
-        themes = (res[2] && res[2].themes) || [];
-        // Impressions du Sheet + celles de ce navigateur pas encore envoyées
-        var parId = {};
-        lireImpressions().forEach(function(e) { if (e && e.id) parId[e.id] = e; });
-        var aRenvoyer = [];
-        distantes.forEach(function(e) {
-          var local = parId[e.id];
-          // Note gardée dans ce navigateur mais pas arrivée dans le Sheet : on la garde et on la renvoie
-          var garder = local && local.note && !e.note ? { note: local.note, appreciation: local.appreciation || e.appreciation } : null;
-          parId[e.id] = Object.assign(local || {}, e, garder || {});
-          if (garder) aRenvoyer.push(parId[e.id]);
-        });
-        setTimeout(function() { aRenvoyer.reduce(function(p, e) { return p.then(function() { return majOuCreer(e).catch(function() {}); }); }, Promise.resolve()); }, 1500);
-        toutes = Object.keys(parId).map(function(k) { return parId[k]; })
-          .sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); });
-        // Un même élève écrit un peu différemment (espaces, majuscules, accents) :
-        // on le ramène au nom exact du Sheet « Élèves », sinon il « disparaît » quand on le cherche
-        var canon = {}; eleves.forEach(function(x) { canon[cleNom(x.nomComplet)] = x.nomComplet; });
-        toutes.forEach(function(e) { var c = canon[cleNom(e.eleve)]; if (c) e.eleve = c; });
-        remplirFiltres(); afficher();
-      }).catch(function() {
-        zoneCode.hidden = true; zoneSuivi.hidden = false;
-        registre.innerHTML = '<div class="k-vide"><h2>Connexion impossible au script Google</h2>'
-          + '<button class="k-btn" onclick="location.reload()">Réessayer</button></div>';
+        registre.innerHTML = '<div class="k-vide"><h2>Le script Google ne répond pas pour le moment</h2>'
+          + '<p>' + esc((err && err.message) || '') + '</p><button class="k-btn" onclick="location.reload()">Réessayer</button></div>';
       });
+    }
+
+    // ---------------- Filtres dans l'adresse de la page ----------------
+    // ?classe=C17&eleve=…&texte=…&niveau=…&theme=… : F5 ou un favori redonne la même vue
+    var FILTRES_URL = [['classe', 'fClasse'], ['eleve', 'fEleve'], ['texte', 'fTexte'], ['niveau', 'fNiveau'], ['theme', 'fTheme']];
+    var _urlLue = false;
+    function lireFiltresUrl() {
+      if (_urlLue) return; _urlLue = true;
+      var q = new URLSearchParams(location.search);
+      if (q.get('classe')) { fClasse.value = q.get('classe'); remplirFiltres(); }
+      FILTRES_URL.forEach(function(f) { var v = q.get(f[0]); if (v && f[0] !== 'classe') document.getElementById(f[1]).value = v; });
+    }
+    function majUrl() {
+      var q = new URLSearchParams();
+      FILTRES_URL.forEach(function(f) { var v = document.getElementById(f[1]).value; if (v) q.set(f[0], v); });
+      var s = q.toString(), url = location.pathname + (s ? '?' + s : '');
+      if (url !== location.pathname + location.search) history.replaceState(null, '', url);
     }
 
     // ---------------- Filtres ----------------
@@ -399,6 +454,7 @@
     function afficher() {
       var liste = filtrees();
       majCompte();
+      majUrl();
       // Boutons propres à l'élève
       var el = fEleve.value;
       var clSel = fClasse.value || (el ? classeDe(el) : '');
