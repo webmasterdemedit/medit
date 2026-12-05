@@ -441,7 +441,7 @@ function ajouterBandeEtNumeros(printHtml, texte) {
   if (niv) morceaux.push('niveau ' + niv);
   if (tags.length) morceaux.push(tags.map(function(x) { return '#' + x; }).join('  '));
   var styleBande = 'content: ' + chaineCss(morceaux.join('  ·  ')) + '; writing-mode: sideways-lr; vertical-align: bottom; text-align: left;'
-    + ' padding-bottom: 3cm; font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; font-weight: 600; letter-spacing: 2px; color: #7a705f;';
+    + ' padding-bottom: 3cm; font-family: "Cormorant SC", "EB Garamond", serif; font-size: 15pt; font-weight: 700; letter-spacing: 3px; color: #d9d2c3;';
   var styleNum = 'content: counter(page); vertical-align: bottom; padding-bottom: 0.45cm;'
     + ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1.5px; color: #7a705f;';
   var css = '<style>'
