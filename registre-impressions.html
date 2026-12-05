@@ -44,7 +44,8 @@
 
         <!-- Boutons à droite, au besoin -->
         <aside class="suivi-outils">
-          <button class="k-btn" onclick="ouvrirAjout()">＋ Ajouter une impression</button>
+          <button class="k-btn" onclick="ouvrirAjout()">＋ Ajouter pour un élève</button>
+          <button class="k-btn" onclick="ouvrirAjoutClasse()">＋ Ajouter pour une classe</button>
           <div id="outilsClasse" class="suivi-outils-eleve">
             <div class="suivi-outils-titre" id="titreClasse"></div>
             <button class="k-btn" onclick="tableauNotesClasse()">Tableau des notes (PDF)</button>
@@ -98,7 +99,7 @@
     function normaliserNote(v) {
       var t = String(v == null ? '' : v).trim();
       if (!t) return '';
-      var u = t.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[.\s]+/g, ' ').trim();
+      var u = t.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.\s]+/g, ' ').trim();
       var alias = { 'TB': 'TB', 'T B': 'TB', 'TRES BIEN': 'TB', 'B': 'B', 'BIEN': 'B', 'C': 'C', 'AB': 'C', 'ASSEZ BIEN': 'C',
         'AR': 'AR', 'A REVOIR': 'AR', 'AREVOIR': 'AR', 'R': 'AR', 'A': 'A', 'ACQUIS': 'A', 'EC': 'EC', 'EN COURS': 'EC',
         'NA': 'NA', 'NON ACQUIS': 'NA', 'ABS': 'ABS', 'ABSENT': 'ABS', 'ABSENTE': 'ABS' };
@@ -406,32 +407,42 @@
     function reinitialiser() { fClasse.value = fEleve.value = fTexte.value = fNiveau.value = fTheme.value = ''; encart.innerHTML = ''; remplirFiltres(); afficher(); }
 
     // ---------------- Ajouter une impression (pré-rempli avec l'élève choisi) ----------------
-    function ouvrirAjout() {
-      var el = fEleve.value, cl = el ? classeDe(el) : fClasse.value;
+    // Textes groupés par thème (pour les choix)
+    function textesParTheme() {
       var parTheme = {};
       textes.forEach(function(t) { (parTheme[t.categorie || 'Sans thème'] = parTheme[t.categorie || 'Sans thème'] || []).push(t); });
-      var optTextes = Object.keys(parTheme).sort(function(a, b) { return a.localeCompare(b, 'fr'); }).map(function(th) {
-        return '<optgroup label="' + esc(th) + '">' + parTheme[th].map(function(t) {
+      return Object.keys(parTheme).sort(function(a, b) { return a.localeCompare(b, 'fr'); }).map(function(th) {
+        return { theme: th, textes: parTheme[th].slice().sort(function(a, b) { return String(a.titre).localeCompare(String(b.titre), 'fr', { numeric: true }); }) };
+      });
+    }
+    function classesDisponibles() {
+      var l = [];
+      eleves.forEach(function(e) { if (e.classe && l.indexOf(e.classe) === -1) l.push(e.classe); });
+      return l.sort(function(a, b) { return a.localeCompare(b, 'fr', { numeric: true }); });
+    }
+    var OPT_MODES = '<option value="complet">Texte et exercices</option><option value="exercices">Exercices</option><option value="rappel">Texte seul</option>';
+
+    // ---- Ajouter une impression pour UN élève ----
+    function ouvrirAjout() {
+      var el = fEleve.value, cl = el ? classeDe(el) : fClasse.value;
+      var optTextes = textesParTheme().map(function(g) {
+        return '<optgroup label="' + esc(g.theme) + '">' + g.textes.map(function(t) {
           return '<option value="' + esc(t.id) + '">' + esc(sansNum(t.titre)) + '</option>';
         }).join('') + '</optgroup>';
       }).join('');
-      var classesDispo = [];
-      eleves.forEach(function(e) { if (classesDispo.indexOf(e.classe) === -1) classesDispo.push(e.classe); });
-      classesDispo.sort(function(a, b) { return a.localeCompare(b, 'fr', { numeric: true }); });
-      var optClasses = '<optgroup label="Une classe entière">' + classesDispo.filter(function(c) { return !cl || c === cl; }).map(function(c) {
-        return '<option value="classe:' + esc(c) + '"' + (!el && c === cl ? ' selected' : '') + '>Toute la classe ' + esc(c) + ' (' + elevesDeClasse(c).length + ' élèves)</option>';
-      }).join('') + '</optgroup>';
-      var optEleves = optClasses + '<optgroup label="Un élève">' + eleves.filter(function(e) { return !cl || e.classe === cl; }).map(function(e) {
-        return '<option value="' + esc(e.nomComplet) + '"' + (e.nomComplet === el ? ' selected' : '') + '>' + esc(affNom(e.nomComplet)) + ' · ' + esc(e.classe) + '</option>';
-      }).join('') + '</optgroup>';
+      var optEleves = eleves.filter(function(e) { return !cl || e.classe === cl; })
+        .sort(function(a, b) { return affNom(a.nomComplet).localeCompare(affNom(b.nomComplet), 'fr', { sensitivity: 'base' }); })
+        .map(function(e) {
+          return '<option value="' + esc(e.nomComplet) + '"' + (e.nomComplet === el ? ' selected' : '') + '>' + esc(affNom(e.nomComplet)) + ' · ' + esc(libClasse(e.classe)) + '</option>';
+        }).join('');
       var aujourd = new Date().toISOString().slice(0, 10);
       encart.innerHTML = '<div class="suivi-encart">'
-        + '<div class="suivi-encart-titre">ajouter une impression<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
+        + '<div class="suivi-encart-titre">ajouter une impression pour un élève<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
         + '<div class="suivi-form">'
-        +   '<label>Élève ou classe <select id="aEleve"><option value="">—</option>' + optEleves + '</select></label>'
+        +   '<label>Élève <select id="aEleve"><option value="">—</option>' + optEleves + '</select></label>'
         +   '<label>Date <input id="aDate" type="date" value="' + aujourd + '"></label>'
         +   '<label class="large">Texte <select id="aTexte"><option value="">—</option>' + optTextes + '</select></label>'
-        +   '<label>Impression <select id="aMode"><option value="complet">Texte et exercices</option><option value="exercices">Exercices</option><option value="rappel">Texte seul</option></select></label>'
+        +   '<label>Impression <select id="aMode">' + OPT_MODES + '</select></label>'
         +   '<label>Note <input id="aNote" placeholder="15, TB, A, Abs…"></label>'
         +   '<label class="large">Appréciation <input id="aAppr"></label>'
         + '</div>'
@@ -440,30 +451,102 @@
     }
 
     function enregistrerAjout() {
-      var choix = aEleve.value, tid = aTexte.value;
-      if (!choix) { aEleve.focus(); return; }
+      var nom = aEleve.value, tid = aTexte.value;
+      if (!nom) { aEleve.focus(); return; }
       if (!tid) { aTexte.focus(); return; }
       var t = textes.filter(function(x) { return String(x.id) === tid; })[0] || {};
       var d = aDate.value ? new Date(aDate.value + 'T12:00:00') : new Date();
-      var pourClasse = choix.indexOf('classe:') === 0;
-      var noms = pourClasse ? elevesDeClasse(choix.slice(7)) : [choix];
-      var base = Date.now();
-      var nouvelles = noms.map(function(nom, i) {
-        return {
-          id: 'imp_' + base + '_' + i, date: d.toISOString(), compte: 'enseignant', eleve: nom,
-          classe: pourClasse ? choix.slice(7) : classeDe(nom),
-          texteId: tid, titre: t.titre || '', theme: t.categorie || '', niveau: String(t.niveau == null ? '' : t.niveau),
-          mode: aMode.value, note: pourClasse ? '' : normaliserNote(aNote.value),
-          appreciation: pourClasse ? '' : (aAppr.value || '').trim()
-        };
+      ajouterLignes([{
+        id: 'imp_' + Date.now(), date: d.toISOString(), compte: 'enseignant', eleve: nom, classe: classeDe(nom),
+        texteId: tid, titre: t.titre || '', theme: t.categorie || '', niveau: String(t.niveau == null ? '' : t.niveau),
+        mode: aMode.value, note: normaliserNote(aNote.value), appreciation: (aAppr.value || '').trim()
+      }]);
+      afficherAvis('Impression ajoutée pour ' + affNom(nom, ' ') + '.');
+    }
+
+    // ---- Ajouter pour UNE CLASSE : plusieurs textes d'un coup ----
+    var choixTextesClasse = [];   // ids dans l'ordre où ils ont été cochés
+    function ouvrirAjoutClasse() {
+      var cl = fClasse.value || (fEleve.value ? classeDe(fEleve.value) : '');
+      choixTextesClasse = [];
+      var optClasses = classesDisponibles().map(function(c) {
+        return '<option value="' + esc(c) + '"' + (c === cl ? ' selected' : '') + '>' + esc(libClasse(c)) + ' (' + elevesDeClasse(c).length + ' élèves)</option>';
+      }).join('');
+      var aujourd = new Date().toISOString().slice(0, 10);
+      encart.innerHTML = '<div class="suivi-encart">'
+        + '<div class="suivi-encart-titre">ajouter pour une classe<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
+        + '<div class="suivi-form">'
+        +   '<label>Classe <select id="cClasse" onchange="majListeTextesClasse()"><option value="">—</option>' + optClasses + '</select></label>'
+        +   '<label>Date <input id="cDate" type="date" value="' + aujourd + '"></label>'
+        +   '<label>Impression <select id="cMode">' + OPT_MODES + '</select></label>'
+        +   '<label class="large">Textes distribués <input id="cRecherche" type="search" placeholder="Rechercher un texte…" oninput="majListeTextesClasse()"></label>'
+        + '</div>'
+        + '<div id="cTextes" class="ajout-textes"></div>'
+        + '<div class="suivi-encart-actions ajout-actions"><span id="cResume" class="ajout-resume"></span>'
+        +   '<button class="k-btn bi-ok" onclick="enregistrerAjoutClasse()">Enregistrer</button></div>'
+        + '</div>';
+      majListeTextesClasse();
+    }
+
+    function majListeTextesClasse() {
+      var c = cClasse.value, q = sansAccents(cRecherche.value || '').trim();
+      var deja = {}; if (c) lignesClasse(c).forEach(function(e) { deja[e.texteId] = true; });
+      cTextes.innerHTML = textesParTheme().map(function(g) {
+        var items = g.textes.filter(function(t) { return !q || sansAccents(t.titre + ' ' + g.theme).indexOf(q) !== -1; });
+        if (!items.length) return '';
+        return '<div class="ajout-theme"><div class="ajout-theme-titre">' + esc(g.theme) + '</div>' + items.map(function(t) {
+          var id = String(t.id), coche = choixTextesClasse.indexOf(id) !== -1;
+          return '<label class="ajout-texte' + (deja[id] ? ' deja' : '') + '"><input type="checkbox" value="' + esc(id) + '"' + (coche ? ' checked' : '')
+            + ' onchange="cocherTexteClasse(this)"> ' + esc(sansNum(t.titre)) + ' <span class="ajout-niv">niv. ' + esc(t.niveau) + '</span>'
+            + (deja[id] ? ' <span class="ajout-deja">déjà distribué</span>' : '') + '</label>';
+        }).join('') + '</div>';
+      }).join('') || '<p class="suivi-vide">Aucun texte trouvé.</p>';
+      majResumeClasse();
+    }
+    function cocherTexteClasse(cb) {
+      var i = choixTextesClasse.indexOf(cb.value);
+      if (cb.checked && i === -1) choixTextesClasse.push(cb.value);
+      if (!cb.checked && i !== -1) choixTextesClasse.splice(i, 1);
+      majResumeClasse();
+    }
+    function majResumeClasse() {
+      var c = cClasse.value, nbE = c ? elevesDeClasse(c).length : 0, nbT = choixTextesClasse.length;
+      cResume.textContent = nbT + ' texte' + (nbT > 1 ? 's' : '') + (c ? ' × ' + nbE + ' élèves = ' + (nbT * nbE) + ' fiches' : ' · choisissez une classe');
+    }
+    function sansAccents(x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+
+    function enregistrerAjoutClasse() {
+      var c = cClasse.value;
+      if (!c) { cClasse.focus(); return; }
+      if (!choixTextesClasse.length) { cRecherche.focus(); return; }
+      var noms = elevesDeClasse(c);
+      if (!noms.length) { alert('Aucun élève dans cette classe.'); return; }
+      var d = cDate.value ? new Date(cDate.value + 'T12:00:00') : new Date();
+      var base = Date.now(), n = 0, nouvelles = [];
+      // Une minute d'écart par texte : l'ordre des fiches suit l'ordre où les textes ont été cochés
+      choixTextesClasse.forEach(function(tid, k) {
+        var t = textes.filter(function(x) { return String(x.id) === tid; })[0] || {};
+        var dk = new Date(d.getTime() + k * 60000).toISOString();
+        noms.forEach(function(nom) {
+          nouvelles.push({
+            id: 'imp_' + base + '_' + (n++), date: dk, compte: 'enseignant', eleve: nom, classe: c,
+            texteId: tid, titre: t.titre || '', theme: t.categorie || '', niveau: String(t.niveau == null ? '' : t.niveau),
+            mode: cMode.value, note: '', appreciation: ''
+          });
+        });
       });
+      ajouterLignes(nouvelles);
+      afficherAvis(nouvelles.length + ' fiches ajoutées pour ' + libClasse(c) + ' (' + choixTextesClasse.length + ' texte'
+        + (choixTextesClasse.length > 1 ? 's' : '') + ').');
+    }
+
+    // Enregistre dans ce navigateur, envoie au Sheet une par une, met à jour le tableau
+    function ajouterLignes(nouvelles) {
       var liste = lireImpressions(); nouvelles.forEach(function(e) { liste.push(e); }); ecrireImpressions(liste);
-      // Envoi l'un après l'autre (plus doux pour le script Google)
       nouvelles.reduce(function(p, e) { return p.then(function() { return envoyerImpressionAttendre(e); }); }, Promise.resolve());
       nouvelles.slice().reverse().forEach(function(e) { toutes.unshift(e); });
       encart.innerHTML = '';
       remplirFiltres(); afficher();
-      afficherAvis(pourClasse ? nouvelles.length + ' impressions ajoutées pour la classe ' + choix.slice(7) + '.' : 'Impression ajoutée pour ' + choix + '.');
     }
 
     function envoyerImpressionAttendre(e) {

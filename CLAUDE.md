@@ -108,8 +108,10 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   - après une impression : « pour quel élève ? » (élèves de l'école) ;
   - `registre-impressions.html` = **Suivi des élèves** (absente des menus) :
     filtres classe/élève/texte/niveau/thème, note /20 + appréciation dans le
-    tableau (`majImpression`), boutons à droite : ajouter une impression
-    (pré-remplie avec l'élève filtré, ou pour toute une classe), tableau en PDF ;
+    tableau (`majImpression`), boutons à droite : « Ajouter pour un élève » (un texte, note,
+    appréciation ; pré-rempli avec l'élève filtré) et « Ajouter pour une classe » (classe, date, plusieurs
+    textes cochés par thème avec recherche, « déjà distribué » signalé ; une fiche par élève et par texte,
+    une minute d'écart par texte dans l'ordre coché), tableau en PDF ;
     classe choisie : Tableau des notes (PDF, paysage), Bilan de classe (PDF) ;
     élève choisi : Relevé de notes, Bulletin de suivi, Progression par thème (PDF + aperçu).
     Barre : piste = textes du thème, remplie jusqu'aux distribués ; vert = points acquis
