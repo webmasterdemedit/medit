@@ -135,7 +135,7 @@
       PAGES_LECTURE.forEach(function(p) { if (p[0] < r.page) n += p[1]; else if (p[0] === r.page) n += Math.min(p[1], r.lignes || 0); });
       return Math.min(n, LIGNES_LECTURE);
     }
-    function libLecture(r) { return r.page == null ? '—' : 'page ' + r.page + ', ' + r.lignes + ' ligne' + (r.lignes > 1 ? 's' : ''); }
+    function libLecture(r) { return r.page == null ? 'pas encore commencée' : 'page ' + r.page + ', ' + r.lignes + ' ligne' + (r.lignes > 1 ? 's' : ''); }
     // État d'un élève : dernière valeur saisie (par date) pour le chapitre et pour la lecture
     function etatLivret(nom) {
       var l = toutes.filter(function(e) { return e.eleve === nom && estLivret(e); }).sort(ordreChrono);
@@ -868,8 +868,19 @@
     // ---------------- Méthode Madaniyya : PDF ----------------
     function barreSimple(part) {   // part entre 0 et 1
       var x = Math.max(0, Math.min(1, part || 0)) * 100;
-      return '<span class="barre"><span class="b-acquis" style="width:' + x.toFixed(1) + '%"></span></span>';
+      return '<span class="barre">' + (x > 0 ? '<span class="b-clair" style="width:' + x.toFixed(1) + '%"></span>' : '') + '</span>';
     }
+    // Rythme d'un élève comparé à la classe (chapitre moyen des élèves suivis)
+    function moyenneChapitresClasse(c) {
+      var l = elevesDeClasse(c).map(function(n) { return etatLivret(n).ch; }).filter(function(x) { return x != null; });
+      return l.length >= 2 ? { moy: l.reduce(function(a, b) { return a + b; }, 0) / l.length, nb: l.length } : null;
+    }
+    function rythme(ch, m) {
+      if (ch == null || !m) return '';
+      var ecart = Math.max(2, m.moy * 0.15);
+      return ch >= m.moy + ecart ? 'Bonne' : ch <= m.moy - ecart ? 'Lente' : 'Moyenne';
+    }
+    function fmtCh(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }
     var NB_CH = CHAPITRES_LIVRET.length;
     var LEGENDE_LIVRET = '<p class="note-bas">Méthode Madaniyya pour apprendre à lire le Coran avec tajwid (W. Khan) : ' + NB_CH + ' chapitres, '
       + 'puis lecture pratique (pages ' + PAGES_LECTURE[0][0] + ' à ' + PAGES_LECTURE[PAGES_LECTURE.length - 1][0] + ', ' + LIGNES_LECTURE + ' lignes). '
@@ -881,7 +892,7 @@
       var ch = et.ch || 0, lus = lignesLuesLecture(et);
       // Date à laquelle chaque chapitre a été atteint
       var dateCh = {};
-      et.historique.forEach(function(h) { if (h.r.ch != null) for (var k = 1; k <= h.r.ch; k++) if (!dateCh[k]) dateCh[k] = h.date; });
+      et.historique.forEach(function(h) { if (h.r.ch != null && !dateCh[h.r.ch]) dateCh[h.r.ch] = h.date; });   // date du chapitre saisi ce jour-là seulement
       var moitie = Math.ceil(NB_CH / 2);
       function cellules(i) {
         if (i >= NB_CH) return '<td></td><td></td><td></td>';
@@ -892,13 +903,15 @@
       }
       var corps = '';
       for (var i = 0; i < moitie; i++) corps += '<tr>' + cellules(i) + cellules(i + moitie).replace('<td class="c">', '<td class="c sep">').replace('<td></td><td></td><td></td>', '<td class="sep"></td><td></td><td></td>') + '</tr>';
+      var mc = moyenneChapitresClasse(classeDe(el)), ry = rythme(et.ch, mc);
       var synthese = '<table class="synthese"><thead><tr><th>Chapitres réussis</th><th>Progression</th><th>Lecture pratique</th><th>Progression</th></tr></thead><tbody><tr>'
         + '<td><b>' + ch + ' / ' + NB_CH + '</b>' + (ch ? '<div class="t">dernier : ' + esc(CHAPITRES_LIVRET[ch - 1][0]) + '</div>' : '') + '</td>'
-        + '<td class="cbarre">' + barreSimple(ch / NB_CH) + '<div class="t">' + Math.round(ch / NB_CH * 100) + ' %</div></td>'
-        + '<td><b>' + esc(libLecture(et)) + '</b></td>'
+        + '<td class="cbarre">' + barreSimple(ch / NB_CH) + '<div class="t">' + Math.round(ch / NB_CH * 100) + ' %'
+        + (ry ? ' · progression <b>' + ry.toLowerCase() + '</b> (classe : chapitre ' + fmtCh(mc.moy) + ' en moyenne)' : '') + '</div></td>'
+        + '<td>' + (et.page == null ? '<i>pas encore commencée</i>' : '<b>' + esc(libLecture(et)) + '</b>') + '</td>'
         + '<td class="cbarre">' + (lus == null ? '—' : barreSimple(lus / LIGNES_LECTURE) + '<div class="t">' + lus + ' / ' + LIGNES_LECTURE + ' lignes</div>') + '</td>'
         + '</tr></tbody></table>';
-      var histo = et.historique.length ? '<div class="histo"><div class="encadre-titre">Suivi</div><table><tbody>' + et.historique.slice(-5).map(function(h) {
+      var histo = et.historique.length ? '<div class="histo"><div class="encadre-titre">Suivi</div><table><tbody>' + et.historique.slice(-4).map(function(h) {
         return '<tr><td class="d">' + esc(dateFr(h.date, true)) + '</td><td>' + (h.r.ch != null ? 'chapitre ' + h.r.ch + ' réussi' : '') + '</td>'
           + '<td>' + (h.r.page != null ? 'lecture ' + esc(libLecture(h.r)) : '') + '</td><td class="a">' + esc(h.appreciation) + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '';
@@ -911,12 +924,14 @@
       var c = classeChoisie(), noms = elevesDeClasse(c);
       var etats = noms.map(function(nom) { return { nom: nom, et: etatLivret(nom) }; });
       if (!etats.some(function(x) { return x.et.ch != null || x.et.page != null; })) { alert('Aucun chapitre saisi pour la classe ' + libClasse(c) + ' dans la Méthode Madaniyya.'); return; }
+      var mc = moyenneChapitresClasse(c);
       var corps = etats.map(function(x, i) {
-        var et = x.et, ch = et.ch || 0, lus = lignesLuesLecture(et);
+        var et = x.et, ch = et.ch || 0;
         return '<tr><td class="c">' + (i + 1) + '</td><td><b>' + esc(affNom(x.nom, ' ')) + '</b></td>'
-          + '<td class="n"><b>' + (et.ch == null ? '—' : ch + ' / ' + NB_CH) + '</b>' + (ch ? '<div class="t">' + esc(CHAPITRES_LIVRET[ch - 1][0]) + '</div>' : '') + '</td>'
-          + '<td class="cbarre" style="width:32%">' + barreSimple(ch / NB_CH) + '</td>'
-          + '<td class="n">' + esc(libLecture(et)) + (lus == null ? '' : '<div class="t">' + lus + ' / ' + LIGNES_LECTURE + ' lignes</div>') + '</td>'
+          + '<td class="n"><b>' + (et.ch == null ? '—' : ch + ' / ' + NB_CH) + '</b></td>'
+          + '<td class="cbarre" style="width:22%">' + barreSimple(ch / NB_CH) + '</td>'
+          + '<td class="n">' + esc(rythme(et.ch, mc) || '—') + '</td>'
+          + '<td class="n">' + (et.page == null ? '<i class="t">pas commencée</i>' : 'p. ' + et.page + ' · ' + et.lignes + ' l.') + '</td>'
           + '<td class="d">' + (et.date ? esc(dateFr(et.date, true)) : '—') + '</td><td class="libre"></td></tr>';
       }).join('');
       var avec = etats.filter(function(x) { return x.et.ch != null; });
@@ -927,8 +942,9 @@
         + '<td><b>' + (avec.length ? Math.max.apply(null, avec.map(function(x) { return x.et.ch; })) + ' / ' + NB_CH : '—') + '</b></td>'
         + '<td><b>' + etats.filter(function(x) { return x.et.page != null; }).length + ' élève(s)</b></td></tr></tbody></table>';
       documentPdf('Méthode Madaniyya', libClasse(c) + ' - Méthode Madaniyya', ficheClasse(c, '—'),
-        '<th>N°</th><th>Élève</th><th>Chapitre réussi</th><th>Progression</th><th>Lecture pratique</th><th>Mise à jour</th><th>Observation</th>', corps,
-        synthese + LEGENDE_LIVRET + SIGNATURES_CLASSE, { paysage: true, compact: true });
+        '<th>N°</th><th>Élève</th><th>Chapitre</th><th>Progression</th><th>Rythme</th><th>Lecture pratique</th><th>Mise à jour</th><th>Observation</th>', corps,
+        synthese + LEGENDE_LIVRET + '<p class="note-bas">Rythme comparé au chapitre moyen de la classe : bonne (en avance), moyenne, lente (en retard).</p>'
+        + SIGNATURES_CLASSE, { compact: true });
     }
 
     // Tableau affiché (avec les filtres choisis) en PDF
@@ -1003,7 +1019,9 @@
         + '.ok{color:#2d6a4f;font-family:"Cormorant SC",serif;font-weight:700}.encours{color:#9a7b3c;font-family:"Cormorant SC",serif;font-weight:700}'
         + 'td.fait{color:#1a1712}.ar{font-family:"Amiri",serif;font-size:10pt;color:#5a5244;direction:rtl;unicode-bidi:isolate}'
         + '.histo{margin-top:6mm;break-inside:avoid}.histo table{border-top:.2mm solid #1a1712;border-bottom:.2mm solid #1a1712;font-size:9.5pt}.histo td{padding:1.2mm 2mm}'
-        + '.compact tbody td{padding:.9mm 2mm;white-space:nowrap}.compact h1{font-size:18pt}.compact .ent{margin-bottom:3mm}.compact .ent-filet{margin:2mm auto 2mm}.compact .fiche{margin-bottom:4mm}.compact .encadre{height:20mm;margin-top:4mm}.compact .sign{margin-top:5mm}.compact .sign div{padding-bottom:11mm}.compact .histo{margin-top:4mm}.compact .synthese{margin-top:4mm}'
+        + '.compact tbody td{padding:.9mm 2mm;white-space:nowrap}.compact h1{font-size:18pt}.compact .ent{margin-bottom:3mm}.compact .ent-filet{margin:2mm auto 2mm}.compact .fiche{margin-bottom:4mm}.compact .encadre{float:left;width:50%;height:24mm;margin-top:4mm}.compact .sign{margin:4mm 0 0 53%;gap:4mm;font-size:9pt;letter-spacing:.5px}.compact .sign div{padding-bottom:17mm}.compact .histo{margin-top:4mm}.compact .synthese{margin-top:4mm}'
+        + '.b-clair{background:#d8eadf;border-right:.6mm solid #2d6a4f;box-sizing:border-box}'
+        + '.compact .libre{width:28mm}.compact .histo td.a{white-space:normal}'
         + '.rg{font-size:9.5pt;margin-top:.6mm;white-space:nowrap}'
         + '.encadre{margin-top:5mm;height:26mm;border:.25mm solid #1a1712;padding:2mm 3mm;break-inside:avoid}'
         + '.encadre-titre{font-family:"Cormorant SC",serif;letter-spacing:1px;font-weight:600;color:#5a5244}'

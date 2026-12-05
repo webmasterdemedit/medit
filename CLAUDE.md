@@ -153,6 +153,11 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   PDF « Méthode Madaniyya » : élève (30 chapitres en 2 colonnes, Réussi + date / En cours, barres
   chapitres et lecture, suivi daté, appréciation, signatures, 1 page) et classe (paysage : chapitre, barre,
   lecture, mise à jour, observation ; synthèse). État = dernière valeur saisie par date (`etatLivret`).
+  Barres économes : vert clair + trait vert foncé en bout (`b-clair`). Date affichée seulement pour le
+  chapitre saisi ce jour-là (sinon « Réussi » seul). Lecture absente : « pas encore commencée ».
+  Rythme / progression **bonne · moyenne · lente** selon l'écart au chapitre moyen de la classe
+  (écart ≥ max(2, 15 %) ; au moins 2 élèves suivis). PDF classe en portrait, une ligne par élève.
+  Format `compact` : encadré d'appréciation à gauche et signatures à droite → tout tient sur 1 page.
 
 - Une seule case « Note », reconnue automatiquement, **jamais de conversion** :
   Évaluations = note /20 → moyenne /20 ; Exercices = lettres TB · B · C · AR →
