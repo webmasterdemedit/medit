@@ -390,10 +390,25 @@
       champNote.value = e.note;
       champNote.className = 'r-note nt-' + typeNote(e.note) + ' nt-' + e.note;
       tr.classList.add('r-envoi');
-      appelEcole('majImpression', { id: e.id, note: e.note, appreciation: e.appreciation }).then(function(d) {
+      // Copie de ce navigateur à jour aussi (si la fiche n'est pas encore arrivée dans le Sheet)
+      var l = lireImpressions(); l.forEach(function(x) { if (x.id === e.id) { x.note = e.note; x.appreciation = e.appreciation; } }); ecrireImpressions(l);
+      majOuCreer(e).then(function(d) {
         tr.classList.remove('r-envoi'); tr.classList.toggle('r-erreur', !(d && d.success));
         if (d && d.success) { afficherAvis('Enregistré.'); afficher(); }
-      }).catch(function() { tr.classList.remove('r-envoi'); tr.classList.add('r-erreur'); });
+        else afficherAvis('Note non enregistrée : ' + ((d && d.message) || 'le script Google ne répond pas') + '.');
+      }).catch(function() { tr.classList.remove('r-envoi'); tr.classList.add('r-erreur'); afficherAvis('Note non enregistrée : le script Google ne répond pas.'); });
+    }
+
+    // Met à jour la note ; si la fiche n'est pas encore dans le Sheet (ajout récent encore
+    // en cours d'envoi), on l'y enregistre d'abord, puis on remet la note.
+    function majOuCreer(e) {
+      var maj = function() { return appelEcole('majImpression', { id: e.id, note: e.note, appreciation: e.appreciation }); };
+      return maj().then(function(d) {
+        if (d && d.success) return d;
+        if (!(d && /introuvable/i.test(d.message || ''))) return d;
+        var p = {}; Object.keys(e).forEach(function(k) { if (k !== 'envoye') p[k] = e[k]; });
+        return appelEcole('saveImpression', p).then(function() { return maj(); });
+      });
     }
 
     function supprimer(id) {
