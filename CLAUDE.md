@@ -139,6 +139,16 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Bouton « ✉ Envoyer » sur chaque message : ouvre la messagerie (mailto) avec l'objet, le texte, et l'e-mail
   de l'élève choisi (À) ou ceux de toute la classe (copie cachée) — e-mails = colonne e-mail (H) du Sheet
   « Élèves » (titre de colonne contenant « mail »), renvoyés par getEleves (champ `email`, en place dans Code.gs).
+  **Page par étapes** : 1. Quel courrier ? (boutons par famille : Inscription — confirmation, modification ;
+  Suivi de l'élève — demande de rendez-vous, absences répétées, félicitations ; Programme Kitab wa Hikmah —
+  propositions, relance, confirmation) · 2. À qui ? (classe, toute la classe ou un élève) · 3. Détails : seules
+  les cases utiles au courrier choisi s'affichent (`data-pour`, `majChamps`). En bas, seul l'e-mail/message du
+  courrier choisi. En-tête « Programme Kitab wa Hikmah » seulement sur les courriers du programme.
+  Réglages retenus (localStorage `courrier_*` : cotisation, participation, période, signature, minutes, dernier modèle).
+- `presentation-madaniyya.html` = présentation de la Méthode Madaniyya (2 pages A4, même style que celle de
+  Kitab wa Hikmah) : couverture du livret, tableau « méthode habituelle / Méthode Madaniyya » (d'après la
+  présentation du livret), parcours en 3 étapes + lecture pratique, une leçon type (image de la leçon 11),
+  pour qui, note sur la transmission orale. Images `illustrations/madaniyya-couverture.jpg`, `madaniyya-page.jpg`.
 - `presentation.html` = feuille de présentation du programme (2 pages A4, autonome, bouton « Télécharger en PDF ») :
   verset Al-Jumu'a 62,2 (origine du nom), chiffres, tableau « supports courants / Kitab wa Hikmah »,
   compétences avec exemples tirés des leçons, parcours sur six ans, outils, l'auteur. Illustration `illustrations/palmier.jpg`.
