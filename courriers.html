@@ -38,6 +38,7 @@
         </label>
         <label>Classe <select id="classeSel"></select><input id="classeTxt" placeholder="Classe 14"></label>
         <label class="crr-coche"><span><input type="checkbox" id="parEleve" checked> une lettre par élève (nom prérempli)</span></label>
+        <label class="large" id="eleveSelLbl">Élève <select id="eleveSel"></select></label>
         <label class="crr-coche large"><span><input type="checkbox" id="avecTemps" checked> prolongation du cours</span></label>
         <label class="crr-coche large" id="choixProgLbl" hidden><span><input type="checkbox" id="choixProg" checked> avec le programme Kitab wa Hikmah (tarif 58 €)</span></label>
         <label>Minutes en plus <input id="duree" type="number" value="15" min="5" step="5"></label>
@@ -132,6 +133,7 @@
       var avec = eleves.length > 0;
       $('classeSel').hidden = !avec; $('classeTxt').hidden = avec;
       $('parEleve').closest('label').hidden = !avec;
+      $('eleveSelLbl').hidden = !avec;
       if (avec) {
         var codes = Object.keys(eleves.reduce(function(o, e) { if (e.classe) o[e.classe] = 1; return o; }, {}))
           .sort(function(a, b) { return a.localeCompare(b, 'fr', { numeric: true }); });
@@ -141,7 +143,13 @@
     }
 
     // C14 : arrivée plus tôt ; C16 : départ plus tard ; horaires repris du Sheet Structure
+    function remplirEleves() {
+      $('eleveSel').innerHTML = '<option value="">Toute la classe</option>' + elevesDeClasse().map(function(e) {
+        return '<option value="' + esc(e.nomComplet) + '">' + esc(e.prenom ? e.prenom + ' · ' + (e.nom || '') : e.nomComplet) + '</option>';
+      }).join('');
+    }
     function changementClasse() {
+      remplirEleves();
       var c = eleves.length ? $('classeSel').value : $('classeTxt').value;
       var num = (String(c).match(/(\d+)\s*$/) || [])[1];
       if (num === '14') $('sens').value = 'tot';
@@ -331,6 +339,8 @@
 
     function destinataires() {
       var l = $('parEleve').checked ? elevesDeClasse() : [];
+      var un = $('eleveSel').value;   // un seul élève choisi
+      if (un && $('parEleve').checked) l = l.filter(function(e) { return e.nomComplet === un; });
       return l.length ? l.map(function(e) { return e.prenom ? e.prenom + ' ' + (e.nom || '') : e.nomComplet; }) : [''];
     }
 
@@ -342,7 +352,7 @@
         var v = valeurs(), noms = destinataires();
         $('avecTemps').closest('label').hidden = false;
         $('apercu').srcdoc = documentHtml(corpsLettre(v, noms[0]), '');
-        $('infoNb').textContent = noms[0] ? noms.length + ' lettre(s) : une par élève de ' + v.classe + ', dans un seul PDF.'
+        $('infoNb').textContent = noms.length === 1 && noms[0] ? 'Une lettre pour ' + noms[0] + '.' : noms[0] ? noms.length + ' lettre(s) : une par élève de ' + v.classe + ', dans un seul PDF.'
           : 'Une lettre sans nom (à photocopier).';
         afficherMessages(v);
         // Montant proportionnel au temps ajouté (durée de séance lue dans les horaires actuels)
@@ -357,7 +367,7 @@
 
     function telecharger() {
       var v = valeurs(), noms = destinataires();
-      var titre = v.classe.charAt(0).toUpperCase() + v.classe.slice(1) + ' - Courrier ' + LIB_MODELES[v.modele];
+      var titre = (noms.length === 1 && noms[0] ? noms[0] : v.classe.charAt(0).toUpperCase() + v.classe.slice(1)) + ' - Courrier ' + LIB_MODELES[v.modele];
       var f = document.createElement('iframe');
       f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
       document.body.appendChild(f);
