@@ -214,6 +214,10 @@ function calculerNav() {
 // Menu de gauche : liens du site + liste des textes (par date ou par thème)
 function echapSom(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
+// Lien vers l'offre de suivi en ligne (bas des articles, fin du menu gauche)
+var LIEN_OFFRE = '<a class="lien-offre" href="/medit/offre.html"><span class="lien-offre-titre">Suivi en ligne</span>'
+  + '<span class="lien-offre-txt">Un enseignant, des corrections et la progression de l\'élève, dès 8 € par mois</span></a>';
+
 function htmlNavSite() {
   var ici = decodeURIComponent(location.pathname);
   function l(href, txt) {
@@ -290,7 +294,7 @@ function afficherSommaire(mode) {
     if (!textes.length) html += '<div class="som-vide">Aucun texte à ce niveau.</div>';
     html += '</div>';
   }
-  box.innerHTML = html;
+  box.innerHTML = html + '<div class="som-offre-pied">' + LIEN_OFFRE + '</div>';
   if (window._rechSom) filtrerSommaire(window._rechSom);
   if (estSurUnTexte()) calculerNav();
   var act = box.querySelector('.som-liste a.actuel');
@@ -351,9 +355,9 @@ function afficherNavArticles(tPrec, tSuiv, mode, actuel) {
       + (sous ? '<span class="nav-article-sous">' + echapSom(sous) + '</span>' : '')
       + '</a>';
   }
-  nav.innerHTML = (tPrec || tSuiv)
+  nav.innerHTML = ((tPrec || tSuiv)
     ? '<div class="nav-articles-orn">❧</div><div class="nav-articles-ligne">' + carte(tPrec, 'prec') + carte(tSuiv, 'suiv') + '</div>'
-    : '';
+    : '') + LIEN_OFFRE;
 }
 
 function lienNav(sens) {
