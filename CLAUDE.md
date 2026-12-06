@@ -138,7 +138,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   nouveaux horaires calculés depuis les horaires du Sheet Structure. Messages WhatsApp à copier.
   Bouton « ✉ Envoyer » sur chaque message : ouvre la messagerie (mailto) avec l'objet, le texte, et l'e-mail
   de l'élève choisi (À) ou ceux de toute la classe (copie cachée) — e-mails = colonne e-mail (H) du Sheet
-  « Élèves », renvoyés par getEleves (champ `email`, à ajouter dans Code.gs).
+  « Élèves » (titre de colonne contenant « mail »), renvoyés par getEleves (champ `email`, en place dans Code.gs).
 - `presentation.html` = feuille de présentation du programme (2 pages A4, autonome, bouton « Télécharger en PDF ») :
   verset Al-Jumu'a 62,2 (origine du nom), chiffres, tableau « supports courants / Kitab wa Hikmah »,
   compétences avec exemples tirés des leçons, parcours sur six ans, outils, l'auteur. Illustration `illustrations/palmier.jpg`.
