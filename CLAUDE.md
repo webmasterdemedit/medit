@@ -136,6 +136,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Modèles : classe pilote (prolongation + participation), nouvelle classe, relance du coupon,
   confirmation, **confirmation d'inscription** et **modification de l'inscription** (courriers simples et neutres, sans présentation du programme : classe, emploi du temps, programme, tarif — 58 € si la case « avec le programme Kitab wa Hikmah » est cochée, jamais « 50 + 8 » ; la modification donne le récapitulatif à jour ; aussi en e-mail à copier) ; coupon-réponse accepte/refuse. C14 = arrivée plus tôt, C16 = départ plus tard ;
   nouveaux horaires calculés depuis les horaires du Sheet Structure. Messages WhatsApp à copier.
+  Bouton « ✉ Envoyer » sur chaque message : ouvre la messagerie (mailto) avec l'objet, le texte, et l'e-mail
+  de l'élève choisi (À) ou ceux de toute la classe (copie cachée) — e-mails = colonne e-mail (H) du Sheet
+  « Élèves », renvoyés par getEleves (champ `email`, à ajouter dans Code.gs).
 - `presentation.html` = feuille de présentation du programme (2 pages A4, autonome, bouton « Télécharger en PDF ») :
   verset Al-Jumu'a 62,2 (origine du nom), chiffres, tableau « supports courants / Kitab wa Hikmah »,
   compétences avec exemples tirés des leçons, parcours sur six ans, outils, l'auteur. Illustration `illustrations/palmier.jpg`.

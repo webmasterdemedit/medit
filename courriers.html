@@ -418,9 +418,33 @@
           'Assalamou alaykoum,\n\nSuite aux progrès de la classe pilote, le programme Kitab wa Hikmah (fiches de leçons et d\'exercices rédigées selon les difficultés des élèves, corrigées et notées) est proposé aux ' + NB_CLASSES + ' classes. Les lettres aux parents, avec coupon-réponse, sont prêtes pour chaque classe. Merci de les distribuer et de ramasser les coupons avant le ' + v.limiteCourte + '.\n\nBarakallahou fikoum.']
       ];
       $('messages').innerHTML = M.map(function(m, i) {
-        return '<div class="crr-msg"><div class="crr-msg-titre"><span>' + esc(m[0]) + '</span><button class="k-btn" type="button" onclick="copier(' + i + ', this)">Copier</button></div>'
+        return '<div class="crr-msg"><div class="crr-msg-titre"><span>' + esc(m[0]) + '</span><span class="crr-msg-btns">'
+          + '<button class="k-btn" type="button" onclick="envoyerMail(' + i + ')" title="' + esc(libDestinataires()) + '">✉ Envoyer</button>'
+          + '<button class="k-btn" type="button" onclick="copier(' + i + ', this)">Copier</button></span></div>'
           + '<pre id="msg' + i + '">' + esc(m[1]) + '</pre></div>';
       }).join('');
+    }
+    // ---------- Envoi par e-mail (adresses : colonne e-mail du Sheet « Élèves ») ----------
+    function adressesMail() {
+      var un = $('eleveSel') ? $('eleveSel').value : '';
+      return elevesDeClasse().filter(function(e) { return (!un || e.nomComplet === un) && e.email; })
+        .map(function(e) { return String(e.email).trim(); });
+    }
+    function libDestinataires() {
+      var a = adressesMail(), un = $('eleveSel') ? $('eleveSel').value : '';
+      if (!a.length) return 'Aucune adresse e-mail connue : le message s\'ouvre sans destinataire.';
+      return un ? 'À : ' + a.join(', ') : a.length + ' parent(s) de ' + classeNom() + ', en copie cachée';
+    }
+    function envoyerMail(i) {
+      var t = $('msg' + i).textContent, objet = 'École Va & Vie';
+      var m = t.match(/^Objet\s*:\s*(.+)\n+/);
+      if (m) { objet = m[1].trim(); t = t.slice(m[0].length); }
+      var a = adressesMail(), un = $('eleveSel') ? $('eleveSel').value : '';
+      var url = 'mailto:' + (un ? a.map(encodeURIComponent).join(',') : '') + '?'
+        + (!un && a.length ? 'bcc=' + a.map(encodeURIComponent).join(',') + '&' : '')
+        + 'subject=' + encodeURIComponent(objet) + '&body=' + encodeURIComponent(t);
+      location.href = url;
+      afficherAvis(a.length ? 'Message prêt dans votre messagerie : ' + libDestinataires() + '.' : 'Aucune adresse e-mail connue : ajoutez le destinataire dans votre messagerie.');
     }
     function copier(i, b) {
       var t = $('msg' + i).textContent;
