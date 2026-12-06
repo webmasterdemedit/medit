@@ -32,11 +32,14 @@
             <option value="nouvelle">2. Nouvelle classe : arrivée du programme + participation</option>
             <option value="relance">3. Relance : coupon non rendu</option>
             <option value="confirmation">4. Confirmation : nouveaux horaires</option>
+            <option value="inscription">5. Confirmation d'inscription (aussi en e-mail)</option>
+            <option value="modification">6. Modification de l'inscription (aussi en e-mail)</option>
           </select>
         </label>
         <label>Classe <select id="classeSel"></select><input id="classeTxt" placeholder="Classe 14"></label>
         <label class="crr-coche"><span><input type="checkbox" id="parEleve" checked> une lettre par élève (nom prérempli)</span></label>
         <label class="crr-coche large"><span><input type="checkbox" id="avecTemps" checked> prolongation du cours</span></label>
+        <label class="crr-coche large" id="choixProgLbl" hidden><span><input type="checkbox" id="choixProg" checked> programme Kitab wa Hikmah choisi</span></label>
         <label>Minutes en plus <input id="duree" type="number" value="15" min="5" step="5"></label>
         <label>L'élève…
           <select id="sens">
@@ -84,7 +87,7 @@
     };
     var NB_CLASSES = 17;
     var eleves = [], classes = {};
-    var LIB_MODELES = { pilote: 'Prolongation et programme', nouvelle: 'Programme Kitab wa Hikmah', relance: 'Rappel coupon', confirmation: 'Confirmation' };
+    var LIB_MODELES = { pilote: 'Prolongation et programme', nouvelle: 'Programme Kitab wa Hikmah', relance: 'Rappel coupon', confirmation: 'Confirmation', inscription: 'Confirmation d\'inscription', modification: 'Modification de l\'inscription' };
 
     function $(id) { return document.getElementById(id); }
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -172,7 +175,7 @@
       var c = parseFloat($('cotis').value) || 0, h = parseFloat($('hausse').value) || 0, d = parseInt($('duree').value, 10) || 0;
       var tot = $('sens').value === 'tot';
       return {
-        modele: $('modele').value, classe: classeNom(), temps: $('avecTemps').checked, duree: d,
+        modele: $('modele').value, prog: $('choixProg').checked, classe: classeNom(), temps: $('avecTemps').checked, duree: d,
         sensTxt: tot ? 'arrivera ' + d + ' minutes plus tôt' : 'repartira ' + d + ' minutes plus tard',
         sensCourt: tot ? d + ' min plus tôt' : d + ' min plus tard',
         seance: dureeSeance($('horAct').value), horAct: ($('horAct').value || '').trim(), horNouv: ($('horNouv').value || '').trim(),
@@ -196,6 +199,11 @@
       + '<li>à l\'issue d\'un parcours de <b>six ans</b>, la délivrance d\'un <b>diplôme</b> attestant de sa formation, qui lui permettra d\'enseigner à son tour en s\'appuyant sur ces mêmes supports ;</li>'
       + '<li>après la fin du cursus, un <b>accompagnement pour s\'installer dans l\'enseignement</b>, et un <b>accès gratuit et à vie</b> aux nouveaux contenus que l\'auteur continuera de produire.</li></ul>';
     var TACHES = 'la distribution des fiches, les consignes de réalisation, le ramassage des copies, leur correction et leur restitution';
+
+    // Inscription : emploi du temps et tarif global (58 € avec le programme, jamais le détail 50 + 8)
+    function infosInscription(v) {
+      return { horaires: v.prog && v.temps ? (v.horNouv || v.horAct) : v.horAct, tarif: v.prog ? v.total : v.cotis };
+    }
 
     function lignesProposition(v) {
       var l = [];
@@ -250,6 +258,20 @@
           + (v.hausse ? 'participation de ' + euros(v.hausse) + ' ' + esc(v.periode) : '') + ').</p>'
           + '<p>Merci de nous le retourner, signé, avant le <b>' + esc(v.limite) + '</b>. Sans réponse à cette date, votre enfant gardera '
           + (v.temps ? 'ses horaires habituels' : 'sa cotisation actuelle') + ' et ne bénéficiera plus du programme de fiches.</p>';
+      } else if (v.modele === 'inscription' || v.modele === 'modification') {
+        avecCoupon = false;
+        var ins = infosInscription(v);
+        objet = v.modele === 'inscription' ? 'Confirmation d\'inscription' : 'Modification de l\'inscription';
+        corps = '<p>' + (v.modele === 'inscription'
+            ? 'Nous avons le plaisir de vous confirmer l\'inscription de votre enfant à l\'École Va &amp; Vie, en ' + esc(v.classe) + '.'
+            : 'Nous vous confirmons la modification de l\'inscription de votre enfant, en ' + esc(v.classe) + ', à compter du <b>' + esc(v.debut) + '</b>.') + '</p>'
+          + (v.prog ? '<p>Vous avez choisi le <b>programme <i>Kitab wa Hikmah</i></b> : ' + PROGRAMME + '</p>' : '')
+          + '<p><b>Récapitulatif</b> :</p><ul>'
+          + '<li>Classe : <b>' + esc(v.classe) + '</b></li>'
+          + '<li>Emploi du temps : <b>' + esc(ins.horaires || '…') + '</b></li>'
+          + '<li>Programme : <b>' + (v.prog ? 'cours de Coran et programme Kitab wa Hikmah' : 'cours de Coran') + '</b></li>'
+          + '<li>Tarif : <b>' + euros(ins.tarif) + '</b> ' + esc(v.periode) + (v.prog ? ', tout compris (leçons, fiches, correction et suivi)' : '') + '</li></ul>'
+          + (v.prog ? AVANTAGES : '');
       } else {
         objet = 'Confirmation : poursuite du programme Kitab wa Hikmah';
         avecCoupon = false;
@@ -360,7 +382,18 @@
       var prop = [];
       if (v.temps) prop.push('prolonger la séance de ' + v.duree + ' minutes (l\'enfant ' + v.sensTxt + (v.horNouv ? ' : ' + v.horNouv : '') + ')');
       if (v.hausse) prop.push('une participation de ' + euros(v.hausse) + ' ' + v.periode + (v.temps ? ', proportionnelle au temps ajouté' : '') + ' (cotisation à ' + euros(v.total) + ')');
+      var ins = infosInscription(v);
+      var recap = 'Récapitulatif :\n- Classe : ' + v.classe + '\n- Emploi du temps : ' + (ins.horaires || '…')
+        + '\n- Programme : ' + (v.prog ? 'cours de Coran et programme Kitab wa Hikmah' : 'cours de Coran')
+        + '\n- Tarif : ' + euros(ins.tarif) + ' ' + v.periode + (v.prog ? ', tout compris (leçons, fiches, correction et suivi)' : '') + '\n\n';
+      var progTxt = v.prog ? 'Vous avez choisi le programme Kitab wa Hikmah : en complément du cours de Coran, votre enfant reçoit des fiches de leçons et d\'exercices (récitation, lecture, actes d\'adoration, jurisprudence, vie des prophètes), corrigées et notées, avec un suivi remis à la fin de chaque trimestre.\n\n' : '';
       var M = [
+        ['E-mail : confirmation d\'inscription',
+          'Objet : Confirmation d\'inscription – École Va & Vie\n\nAssalamou alaykoum,\n\nNous avons le plaisir de vous confirmer l\'inscription de votre enfant à l\'École Va & Vie, en ' + v.classe + '.\n\n'
+          + progTxt + recap + 'Pour toute question : ' + ASSO.tel + '.\n\nBarakallahou fikoum.\n' + v.signataire],
+        ['E-mail : modification de l\'inscription',
+          'Objet : Modification de l\'inscription – École Va & Vie\n\nAssalamou alaykoum,\n\nNous vous confirmons la modification de l\'inscription de votre enfant, en ' + v.classe + ', à compter du ' + v.debut + '.\n\n'
+          + progTxt + recap + 'Pour toute question : ' + ASSO.tel + '.\n\nBarakallahou fikoum.\n' + v.signataire],
         ['Annonce, avant la lettre',
           'Assalamou alaykoum,\n\nVos enfants font preuve d\'une grande motivation pour les fiches de leçons et d\'exercices distribuées après le cours de Coran (récitation, lecture, actes d\'adoration illustrés, jurisprudence…). Chaque leçon est rédigée par l\'enseignant de notre école, auteur de ces supports, en tenant compte des difficultés de vos enfants. Le programme comprend un suivi personnalisé (relevés de notes, bulletins remis aux familles), un diplôme au terme de six ans permettant d\'enseigner à son tour avec ces supports, et, après la fin du cursus, un accompagnement pour s\'installer dans l\'enseignement ainsi qu\'un accès gratuit et à vie aux nouveaux contenus. Au vu de ces résultats, la madrasa a décidé d\'étendre ce programme aux ' + NB_CLASSES + ' classes de l\'école.\n\n'
           + 'La séance ne laisse plus assez de temps pour la distribution, les consignes de réalisation, la correction et la restitution des fiches. Nous souhaitons donc recueillir votre avis avant toute décision : ' + prop.join(' et ') + '.\n\n'
@@ -393,6 +426,7 @@
       var m = $('modele').value;
       if (m === 'pilote') $('avecTemps').checked = true;
       if (m === 'nouvelle') $('avecTemps').checked = false;
+      $('choixProgLbl').hidden = !(m === 'inscription' || m === 'modification');
       majApercu();
     });
     $('classeSel').addEventListener('change', changementClasse);
