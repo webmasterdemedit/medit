@@ -39,7 +39,7 @@
         <label>Classe <select id="classeSel"></select><input id="classeTxt" placeholder="Classe 14"></label>
         <label class="crr-coche"><span><input type="checkbox" id="parEleve" checked> une lettre par élève (nom prérempli)</span></label>
         <label class="crr-coche large"><span><input type="checkbox" id="avecTemps" checked> prolongation du cours</span></label>
-        <label class="crr-coche large" id="choixProgLbl" hidden><span><input type="checkbox" id="choixProg" checked> programme Kitab wa Hikmah choisi</span></label>
+        <label class="crr-coche large" id="choixProgLbl" hidden><span><input type="checkbox" id="choixProg" checked> avec le programme Kitab wa Hikmah (tarif 58 €)</span></label>
         <label>Minutes en plus <input id="duree" type="number" value="15" min="5" step="5"></label>
         <label>L'élève…
           <select id="sens">
@@ -263,15 +263,14 @@
         var ins = infosInscription(v);
         objet = v.modele === 'inscription' ? 'Confirmation d\'inscription' : 'Modification de l\'inscription';
         corps = '<p>' + (v.modele === 'inscription'
-            ? 'Nous avons le plaisir de vous confirmer l\'inscription de votre enfant à l\'École Va &amp; Vie, en ' + esc(v.classe) + '.'
-            : 'Nous vous confirmons la modification de l\'inscription de votre enfant, en ' + esc(v.classe) + ', à compter du <b>' + esc(v.debut) + '</b>.') + '</p>'
-          + (v.prog ? '<p>Vous avez choisi le <b>programme <i>Kitab wa Hikmah</i></b> : ' + PROGRAMME + '</p>' : '')
-          + '<p><b>Récapitulatif</b> :</p><ul>'
+            ? 'Nous avons le plaisir de vous confirmer l\'inscription de votre enfant à l\'École Va &amp; Vie.'
+            : 'Votre enfant reste inscrit à l\'École Va &amp; Vie. Des changements ont été apportés à son inscription : voici le récapitulatif à jour, valable à compter du <b>' + esc(v.debut) + '</b>.') + '</p>'
+          + '<p><b>Inscription</b> :</p><ul>'
           + '<li>Classe : <b>' + esc(v.classe) + '</b></li>'
           + '<li>Emploi du temps : <b>' + esc(ins.horaires || '…') + '</b></li>'
           + '<li>Programme : <b>' + (v.prog ? 'cours de Coran et programme Kitab wa Hikmah' : 'cours de Coran') + '</b></li>'
-          + '<li>Tarif : <b>' + euros(ins.tarif) + '</b> ' + esc(v.periode) + (v.prog ? ', tout compris (leçons, fiches, correction et suivi)' : '') + '</li></ul>'
-          + (v.prog ? AVANTAGES : '');
+          + '<li>Tarif : <b>' + euros(ins.tarif) + '</b> ' + esc(v.periode) + '</li></ul>'
+          + '<p>Nous vous remercions pour votre confiance.</p>';
       } else {
         objet = 'Confirmation : poursuite du programme Kitab wa Hikmah';
         avecCoupon = false;
@@ -383,16 +382,16 @@
       if (v.temps) prop.push('prolonger la séance de ' + v.duree + ' minutes (l\'enfant ' + v.sensTxt + (v.horNouv ? ' : ' + v.horNouv : '') + ')');
       if (v.hausse) prop.push('une participation de ' + euros(v.hausse) + ' ' + v.periode + (v.temps ? ', proportionnelle au temps ajouté' : '') + ' (cotisation à ' + euros(v.total) + ')');
       var ins = infosInscription(v);
-      var recap = 'Récapitulatif :\n- Classe : ' + v.classe + '\n- Emploi du temps : ' + (ins.horaires || '…')
+      var recap = 'Inscription :\n- Classe : ' + v.classe + '\n- Emploi du temps : ' + (ins.horaires || '…')
         + '\n- Programme : ' + (v.prog ? 'cours de Coran et programme Kitab wa Hikmah' : 'cours de Coran')
-        + '\n- Tarif : ' + euros(ins.tarif) + ' ' + v.periode + (v.prog ? ', tout compris (leçons, fiches, correction et suivi)' : '') + '\n\n';
-      var progTxt = v.prog ? 'Vous avez choisi le programme Kitab wa Hikmah : en complément du cours de Coran, votre enfant reçoit des fiches de leçons et d\'exercices (récitation, lecture, actes d\'adoration, jurisprudence, vie des prophètes), corrigées et notées, avec un suivi remis à la fin de chaque trimestre.\n\n' : '';
+        + '\n- Tarif : ' + euros(ins.tarif) + ' ' + v.periode + '\n\n';
+      var progTxt = false ? 'Vous avez choisi le programme Kitab wa Hikmah : en complément du cours de Coran, votre enfant reçoit des fiches de leçons et d\'exercices (récitation, lecture, actes d\'adoration, jurisprudence, vie des prophètes), corrigées et notées, avec un suivi remis à la fin de chaque trimestre.\n\n' : '';
       var M = [
         ['E-mail : confirmation d\'inscription',
-          'Objet : Confirmation d\'inscription – École Va & Vie\n\nAssalamou alaykoum,\n\nNous avons le plaisir de vous confirmer l\'inscription de votre enfant à l\'École Va & Vie, en ' + v.classe + '.\n\n'
+          'Objet : Confirmation d\'inscription – École Va & Vie\n\nAssalamou alaykoum,\n\nNous avons le plaisir de vous confirmer l\'inscription de votre enfant à l\'École Va & Vie.\n\n'
           + progTxt + recap + 'Pour toute question : ' + ASSO.tel + '.\n\nBarakallahou fikoum.\n' + v.signataire],
         ['E-mail : modification de l\'inscription',
-          'Objet : Modification de l\'inscription – École Va & Vie\n\nAssalamou alaykoum,\n\nNous vous confirmons la modification de l\'inscription de votre enfant, en ' + v.classe + ', à compter du ' + v.debut + '.\n\n'
+          'Objet : Modification de l\'inscription – École Va & Vie\n\nAssalamou alaykoum,\n\nVotre enfant reste inscrit à l\'École Va & Vie. Des changements ont été apportés à son inscription : voici le récapitulatif à jour, valable à compter du ' + v.debut + '.\n\n'
           + progTxt + recap + 'Pour toute question : ' + ASSO.tel + '.\n\nBarakallahou fikoum.\n' + v.signataire],
         ['Annonce, avant la lettre',
           'Assalamou alaykoum,\n\nVos enfants font preuve d\'une grande motivation pour les fiches de leçons et d\'exercices distribuées après le cours de Coran (récitation, lecture, actes d\'adoration illustrés, jurisprudence…). Chaque leçon est rédigée par l\'enseignant de notre école, auteur de ces supports, en tenant compte des difficultés de vos enfants. Le programme comprend un suivi personnalisé (relevés de notes, bulletins remis aux familles), un diplôme au terme de six ans permettant d\'enseigner à son tour avec ces supports, et, après la fin du cursus, un accompagnement pour s\'installer dans l\'enseignement ainsi qu\'un accès gratuit et à vie aux nouveaux contenus. Au vu de ces résultats, la madrasa a décidé d\'étendre ce programme aux ' + NB_CLASSES + ' classes de l\'école.\n\n'
