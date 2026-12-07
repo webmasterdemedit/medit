@@ -163,6 +163,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   de la ligne Élèves renvoyées dans `profil`, sauf mot de passe et argent (regex `CACHER`). La formule affiche le tarif
   du suivi (école partenaire 8/14/14/39/39/39 selon l'année du parcours, « au lieu de 39 € » en ligne), la formation
   (colonne « formation ») et la date d'inscription (colonne contenant « inscri »).
+  Salutation « Assalamou alaykoum Prénom ! » ; juste dessous, encadré « ✨ Rien que pour toi » = colonne S
+  « personnelles » du Sheet Élèves (adaptations prévues pour l'élève), masqué si vide.
 - `presentation-madaniyya.html` = présentation de la Méthode Madaniyya (2 pages A4, même style que celle de
   Kitab wa Hikmah) : couverture du livret, tableau « méthode habituelle / Méthode Madaniyya » (d'après la
   présentation du livret), parcours en 3 étapes + lecture pratique, une leçon type (image de la leçon 11),

@@ -84,6 +84,9 @@
     .connexion button { width: 100%; margin-top: 6px; padding: 13px; border: 0; border-radius: 14px; background: var(--vert); color: #fff; font: 800 17px "Nunito", sans-serif; cursor: pointer; }
     .connexion button:disabled { opacity: .6; }
     .erreur { color: var(--rouge); font-weight: 700; font-size: 14px; min-height: 20px; margin-top: 10px; }
+    .perso { margin: 10px 0 4px; background: rgba(255,255,255,.14); border-left: 4px solid var(--or); border-radius: 12px; padding: 10px 14px;
+      font-size: 16px; line-height: 1.45; max-width: 640px; }
+    .perso span { display: block; font-size: 12px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--or); margin-bottom: 2px; }
     .haut-btns { display: flex; gap: 8px; flex-wrap: wrap; }
     .voile-profil { position: fixed; inset: 0; display: none; align-items: flex-start; justify-content: center; background: rgba(31,61,47,.35);
       backdrop-filter: blur(6px); z-index: 20; padding: 30px 14px; overflow-y: auto; }
@@ -133,7 +136,8 @@
     <div class="haut">
       <div>
         <div class="marque">Kitab wa Hikmah · mon espace</div>
-        <h1 id="bonjour">Bonjour !</h1>
+        <h1 id="bonjour">Assalamou alaykoum !</h1>
+        <div class="perso" id="perso" hidden></div>
         <div class="classe" id="classeLib">Mes progrès dans les leçons</div>
       </div>
       <div class="haut-btns"><button class="sortir" onclick="ouvrirProfil()">👤 Mon profil</button>
@@ -236,7 +240,11 @@
     // ---------------- Affichage ----------------
     function afficher() {
       var el = MOI.eleve || {};
-      $('bonjour').textContent = 'Bonjour ' + (el.prenom || '') + ' !';
+      $('bonjour').textContent = 'Assalamou alaykoum ' + (el.prenom || '') + ' !';
+      // Colonne « personnelles » du Sheet : ce que l'enseignant prévoit pour cet élève
+      var perso = String((MOI.profil || {})['personnelles'] || '').trim();
+      $('perso').hidden = !perso;
+      $('perso').innerHTML = perso ? '<span>✨ Rien que pour toi</span>' + esc(perso).replace(/\n/g, '<br>') : '';
       $('classeLib').textContent = (MOI.classe && MOI.classe.nom ? MOI.classe.nom : el.classe || '') + ' · mes progrès dans les leçons';
       var fiches = FICHES.filter(function(e) { return !estLivret(e); });
       var livret = FICHES.filter(estLivret);
@@ -345,7 +353,7 @@
     }
     function ouvrirProfil() {
       var el = MOI.eleve || {}, pr = MOI.profil || {}, cl = MOI.classe || {};
-      var champs = Object.keys(pr).filter(function(k) { return !CACHER.test(k) && valeur(pr[k]) !== ''; });
+      var champs = Object.keys(pr).filter(function(k) { return !CACHER.test(k) && k !== 'personnelles' && valeur(pr[k]) !== ''; });
       var infos = champs.map(function(k) { return '<div class="info"><span>' + esc(joli(k)) + '</span><b>' + esc(valeur(pr[k])) + '</b></div>'; }).join('');
       var trouve = function(re) { var k = Object.keys(pr).filter(function(x) { return re.test(x); })[0]; return k ? valeur(pr[k]) : ''; };
       var formule = trouve(/formule|abonnement|offre/i), annee = trouve(/annee|parcours/i), ecole = trouve(/ecole|etablissement/i) || 'École Va & Vie';
