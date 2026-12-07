@@ -275,7 +275,8 @@
       var el = MOI.eleve || {};
       $('bonjour').textContent = 'Assalamou alaykoum ' + (el.prenom || '') + ' !';
       // Colonne « personnelles » du Sheet : ce que l'enseignant prévoit pour cet élève
-      var perso = String((MOI.profil || {})['personnelles'] || '').trim();
+      var pr0 = MOI.profil || {}, clePerso = Object.keys(pr0).filter(function(k) { return /personnel/i.test(k); })[0];
+      var perso = clePerso ? String(pr0[clePerso] || '').trim() : '';
       $('perso').hidden = !perso;
       $('perso').innerHTML = perso ? '<span>✨ Rien que pour toi</span>' + esc(perso).replace(/\n/g, '<br>') : '';
       $('classeLib').textContent = (MOI.classe && MOI.classe.nom ? MOI.classe.nom : el.classe || '') + ' · mes progrès dans les leçons';
@@ -386,7 +387,7 @@
     }
     function htmlProfil() {
       var el = MOI.eleve || {}, pr = MOI.profil || {}, cl = MOI.classe || {};
-      var champs = Object.keys(pr).filter(function(k) { return !CACHER.test(k) && k !== 'personnelles' && valeur(pr[k]) !== ''; });
+      var champs = Object.keys(pr).filter(function(k) { return !CACHER.test(k) && !/personnel/i.test(k) && valeur(pr[k]) !== ''; });
       var infos = champs.map(function(k) { return '<div class="info"><span>' + esc(joli(k)) + '</span><b>' + esc(valeur(pr[k])) + '</b></div>'; }).join('');
       var trouve = function(re) { var k = Object.keys(pr).filter(function(x) { return re.test(x); })[0]; return k ? valeur(pr[k]) : ''; };
       var formule = trouve(/formule|abonnement|offre/i), annee = trouve(/annee|parcours/i), ecole = trouve(/ecole|etablissement/i) || 'École Va & Vie';
