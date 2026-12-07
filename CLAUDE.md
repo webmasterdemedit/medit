@@ -150,6 +150,14 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   (`TARIFS` dans la page : partenaire 8 / 14 / 14 / 39 / 39 / 39 ; en ligne 39), « Qui fait quoi ? »
   (en ligne / enseignant de l'école partenaire / parents), formulaire « S'abonner » → e-mail (mailto) à
   assvavie@gmail.com, FAQ. Style plus commercial mais sobre : bandeau vert dégradé en tête (« Je m'abonne » doré), cartes à ombre légère, formule partenaire sur fond vert pâle, coches ✓. Liens (`LIEN_OFFRE` dans header.html) en bas de chaque article et en fin du menu gauche.
+- `espace.html` = **espace élève** (abonnés, lien à partager par l'enseignant) : page autonome, sans header.html ni
+  lien vers le site ; fenêtre de connexion (prénom + mot de passe de la colonne « mot de passe » du Sheet Élèves)
+  sur fond flou ; action `espaceEleve` (Code.gs) qui ne renvoie que les fiches de cet élève (+ `rythme` Madaniyya).
+  Contenu : tuiles (textes travaillés, réussis, moyenne, thèmes, leçons Madaniyya), graphique par mois (SVG :
+  réussi vert / en cours doré / à revoir rose / absent gris ; réussi = note ≥ 10, TB/B/C, Acquis), thèmes en
+  barres, Méthode Madaniyya (30 pastilles, lecture pratique), liste des fiches. Style enfantin (Nunito, cartes
+  arrondies, mêmes couleurs). Connexion gardée (localStorage `espace_eleve`) ; header.html renvoie alors toute
+  page du site vers espace.html, sauf si le code enseignant est présent.
 - `presentation-madaniyya.html` = présentation de la Méthode Madaniyya (2 pages A4, même style que celle de
   Kitab wa Hikmah) : couverture du livret, tableau « méthode habituelle / Méthode Madaniyya » (d'après la
   présentation du livret), parcours en 3 étapes + lecture pratique, une leçon type (image de la leçon 11),
