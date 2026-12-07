@@ -102,6 +102,8 @@
     .info b { font-size: 15px; word-break: break-word; }
     .formule { background: var(--vert-p); border-radius: 16px; padding: 14px 16px; }
     .formule b.nom { font-size: 18px; color: var(--vert-f); }
+    .formule .tarif { margin: 4px 0; } .formule .tarif b { font-size: 24px; color: var(--vert); }
+    .formule .tarif span { color: var(--doux); font-size: 14px; }
     .formule ul { margin: 8px 0 0; padding-left: 20px; } .formule li { margin-bottom: 4px; }
     @media (max-width: 760px) { .deux { grid-template-columns: 1fr; } .chapitres { grid-template-columns: repeat(6, 1fr); } .haut h1 { font-size: 24px; } }
   </style>
@@ -348,6 +350,11 @@
       var trouve = function(re) { var k = Object.keys(pr).filter(function(x) { return re.test(x); })[0]; return k ? valeur(pr[k]) : ''; };
       var formule = trouve(/formule|abonnement|offre/i), annee = trouve(/annee|parcours/i), ecole = trouve(/ecole|etablissement/i) || 'École Va & Vie';
       var enLigne = /ligne/i.test(formule);
+      var inscrit = trouve(/inscri/i), formation = trouve(/^formation/i);
+      // Tarif du suivi en ligne (mêmes prix que la page Offre) : école partenaire selon l'année du parcours
+      var PRIX_PARTENAIRE = [8, 14, 14, 39, 39, 39], PRIX_EN_LIGNE = 39;
+      var an = Math.min(6, Math.max(1, parseInt(annee, 10) || 1));
+      var prix = enLigne ? PRIX_EN_LIGNE : PRIX_PARTENAIRE[an - 1];
       var nomF = enLigne ? '100 % en ligne' : 'Élève d\'une école partenaire · ' + ecole;
       var compris = enLigne
         ? ['Toutes les leçons, exercices et quiz', 'Un enseignant attitré qui corrige les fiches', 'Une séance de lecture du Coran en visio chaque mois', 'Relevé, bulletin et progression chaque trimestre']
@@ -356,7 +363,9 @@
       $('profilContenu').innerHTML = '<div class="profil-tete"><div class="avatar">' + esc((el.prenom || '?').charAt(0).toUpperCase()) + '</div>'
         + '<div><h2>' + esc((el.prenom || '') + ' ' + (el.nom || '')) + '</h2><div>' + esc(cl.nom || el.classe || '') + '</div></div></div>'
         + '<h3>Ma formule</h3><div class="formule"><b class="nom">' + esc(formule || nomF) + '</b>'
-        + (annee ? '<div>Année du parcours : <b>' + esc(annee) + '</b> sur 6</div>' : '')
+        + '<div class="tarif"><b>' + prix + ' €</b> / mois' + (!enLigne && prix < PRIX_EN_LIGNE ? ' <span>au lieu de <s>' + PRIX_EN_LIGNE + ' €</s> (formule 100 % en ligne)</span>' : '') + '</div>'
+        + '<div>Année du parcours : <b>' + an + '</b> sur 6' + (formation ? ' · Formation : <b>' + esc(formation) + '</b>' : '') + '</div>'
+        + (inscrit ? '<div>Inscrit(e) depuis le <b>' + esc(inscrit) + '</b></div>' : '')
         + '<ul>' + compris.map(function(x) { return '<li>' + esc(x) + '</li>'; }).join('') + '<li>Diplôme au terme du parcours de six ans</li></ul></div>'
         + '<h3>Ma classe</h3><div class="infos">'
         + [['Classe', cl.nom || el.classe], ['Enseignant', cl.enseignant], ['Horaires', cl.horaires], ['Salle', cl.salle]]
