@@ -147,7 +147,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Famille **Espace en ligne** → « Ouverture de l'espace élève » : accès offert par la madrasa (partenariat Va & Vie ×
   Kitab wa Hikmah) « au lieu de X € par mois » (case Prix habituel, 3 par défaut), encadré des identifiants (adresse
   espace.html, prénom, mot de passe = champ `mdp` de getEleves, ou case « Mot de passe » si absent), mode d'emploi
-  en 7 étapes illustrées (`MODE_EMPLOI`), e-mail équivalent.
+  en 8 étapes numérotées, sans emoji (`MODE_EMPLOI`), « Bravo ! » en tête, en-tête Kitab wa Hikmah, encadré doré
+  « Une messagerie directe avec l'enseignant » = dorénavant le moyen de communiquer ; fin de lettre renvoyant à la
+  messagerie ; toujours une seule page ; e-mail équivalent.
   Réglages retenus (localStorage `courrier_*` : cotisation, participation, période, signature, minutes, dernier modèle).
 - `offre.html` = **vitrine de l'offre payante « Suivi en ligne »** (aucun paiement réel) : 2 formules
   (100 % en ligne 39 €/mois ; élève d'une école partenaire dès 8 €/mois), tableau des tarifs par année
