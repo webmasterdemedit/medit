@@ -44,6 +44,7 @@
 
         <!-- Boutons à droite, au besoin -->
         <aside class="suivi-outils">
+          <button class="k-btn msg-btn" onclick="ouvrirMessages()">Messages <span class="msg-badge" id="msgBadge" hidden></span></button>
           <button class="k-btn" onclick="ouvrirAjout()">＋ Ajouter pour un élève</button>
           <button class="k-btn" onclick="ouvrirAjoutClasse()">＋ Ajouter pour une classe</button>
           <div id="outilsClasse" class="suivi-outils-eleve">
@@ -57,6 +58,7 @@
             <button class="k-btn" onclick="releveDeNotes()">Relevé de notes (PDF)</button>
             <button class="k-btn" onclick="bulletinEleve()">Bulletin de suivi (PDF)</button>
             <button class="k-btn" onclick="progressionPdf()">Progression par thème (PDF)</button>
+            <button class="k-btn" onclick="ouvrirMessages(fEleve.value)">Message à la famille</button>
             <button class="k-btn" onclick="ouvrirLeconLivret()">＋ Leçon Madaniyya finie</button>
             <button class="k-btn" onclick="livretElevePdf()">Méthode Madaniyya (PDF)</button>
             <button class="k-btn" onclick="afficherProgression()">Progression (aperçu)</button>
@@ -362,6 +364,7 @@
         var aRenvoyer = appliquerDonnees(res[0].eleves, res[0].classes, res[1].impressions);
         ecrireCacheSuivi({ date: new Date().toISOString(), eleves: eleves, classes: infosClasses, impressions: res[1].impressions });
         etatSuivi('');
+        chargerMessagesSuivi();
         if (dejaAffiche) afficherQuandLibre(); else { remplirFiltres(); lireFiltresUrl(); afficher(); }
         setTimeout(function() { aRenvoyer.reduce(function(p, e) { return p.then(function() { return majOuCreer(e).catch(function() {}); }); }, Promise.resolve()); }, 1500);
       }).catch(function(err) {
@@ -375,6 +378,68 @@
           + '<p>' + esc((err && err.message) || '') + '</p><button class="k-btn" onclick="location.reload()">Réessayer</button></div>';
       });
     }
+
+    // ---------------- Messages famille ↔ enseignant ----------------
+    var MESSAGES = [];
+    function chargerMessagesSuivi() {
+      return appelEcole('getMessages').then(function(d) {
+        if (!d || !d.success) return;
+        MESSAGES = d.messages || [];
+        var n = MESSAGES.filter(function(m) { return m.auteur === 'famille' && !m.lu; }).length;
+        msgBadge.hidden = !n; msgBadge.textContent = n;
+        var ouvert = document.getElementById('msgFil');
+        if (ouvert && !document.activeElement.closest('.msg-ecrire')) ouvrirMessages(ouvert.getAttribute('data-eleve') || '', true);
+      }).catch(function() {});
+    }
+    function discussions() {
+      var par = {};
+      MESSAGES.forEach(function(m) { var k = cleNom(m.eleve); (par[k] = par[k] || { eleve: m.eleve, msgs: [] }).msgs.push(m); });
+      return Object.keys(par).map(function(k) {
+        var d = par[k]; d.msgs.sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
+        d.dernier = d.msgs[d.msgs.length - 1]; d.nonLus = d.msgs.filter(function(m) { return m.auteur === 'famille' && !m.lu; }).length;
+        var c = eleves.filter(function(e) { return cleNom(e.nomComplet) === k; })[0]; if (c) d.eleve = c.nomComplet;
+        return d;
+      }).sort(function(a, b) { return String(b.dernier.date).localeCompare(String(a.dernier.date)); });
+    }
+    function ouvrirMessages(eleve, rafraichi) {
+      var liste = discussions();
+      var gauche = liste.length ? liste.map(function(d) {
+        return '<button type="button" class="msg-conv' + (eleve && cleNom(d.eleve) === cleNom(eleve) ? ' actif' : '') + '" onclick="ouvrirMessages(this.dataset.e)" data-e="' + esc(d.eleve) + '">'
+          + '<b>' + esc(affNom(d.eleve)) + '</b>' + (d.nonLus ? ' <span class="msg-badge">' + d.nonLus + '</span>' : '')
+          + '<span>' + esc(d.dernier.texte.slice(0, 60)) + (d.dernier.texte.length > 60 ? '…' : '') + '</span></button>';
+      }).join('') : '<p class="suivi-vide">Aucun message pour l\'instant.</p>';
+      var droite = '<p class="suivi-vide">Choisissez une discussion, ou un élève dans les filtres puis « Message à la famille ».</p>';
+      if (eleve) {
+        var d = liste.filter(function(x) { return cleNom(x.eleve) === cleNom(eleve); })[0], msgs = d ? d.msgs : [];
+        droite = '<div class="msg-tete">' + esc(affNom(eleve, ' ')) + (classeDe(eleve) ? ' · ' + esc(libClasse(classeDe(eleve))) : '') + '</div>'
+          + '<div class="msg-fil" id="msgFil" data-eleve="' + esc(eleve) + '">' + (msgs.length ? msgs.map(function(m) {
+            var ens = m.auteur === 'enseignant';
+            return '<div class="msg-bulle ' + (ens ? 'msg-moi' : 'msg-fam') + '"><small>' + (ens ? 'Vous' : 'Famille') + ' · ' + esc(dateFr(m.date, true)) + '</small>' + esc(m.texte) + '</div>';
+          }).join('') : '<p class="suivi-vide">Pas encore de message : écrivez le premier.</p>') + '</div>'
+          + '<form class="msg-ecrire" onsubmit="repondre(); return false"><textarea id="msgRep" rows="3" maxlength="2000" placeholder="Votre message à la famille…"></textarea>'
+          + '<button class="k-btn bi-ok" type="submit">Envoyer</button></form>';
+        // Messages de la famille : marqués comme lus
+        if (d && d.nonLus) {
+          MESSAGES.forEach(function(m) { if (m.auteur === 'famille' && cleNom(m.eleve) === cleNom(eleve)) m.lu = true; });
+          var n = MESSAGES.filter(function(m) { return m.auteur === 'famille' && !m.lu; }).length; msgBadge.hidden = !n; msgBadge.textContent = n;
+          appelEcole('marquerLus', { eleve: eleve }).catch(function() {});
+        }
+      }
+      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">messages des familles<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
+        + '<div class="msg-corps"><div class="msg-liste">' + gauche + '</div><div class="msg-droite">' + droite + '</div></div></div>';
+      var f = document.getElementById('msgFil'); if (f) f.scrollTop = f.scrollHeight;
+      if (!rafraichi) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function repondre() {
+      var f = document.getElementById('msgFil'), eleve = f.getAttribute('data-eleve'), t = msgRep.value.trim(); if (!t) return;
+      var m = { id: 'msg_' + Date.now(), date: new Date().toISOString(), eleve: eleve, auteur: 'enseignant', texte: t, lu: false };
+      MESSAGES.push(m); ouvrirMessages(eleve, true);
+      appelEcole('envoyerEnseignant', { id: m.id, eleve: eleve, texte: t }).then(function(d) {
+        afficherAvis(d && d.success ? 'Message envoyé à la famille.' : 'Message non envoyé : ' + ((d && d.message) || 'réessayez.'));
+      }).catch(function() { afficherAvis('Message non envoyé : le script Google ne répond pas.'); });
+    }
+    // Notification : on regarde les nouveaux messages au chargement, puis toutes les 2 minutes
+    setInterval(function() { if (codeClasses() && document.visibilityState === 'visible') chargerMessagesSuivi(); }, 120000);
 
     // ---------------- Filtres dans l'adresse de la page ----------------
     // ?classe=C17&eleve=…&texte=…&niveau=…&theme=… : F5 ou un favori redonne la même vue

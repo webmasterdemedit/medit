@@ -171,6 +171,12 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   « personnelles » du Sheet Élèves (adaptations prévues pour l'élève), masqué si vide.
   En bas : gros bouton « Tout enregistrer en PDF » (français, anglais, arabe + icônes) → impression de toute
   la page avec le profil (`toutExporter`, styles @media print, nom de fichier « Prénom NOM - Mon espace… »).
+- **Messages famille ↔ enseignant** (sans e-mail) : onglet « Messages » du Sheet (créé par Code.gs : Id, Date,
+  Élève, Auteur famille/enseignant, Texte, Lu). Espace élève : carte « Messages avec l'enseignant » (fil + écrire ;
+  actions `messagesFamille`, `envoyerFamille` avec prénom + mot de passe ; réponses neuves signalées « nouveau »).
+  Page Suivi : bouton « Messages » avec pastille du nombre de non lus (vérifié au chargement puis toutes les 2 min),
+  discussions à gauche, fil + réponse à droite ; « Message à la famille » quand un élève est choisi (écrire en
+  premier) ; actions `getMessages`, `envoyerEnseignant`, `marquerLus` (code enseignant).
 - `presentation-madaniyya.html` = présentation de la Méthode Madaniyya (2 pages A4, même style que celle de
   Kitab wa Hikmah) : couverture du livret, tableau « méthode habituelle / Méthode Madaniyya » (d'après la
   présentation du livret), parcours en 3 étapes + lecture pratique, une leçon type (image de la leçon 11),
