@@ -8,7 +8,7 @@
 //   (« Mes tentatives », voir MesTentatives plus bas)
 // ============================================================
 
-var CLE_CACHE      = 'kwh_donnees_v4';
+var CLE_CACHE      = 'kwh_donnees_v5';
 var CLE_IMAGES     = 'qiraat_images_v2_';
 var CLE_TENTATIVES = 'mes_tentatives';
 
@@ -66,7 +66,10 @@ var DataManager = {
         ]).then(function(res) {
             if (!res[0] || !res[0].success) throw new Error((res[0] && res[0].message) || 'Textes indisponibles');
             var complets = res[0].textes || [];
-            var filtres = complets.filter(function(t) { return !estVersionAlternative(t.titre); });
+            // Anciens textes (fichiers « x … » → statut « archive ») : cachés sur le site,
+            // mais gardés pour le suivi des élèves (textesSuivi)
+            var suivi = complets.filter(function(t) { return !estVersionAlternative(t.titre); });
+            var filtres = suivi.filter(function(t) { return t.statut !== 'archive'; });
             var parId = {};
             complets.forEach(function(t) { if (t.contenu !== undefined) parId[t.id] = t; });
             var data = {
@@ -75,6 +78,7 @@ var DataManager = {
                 textes: filtres,
                 tousLesTextes: filtres,
                 tousLesTextesComplets: complets,
+                textesSuivi: suivi,
                 textesComplets: parId
             };
             self._dernierChargement = data;
@@ -90,7 +94,7 @@ var DataManager = {
             if (!json) return null;
             var data = JSON.parse(json);
             var parId = data.textesComplets = data.textesComplets || {};
-            ['textes', 'tousLesTextes', 'tousLesTextesComplets'].forEach(function(k) {
+            ['textes', 'tousLesTextes', 'tousLesTextesComplets', 'textesSuivi'].forEach(function(k) {
                 data[k] = (data[k] || []).map(function(t) { return parId[t.id] || t; });
             });
             data.niveau = 999;
@@ -104,7 +108,7 @@ var DataManager = {
         }
         var leger = Object.assign({}, data, {
             textes: sansContenu(data.textes), tousLesTextes: sansContenu(data.tousLesTextes),
-            tousLesTextesComplets: sansContenu(data.tousLesTextesComplets)
+            tousLesTextesComplets: sansContenu(data.tousLesTextesComplets), textesSuivi: sansContenu(data.textesSuivi)
         });
         try { localStorage.setItem(CLE_CACHE, JSON.stringify(leger)); }
         catch (e) {
