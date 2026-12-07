@@ -144,6 +144,10 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   propositions, relance, confirmation) · 2. À qui ? (classe, toute la classe ou un élève) · 3. Détails : seules
   les cases utiles au courrier choisi s'affichent (`data-pour`, `majChamps`). En bas, seul l'e-mail/message du
   courrier choisi. En-tête « Programme Kitab wa Hikmah » seulement sur les courriers du programme.
+  Famille **Espace en ligne** → « Ouverture de l'espace élève » : accès offert par la madrasa (partenariat Va & Vie ×
+  Kitab wa Hikmah) « au lieu de X € par mois » (case Prix habituel, 3 par défaut), encadré des identifiants (adresse
+  espace.html, prénom, mot de passe = champ `mdp` de getEleves, ou case « Mot de passe » si absent), mode d'emploi
+  en 7 étapes illustrées (`MODE_EMPLOI`), e-mail équivalent.
   Réglages retenus (localStorage `courrier_*` : cotisation, participation, période, signature, minutes, dernier modèle).
 - `offre.html` = **vitrine de l'offre payante « Suivi en ligne »** (aucun paiement réel) : 2 formules
   (100 % en ligne 39 €/mois ; élève d'une école partenaire dès 8 €/mois), tableau des tarifs par année

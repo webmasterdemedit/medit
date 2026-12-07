@@ -32,6 +32,8 @@
           <div class="crr-famille">Inscription</div>
           <button type="button" class="k-onglet" data-m="inscription">Confirmation d'inscription</button>
           <button type="button" class="k-onglet" data-m="modification">Modification de l'inscription</button>
+          <div class="crr-famille">Espace en ligne</div>
+          <button type="button" class="k-onglet" data-m="compte">Ouverture de l'espace élève</button>
           <div class="crr-famille">Suivi de l'élève</div>
           <button type="button" class="k-onglet" data-m="convocation">Demande de rendez-vous</button>
           <button type="button" class="k-onglet" data-m="absences">Absences répétées</button>
@@ -43,7 +45,7 @@
           <button type="button" class="k-onglet" data-m="confirmation">Confirmation (nouveaux horaires)</button>
         </div>
         <select id="modele" hidden>
-          <option value="inscription"></option><option value="modification"></option><option value="convocation"></option>
+          <option value="inscription"></option><option value="modification"></option><option value="convocation"></option><option value="compte"></option>
           <option value="absences"></option><option value="felicitations"></option><option value="pilote"></option>
           <option value="nouvelle"></option><option value="relance"></option><option value="confirmation"></option>
         </select>
@@ -75,6 +77,8 @@
         <label data-pour="pilote nouvelle confirmation modification">À compter du <input id="dateDebut" type="date"></label>
         <label data-pour="convocation">Rendez-vous le <input id="rdvDate" type="date"></label>
         <label data-pour="convocation">à <input id="rdvHeure" type="time" value="17:00"></label>
+        <label class="large" data-pour="compte">Mot de passe <span class="ajout-niv">(pris dans le Sheet ; à remplir ici seulement s'il manque)</span><input id="mdpManuel"></label>
+        <label data-pour="compte">Prix habituel offert (€ / mois) <input id="prixOffert" type="number" value="3"></label>
         <label class="large" data-pour="convocation absences felicitations">Précision (facultatif) <textarea id="motif" rows="3" placeholder="ex. : au sujet de ses devoirs / ses très bons résultats en lecture…"></textarea></label>
         <label data-pour="tous">Date de la lettre <input id="dateLettre" type="date"></label>
         <label class="large" data-pour="tous">Signature <input id="signataire" value="W. Khan, enseignant · Programme Kitab wa Hikmah"></label>
@@ -108,7 +112,7 @@
     };
     var NB_CLASSES = 17;
     var eleves = [], classes = {};
-    var LIB_MODELES = { pilote: 'Prolongation et programme', nouvelle: 'Programme Kitab wa Hikmah', relance: 'Rappel coupon', confirmation: 'Confirmation', inscription: 'Confirmation d\'inscription', modification: 'Modification de l\'inscription', convocation: 'Demande de rendez-vous', absences: 'Absences', felicitations: 'Félicitations' };
+    var LIB_MODELES = { compte: 'Ouverture de l\'espace élève', pilote: 'Prolongation et programme', nouvelle: 'Programme Kitab wa Hikmah', relance: 'Rappel coupon', confirmation: 'Confirmation', inscription: 'Confirmation d\'inscription', modification: 'Modification de l\'inscription', convocation: 'Demande de rendez-vous', absences: 'Absences', felicitations: 'Félicitations' };
 
     function $(id) { return document.getElementById(id); }
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -213,7 +217,7 @@
         limiteCourte: dateCourte($('dateLimite').value), debut: dateLongue($('dateDebut').value),
         signataire: ($('signataire').value || '').trim(),
         rdv: $('rdvDate').value ? dateLongue($('rdvDate').value) : '', rdvHeure: ($('rdvHeure').value || '').replace(':', 'h'),
-        motif: ($('motif').value || '').trim()
+        motif: ($('motif').value || '').trim(), mdpManuel: ($('mdpManuel').value || '').trim(), prixOffert: parseFloat($('prixOffert').value) || 0
       };
     }
     function euros(n) { return String(Math.round(n * 100) / 100).replace('.', ',') + '\u00a0€'; }
@@ -252,6 +256,23 @@
         'Son sérieux et sa régularité méritent d\'être soulignés. Nous vous remercions pour votre accompagnement et l\'encourageons à continuer ainsi.'] };
     }
     function sansBalises(h) { var d = document.createElement('div'); d.innerHTML = h; return d.textContent; }
+
+    // ---------- Espace élève : adresse, identifiants, mode d'emploi ----------
+    var ADRESSE_ESPACE = 'webmasterdemedit.github.io/medit/espace.html';
+    var MODE_EMPLOI = [
+      ['🔑', 'Se connecter', 'Ouvrir l\'adresse, puis entrer le prénom et le mot de passe. L\'espace reste ouvert sur l\'appareil.'],
+      ['⭐', 'Voir ses progrès', 'En haut : textes travaillés, textes réussis, moyenne, thèmes et leçons de lecture.'],
+      ['📊', 'Le graphique', 'Chaque mois, une barre : vert réussi, doré en cours, rose à revoir, gris absent.'],
+      ['🌿', 'Thèmes et lecture du Coran', 'L\'avancement dans chaque thème et dans la Méthode Madaniyya, leçon par leçon.'],
+      ['📝', 'Ses fiches', 'Toutes les fiches, avec la note et l\'appréciation de l\'enseignant.'],
+      ['👤', 'Mon profil', 'La formule, la classe, les horaires et les informations de l\'élève.'],
+      ['📄', 'Tout enregistrer', 'Le bouton vert en bas de page enregistre tout en PDF.']
+    ];
+    // Prénom et mot de passe de l'élève (mot de passe : colonne du Sheet Élèves, ou case « Mot de passe »)
+    function identifiants(v, nomEleve) {
+      var e = elevesDeClasse().filter(function(x) { return nomEleve && ((x.prenom ? x.prenom + ' ' + (x.nom || '') : x.nomComplet) === nomEleve); })[0] || {};
+      return { prenom: e.prenom || (nomEleve || '').split(' ')[0] || '', mdp: e.mdp || v.mdpManuel || '' };
+    }
 
     function lignesProposition(v) {
       var l = [];
@@ -306,6 +327,21 @@
           + (v.hausse ? 'participation de ' + euros(v.hausse) + ' ' + esc(v.periode) : '') + ').</p>'
           + '<p>Merci de nous le retourner, signé, avant le <b>' + esc(v.limite) + '</b>. Sans réponse à cette date, votre enfant gardera '
           + (v.temps ? 'ses horaires habituels' : 'sa cotisation actuelle') + ' et ne bénéficiera plus du programme de fiches.</p>';
+      } else if (v.modele === 'compte') {
+        avecCoupon = false;
+        var idt = identifiants(v, nomEleve);
+        objet = 'Ouverture de l\'espace en ligne de votre enfant';
+        corps = '<p>Suite à l\'inscription de votre enfant, nous avons le plaisir de vous annoncer l\'ouverture de son <b>espace personnel en ligne</b> Kitab wa Hikmah.</p>'
+          + '<p>Dans le cadre du partenariat entre l\'École Va &amp; Vie et le programme Kitab wa Hikmah, cet accès lui est <b>offert gratuitement par la madrasa</b>'
+          + (v.prixOffert ? ', au lieu de ' + euros(v.prixOffert) + ' par mois' : '') + '.</p>'
+          + '<div class="identifiants"><div class="id-titre">🔑 Ses identifiants</div>'
+          +   '<div class="id-ligne"><span>Adresse</span><b>' + esc(ADRESSE_ESPACE) + '</b></div>'
+          +   '<div class="id-ligne"><span>Prénom</span><b class="id-grand">' + esc(idt.prenom || '……………………') + '</b></div>'
+          +   '<div class="id-ligne"><span>Mot de passe</span><b class="id-grand id-mdp">' + esc(idt.mdp || '……………………') + '</b></div>'
+          +   '<div class="id-note">À garder précieusement. En cas d\'oubli, demandez-le à l\'enseignant.</div></div>'
+          + '<div class="mode-emploi"><div class="me-titre">Comment l\'utiliser</div><div class="me-etapes">'
+          + MODE_EMPLOI.map(function(m, i) { return '<div class="me-etape"><div class="me-ico">' + m[0] + '</div><div><b>' + (i + 1) + '. ' + m[1] + '</b><br>' + m[2] + '</div></div>'; }).join('')
+          + '</div></div>';
       } else if (v.modele === 'convocation' || v.modele === 'absences' || v.modele === 'felicitations') {
         avecCoupon = false;
         var t = textesSuivi(v);
@@ -371,6 +407,14 @@
       + '.ciseaux{position:absolute;top:-3.4mm;left:0;background:#fff;padding-right:2mm;color:#7a705f;font-size:11pt}'
       + '.c-titre{font-family:"Cormorant SC",serif;font-weight:700;letter-spacing:1.5px;text-align:center;margin-bottom:2mm}'
       + '.case{padding-left:6mm;text-indent:-6mm}.c-sign{display:flex;justify-content:space-between;margin-top:3mm;padding-bottom:9mm}'
+      + '.identifiants{margin:3mm 0 4mm;padding:3mm 5mm;border:.4mm solid #2d6a4f;border-radius:3mm;background:#f4f9f6}'
+      + '.id-titre{font-family:"Cormorant SC",serif;font-weight:700;letter-spacing:1.5px;color:#2d6a4f;margin-bottom:1.5mm}'
+      + '.id-ligne{display:flex;align-items:baseline;gap:4mm;margin:1mm 0}.id-ligne span{width:30mm;color:#5a5244}'
+      + '.id-grand{font-size:16pt;letter-spacing:1px}.id-mdp{font-family:Consolas,monospace;background:#fff;padding:0 3mm;border:.2mm dashed #2d6a4f}'
+      + '.id-note{font-size:9pt;font-style:italic;color:#7a705f;margin-top:1mm}'
+      + '.mode-emploi{margin:2mm 0 4mm}.me-titre{font-family:"Cormorant SC",serif;font-weight:700;letter-spacing:1.5px;margin-bottom:2mm}'
+      + '.me-etapes{display:grid;grid-template-columns:1fr 1fr;gap:2mm 6mm}.me-etape{display:flex;gap:3mm;align-items:flex-start;font-size:9.6pt;line-height:1.3}'
+      + '.me-ico{flex:none;width:9mm;height:9mm;border-radius:50%;background:#e3f1e9;display:flex;align-items:center;justify-content:center;font-size:12pt}'
       + '.pied{display:none}'
       + '@media screen{body{background:#e8e4da;padding:14px}.feuille{background:#fff;width:210mm;min-height:297mm;margin:0 auto 14px;'
       +   'padding:13mm 17mm 18mm;position:relative;box-shadow:0 1px 6px rgba(0,0,0,.18)}'
@@ -461,12 +505,21 @@
         ['Aux enseignants (généralisation)',
           'Assalamou alaykoum,\n\nSuite aux progrès de la classe pilote, le programme Kitab wa Hikmah (fiches de leçons et d\'exercices rédigées selon les difficultés des élèves, corrigées et notées) est proposé aux ' + NB_CLASSES + ' classes. Les lettres aux parents, avec coupon-réponse, sont prêtes pour chaque classe. Merci de les distribuer et de ramasser les coupons avant le ' + v.limiteCourte + '.\n\nBarakallahou fikoum.']
       ];
+      if (v.modele === 'compte') {
+        var noms = destinataires(), idt = identifiants(v, noms.length === 1 ? noms[0] : '');
+        M.push(['E-mail : ouverture de l\'espace élève', 'Objet : Ouverture de l\'espace en ligne de votre enfant – École Va & Vie\n\nAssalamou alaykoum,\n\n'
+          + 'Suite à l\'inscription de votre enfant, son espace personnel en ligne Kitab wa Hikmah est ouvert. Dans le cadre du partenariat entre l\'École Va & Vie et le programme Kitab wa Hikmah, cet accès lui est offert gratuitement par la madrasa'
+          + (v.prixOffert ? ', au lieu de ' + euros(v.prixOffert) + ' par mois' : '') + '.\n\n'
+          + 'Ses identifiants :\n- Adresse : https://' + ADRESSE_ESPACE + '\n- Prénom : ' + (idt.prenom || '…') + '\n- Mot de passe : ' + (idt.mdp || '…') + '\n\n'
+          + 'Comment l\'utiliser :\n' + MODE_EMPLOI.map(function(m, i) { return (i + 1) + '. ' + m[1] + ' : ' + m[2]; }).join('\n')
+          + '\n\nBarakallahou fikoum.\n' + v.signataire]);
+      }
       if (v.modele === 'convocation' || v.modele === 'absences' || v.modele === 'felicitations') {
         var ts = textesSuivi(v);
         M.push(['E-mail : ' + ts.objet.toLowerCase(), 'Objet : ' + ts.objet + ' – École Va & Vie\n\nAssalamou alaykoum,\n\n'
           + ts.paras.map(sansBalises).join('\n\n') + '\n\nBarakallahou fikoum.\n' + v.signataire]);
       }
-      var POUR = { inscription: [0], modification: [1], pilote: [2, 3], nouvelle: [2, 3, 6], relance: [3], confirmation: [4, 5],
+      var POUR = { compte: [7], inscription: [0], modification: [1], pilote: [2, 3], nouvelle: [2, 3, 6], relance: [3], confirmation: [4, 5],
         convocation: [7], absences: [7], felicitations: [7] };
       var garder = POUR[v.modele] || [];
       M = M.filter(function(m, i) { return garder.indexOf(i) !== -1; });
