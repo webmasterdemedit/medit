@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — Kitab wa Hikmah</title>
-  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Nunito:wght@600;700;800&family=Amiri&display=swap" rel="stylesheet">
   <script src="/medit/config.js"></script>
   <style>
     :root { --vert: #2d6a4f; --vert-f: #1f4d39; --vert-p: #e3f1e9; --or: #c9a75a; --or-p: #f6ecd2; --creme: #faf7f0;
@@ -108,6 +108,27 @@
     .formule .tarif { margin: 4px 0; } .formule .tarif b { font-size: 24px; color: var(--vert); }
     .formule .tarif span { color: var(--doux); font-size: 14px; }
     .formule ul { margin: 8px 0 0; padding-left: 20px; } .formule li { margin-bottom: 4px; }
+    .export { text-align: center; margin: 26px 0 10px; }
+    .export-btn { display: inline-flex; align-items: center; gap: 16px; border: 0; cursor: pointer; text-align: left;
+      background: linear-gradient(135deg, var(--vert), var(--vert-f)); color: #fff; border-radius: 22px; padding: 16px 26px; box-shadow: 0 8px 24px rgba(31,61,47,.25); }
+    .export-btn:hover { transform: translateY(-1px); }
+    .export-ico { font-size: 34px; }
+    .export-txt { display: flex; flex-direction: column; font: 700 15px "Nunito", sans-serif; }
+    .export-txt b { font-size: 20px; font-weight: 800; }
+    .export-txt span { opacity: .9; }
+    .export-txt .ar { font-family: "Amiri", "Nunito", serif; direction: rtl; text-align: left; font-size: 17px; }
+    .export-aide { color: var(--doux); font-size: 14px; font-weight: 700; margin-top: 10px; }
+    .profil-imprime { display: none; }
+    @media print {
+      body { background: #fff; }
+      .tout { filter: none !important; padding: 0; max-width: none; }
+      .voile, .voile-profil, .export, .haut-btns { display: none !important; }
+      .profil-imprime { display: block; }
+      .carte, .tuile { box-shadow: none; border: 1px solid #e6e1d6; break-inside: avoid; }
+      .haut { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .deux { grid-template-columns: 1fr 1fr; }
+    }
     @media (max-width: 760px) { .deux { grid-template-columns: 1fr; } .chapitres { grid-template-columns: repeat(6, 1fr); } .haut h1 { font-size: 24px; } }
   </style>
 </head>
@@ -170,6 +191,18 @@
       <h2>Mes fiches</h2>
       <p class="sous">Toutes tes fiches, de la plus récente à la plus ancienne.</p>
       <div id="fiches"></div>
+    </div>
+
+    <div class="carte profil-imprime" id="profilImprime"></div>
+
+    <div class="export">
+      <button class="export-btn" onclick="toutExporter()">
+        <span class="export-ico">⬇️📄</span>
+        <span class="export-txt"><b>Tout enregistrer en PDF</b>
+          <span>Download everything (PDF)</span>
+          <span class="ar">تحميل كل شيء (PDF)</span></span>
+      </button>
+      <p class="export-aide">🖨️ → « Enregistrer au format PDF » · “Save as PDF” · «حفظ بصيغة PDF»</p>
     </div>
   </div>
 
@@ -351,7 +384,7 @@
       var d = /^\d{4}-\d{2}-\d{2}T/.test(String(v)) ? new Date(v) : null;
       return d && !isNaN(d) ? d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : String(v);
     }
-    function ouvrirProfil() {
+    function htmlProfil() {
       var el = MOI.eleve || {}, pr = MOI.profil || {}, cl = MOI.classe || {};
       var champs = Object.keys(pr).filter(function(k) { return !CACHER.test(k) && k !== 'personnelles' && valeur(pr[k]) !== ''; });
       var infos = champs.map(function(k) { return '<div class="info"><span>' + esc(joli(k)) + '</span><b>' + esc(valeur(pr[k])) + '</b></div>'; }).join('');
@@ -368,7 +401,7 @@
         ? ['Toutes les leçons, exercices et quiz', 'Un enseignant attitré qui corrige les fiches', 'Une séance de lecture du Coran en visio chaque mois', 'Relevé, bulletin et progression chaque trimestre']
         : ['Toutes les leçons, exercices et quiz en ligne', 'Les fiches distribuées, corrigées et notées en classe par l\'enseignant', 'Les notes et appréciations reportées dans cet espace',
            'La Méthode Madaniyya suivie leçon par leçon', 'Relevé, bulletin et progression chaque trimestre'];
-      $('profilContenu').innerHTML = '<div class="profil-tete"><div class="avatar">' + esc((el.prenom || '?').charAt(0).toUpperCase()) + '</div>'
+      return '<div class="profil-tete"><div class="avatar">' + esc((el.prenom || '?').charAt(0).toUpperCase()) + '</div>'
         + '<div><h2>' + esc((el.prenom || '') + ' ' + (el.nom || '')) + '</h2><div>' + esc(cl.nom || el.classe || '') + '</div></div></div>'
         + '<h3>Ma formule</h3><div class="formule"><b class="nom">' + esc(formule || nomF) + '</b>'
         + '<div class="tarif"><b>' + prix + ' €</b> / mois' + (!enLigne && prix < PRIX_EN_LIGNE ? ' <span>au lieu de <s>' + PRIX_EN_LIGNE + ' €</s> (formule 100 % en ligne)</span>' : '') + '</div>'
@@ -380,7 +413,15 @@
           .filter(function(x) { return x[1]; }).map(function(x) { return '<div class="info"><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>'
         + '<h3>Mes informations</h3>' + (infos ? '<div class="infos">' + infos + '</div>' : '<p class="vide">Aucune autre information.</p>')
         + '<p class="sous" style="margin-top:14px">Une information à corriger ? Signale-la à ton enseignant.</p>';
-      $('voileProfil').classList.add('ouvert');
+    }
+    function ouvrirProfil() { $('profilContenu').innerHTML = htmlProfil(); $('voileProfil').classList.add('ouvert'); }
+    // Tout le contenu, profil compris, dans un seul PDF (fenêtre d'impression du navigateur)
+    function toutExporter() {
+      $('profilImprime').innerHTML = '<h2>Mon profil</h2>' + htmlProfil();
+      var ancien = document.title, el = MOI.eleve || {};
+      document.title = ((el.prenom || '') + ' ' + (el.nom || '')).trim() + ' - Mon espace Kitab wa Hikmah';
+      window.print();
+      setTimeout(function() { document.title = ancien; }, 1000);
     }
     function fermerProfil() { $('voileProfil').classList.remove('ouvert'); }
     document.addEventListener('keydown', function(e) { if (e.key === 'Escape') fermerProfil(); });

@@ -165,6 +165,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   (colonne « formation ») et la date d'inscription (colonne contenant « inscri »).
   Salutation « Assalamou alaykoum Prénom ! » ; juste dessous, encadré « ✨ Rien que pour toi » = colonne S
   « personnelles » du Sheet Élèves (adaptations prévues pour l'élève), masqué si vide.
+  En bas : gros bouton « Tout enregistrer en PDF » (français, anglais, arabe + icônes) → impression de toute
+  la page avec le profil (`toutExporter`, styles @media print, nom de fichier « Prénom NOM - Mon espace… »).
 - `presentation-madaniyya.html` = présentation de la Méthode Madaniyya (2 pages A4, même style que celle de
   Kitab wa Hikmah) : couverture du livret, tableau « méthode habituelle / Méthode Madaniyya » (d'après la
   présentation du livret), parcours en 3 étapes + lecture pratique, une leçon type (image de la leçon 11),
