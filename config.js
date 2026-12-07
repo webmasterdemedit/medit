@@ -4,7 +4,7 @@
 
 var CONFIG = {
   // L'URL de ton script Google Apps (À METTRE À JOUR APRÈS DÉPLOIEMENT)
-  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbygPXxt97cT0QR1QlkIntDAwVvLxDOvigdcI-iBRprlmyVlcYG5vhoS9CuVsNLiPVgC/exec',
+  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbwvYascQj6zxZKb52GoukjqP04g6rSD4AvSrjM7BHXrF_SVEFQf1aSHw1TpGPLSTilz/exec',
   
   SITE_NAME: 'Méditations islamiques',
   SITE_URL: 'https://webmasterdemedit.github.io/',
