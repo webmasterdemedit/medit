@@ -147,6 +147,11 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Programme Kitab wa Hikmah → **« Inscription au programme »** (élèves déjà inscrits à l'école) : confirmation à compter
   du (date), présentation courte du programme, récapitulatif classe / emploi du temps / programme / tarif total
   (58 €), avantages ; e-mail équivalent.
+  Programme → **« Nouvelle organisation (sciences islamiques) »** : lettre de classe (encadré classe, enseignant(e) = Sheet
+  Structure, liste des élèves ; décocher « nom prérempli » + Toute la classe) ou une par élève ; programme de sciences
+  islamiques en complément du forfait (`MATIERES`, 6 matières reprises des thèmes), réorganisation des horaires,
+  suivi personnalisé en ligne de 3 mois préconisé par l'enseignant(e), espace en ligne remplaçant téléphone et
+  messageries (fin), plus d'audios de lecture sauf suivi personnalisé ; une page ; e-mail équivalent.
   Famille **Espace en ligne** → « Ouverture de l'espace élève » : accès offert par la madrasa (partenariat Va & Vie ×
   Kitab wa Hikmah) « au lieu de X € par mois » (case Prix habituel, 3 par défaut), encadré des identifiants (adresse
   espace.html, prénom, mot de passe = champ `mdp` de getEleves, ou case « Mot de passe » si absent), mode d'emploi
