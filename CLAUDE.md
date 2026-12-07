@@ -152,7 +152,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   inchangés, durée lue dans les horaires) ou avec prolongation (case « séance prolongée », minutes, nouveaux horaires) ;
   progrès des deux années (règles de lecture corrigées de vive voix), `MATIERES`, connaissance et pratique, accompagnement
   en ligne de 3 mois, espace en ligne remplaçant téléphone et messageries, plus d'audios sauf accompagnés ; lettre de
-  classe (enseignant(e) + liste des élèves) ou une par élève ; une page ; e-mail équivalent.
+  classe (enseignant(e) + liste des élèves) ou une par élève ; une page ; e-mail équivalent. Case « proposer la nouvelle
+  cotisation » (`avecTarif`) : décochée, aucune case d'argent ni mention ; cochée, les cases s'ouvrent et la lettre dit
+  « nouvelle cotisation de 58 € par mois et par enfant, programme compris ».
   Famille **Espace en ligne** → « Ouverture de l'espace élève » : accès offert par la madrasa (partenariat Va & Vie ×
   Kitab wa Hikmah) « au lieu de X € par mois » (case Prix habituel, 3 par défaut), encadré des identifiants (adresse
   espace.html, prénom, mot de passe = champ `mdp` de getEleves, ou case « Mot de passe » si absent), mode d'emploi

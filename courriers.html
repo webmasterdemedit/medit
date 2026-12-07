@@ -62,6 +62,7 @@
         <div class="large crr-etape" data-pour="tous"><span class="crr-num">3</span> Détails</div>
         <label class="crr-coche large" id="choixProgLbl" data-pour="inscription modification"><span><input type="checkbox" id="choixProg" checked> avec le programme Kitab wa Hikmah</span></label>
         <label class="crr-coche large" data-pour="pilote nouvelle relance confirmation inscription modification inscrprog annonce"><span><input type="checkbox" id="avecTemps" checked> séance prolongée</span></label>
+        <label class="crr-coche large" data-pour="annonce"><span><input type="checkbox" id="avecTarif"> proposer la nouvelle cotisation</span></label>
         <label data-pour="pilote nouvelle relance confirmation inscription modification inscrprog annonce" data-temps>Minutes en plus <input id="duree" type="number" value="15" min="5" step="5"></label>
         <label data-pour="pilote nouvelle relance confirmation inscription modification inscrprog annonce" data-temps>L'élève…
           <select id="sens">
@@ -219,7 +220,7 @@
         limiteCourte: dateCourte($('dateLimite').value), debut: dateLongue($('dateDebut').value),
         signataire: ($('signataire').value || '').trim(),
         rdv: $('rdvDate').value ? dateLongue($('rdvDate').value) : '', rdvHeure: ($('rdvHeure').value || '').replace(':', 'h'),
-        motif: ($('motif').value || '').trim(), mdpManuel: ($('mdpManuel').value || '').trim(), prixOffert: parseFloat($('prixOffert').value) || 0
+        tarif: $('avecTarif').checked, motif: ($('motif').value || '').trim(), mdpManuel: ($('mdpManuel').value || '').trim(), prixOffert: parseFloat($('prixOffert').value) || 0
       };
     }
     function euros(n) { return String(Math.round(n * 100) / 100).replace('.', ',') + '\u00a0€'; }
@@ -358,6 +359,7 @@
             ? '<p>Afin de prendre le temps de distribuer les fiches, d\'en expliquer les consignes puis de les corriger, la séance sera <b>prolongée de '
               + v.duree + ' minutes</b> : votre enfant ' + v.sensTxt + (v.horNouv ? ', soit <b>' + esc(v.horNouv) + '</b>' + (v.horAct ? ' (au lieu de ' + esc(v.horAct) + ')' : '') : '') + '.</p>'
             : '<p>Le programme s\'intègre dans la séance actuelle' + (v.seance ? ' de ' + dureeTexte(v.seance) : '') + ' : <b>les horaires restent inchangés</b>' + (v.horAct ? ' (' + esc(v.horAct) + ')' : '') + '.</p>')
+          + (v.tarif ? '<p>Ce programme s\'accompagne d\'une <b>nouvelle cotisation de ' + euros(v.total) + '</b> ' + esc(v.periode) + ', programme compris.</p>' : '')
           + '<p>Chaque fiche associe <b>la connaissance et la pratique</b> : une leçon rédigée en français et appuyée sur les sources (versets, hadiths), '
           + 'puis des exercices variés — questions à choix multiples, vrai ou faux, textes à compléter, étude d\'un hadith, questions de réflexion, écriture en arabe. '
           + 'Les fiches sont corrigées, notées et rendues ; les leçons sont rédigées en tenant compte des difficultés observées en classe.</p>'
@@ -578,6 +580,7 @@
           + 'Pour accompagner cette progression, la classe bénéficiera, ' + (v.debut ? 'à partir du ' + v.debut + ', ' : 'prochainement, ') + 'du programme Kitab wa Hikmah. Le cours de Coran se poursuit comme aujourd\'hui ; en fin de séance, chaque élève recevra en plus une fiche de leçons et d\'exercices à travailler à la maison :\n'
           + MATIERES.map(function(m) { return '- ' + m[0] + ' : ' + m[1]; }).join('\n') + '\n\n'
           + (v.temps ? 'La séance sera prolongée de ' + v.duree + ' minutes : votre enfant ' + v.sensTxt + (v.horNouv ? ' (' + v.horNouv + ')' : '') + '.' : 'Les horaires restent inchangés' + (v.horAct ? ' (' + v.horAct + ')' : '') + '.')
+          + (v.tarif ? '\n\nCe programme s\'accompagne d\'une nouvelle cotisation de ' + euros(v.total) + ' ' + v.periode + ', programme compris.' : '')
           + '\n\nLes fiches sont corrigées, notées et rendues. Pour les élèves qui ont encore besoin de consolider leur lecture ou leurs invocations, un accompagnement personnalisé en ligne de trois mois pourra être proposé par l\'enseignant(e).\n\n'
           + 'Chaque élève disposera d\'un espace en ligne personnel, qui remplacera les échanges par téléphone et par messagerie instantanée. L\'envoi d\'audios de lecture du Coran ne sera plus nécessaire, sauf pour les élèves accompagnés.'
           + (v.motif ? '\n\n' + v.motif : '') + '\n\nBarakallahou fikoum.\n' + v.signataire]);
@@ -655,6 +658,7 @@
         var pour = el.getAttribute('data-pour').split(' ');
         var ok = pour.indexOf('tous') !== -1 || pour.indexOf(m) !== -1;
         if (ok && el.hasAttribute('data-temps')) ok = temps;
+        if (ok && m === 'annonce' && el.querySelector('#cotis,#hausse,#periode')) ok = $('avecTarif').checked;
         if (ok && inscr && el.querySelector('#avecTemps,#cotis,#hausse') ) ok = $('choixProg').checked || el.querySelector('#cotis') !== null;
         el.hidden = !ok;
       });
