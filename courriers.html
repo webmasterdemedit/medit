@@ -39,6 +39,7 @@
           <button type="button" class="k-onglet" data-m="absences">Absences répétées</button>
           <button type="button" class="k-onglet" data-m="felicitations">Félicitations</button>
           <div class="crr-famille">Programme Kitab wa Hikmah</div>
+          <button type="button" class="k-onglet" data-m="inscrprog">Inscription au programme</button>
           <button type="button" class="k-onglet" data-m="pilote">Proposition (classe pilote)</button>
           <button type="button" class="k-onglet" data-m="nouvelle">Proposition (nouvelle classe)</button>
           <button type="button" class="k-onglet" data-m="relance">Relance du coupon</button>
@@ -46,7 +47,7 @@
         </div>
         <select id="modele" hidden>
           <option value="inscription"></option><option value="modification"></option><option value="convocation"></option><option value="compte"></option>
-          <option value="absences"></option><option value="felicitations"></option><option value="pilote"></option>
+          <option value="absences"></option><option value="felicitations"></option><option value="inscrprog"></option><option value="pilote"></option>
           <option value="nouvelle"></option><option value="relance"></option><option value="confirmation"></option>
         </select>
 
@@ -59,22 +60,22 @@
         <!-- Étape 3 : seulement les cases utiles -->
         <div class="large crr-etape" data-pour="tous"><span class="crr-num">3</span> Détails</div>
         <label class="crr-coche large" id="choixProgLbl" data-pour="inscription modification"><span><input type="checkbox" id="choixProg" checked> avec le programme Kitab wa Hikmah</span></label>
-        <label class="crr-coche large" data-pour="pilote nouvelle relance confirmation inscription modification"><span><input type="checkbox" id="avecTemps" checked> séance prolongée</span></label>
-        <label data-pour="pilote nouvelle relance confirmation inscription modification" data-temps>Minutes en plus <input id="duree" type="number" value="15" min="5" step="5"></label>
-        <label data-pour="pilote nouvelle relance confirmation inscription modification" data-temps>L'élève…
+        <label class="crr-coche large" data-pour="pilote nouvelle relance confirmation inscription modification inscrprog"><span><input type="checkbox" id="avecTemps" checked> séance prolongée</span></label>
+        <label data-pour="pilote nouvelle relance confirmation inscription modification inscrprog" data-temps>Minutes en plus <input id="duree" type="number" value="15" min="5" step="5"></label>
+        <label data-pour="pilote nouvelle relance confirmation inscription modification inscrprog" data-temps>L'élève…
           <select id="sens">
             <option value="tot">arrive plus tôt</option>
             <option value="tard">part plus tard</option>
           </select>
         </label>
-        <label class="large" data-pour="pilote nouvelle relance confirmation inscription modification">Horaires actuels <input id="horAct" placeholder="Lundi 17h30-19h00"></label>
-        <label class="large" data-pour="pilote nouvelle relance confirmation inscription modification" data-temps>Nouveaux horaires <input id="horNouv" placeholder="calculés tout seuls, modifiables"></label>
-        <label data-pour="pilote nouvelle relance confirmation inscription modification">Cotisation sans le programme (€) <input id="cotis" type="number" value="50"></label>
-        <label data-pour="pilote nouvelle relance confirmation inscription modification">Participation du programme (€) <input id="hausse" type="number" value="8"></label>
+        <label class="large" data-pour="pilote nouvelle relance confirmation inscription modification inscrprog">Horaires actuels <input id="horAct" placeholder="Lundi 17h30-19h00"></label>
+        <label class="large" data-pour="pilote nouvelle relance confirmation inscription modification inscrprog" data-temps>Nouveaux horaires <input id="horNouv" placeholder="calculés tout seuls, modifiables"></label>
+        <label data-pour="pilote nouvelle relance confirmation inscription modification inscrprog">Cotisation sans le programme (€) <input id="cotis" type="number" value="50"></label>
+        <label data-pour="pilote nouvelle relance confirmation inscription modification inscrprog">Participation du programme (€) <input id="hausse" type="number" value="8"></label>
         <div class="suivi-astuce large crr-prop" id="infoProp" data-pour="pilote nouvelle"></div>
-        <label class="large" data-pour="pilote nouvelle relance confirmation inscription modification">Cotisation… <input id="periode" value="par mois et par enfant"></label>
+        <label class="large" data-pour="pilote nouvelle relance confirmation inscription modification inscrprog">Cotisation… <input id="periode" value="par mois et par enfant"></label>
         <label data-pour="pilote nouvelle relance">Réponse avant le <input id="dateLimite" type="date"></label>
-        <label data-pour="pilote nouvelle confirmation modification">À compter du <input id="dateDebut" type="date"></label>
+        <label data-pour="pilote nouvelle confirmation modification inscrprog">À compter du <input id="dateDebut" type="date"></label>
         <label data-pour="convocation">Rendez-vous le <input id="rdvDate" type="date"></label>
         <label data-pour="convocation">à <input id="rdvHeure" type="time" value="17:00"></label>
         <label class="large" data-pour="compte">Mot de passe <span class="ajout-niv">(pris dans le Sheet ; à remplir ici seulement s'il manque)</span><input id="mdpManuel"></label>
@@ -112,7 +113,7 @@
     };
     var NB_CLASSES = 17;
     var eleves = [], classes = {};
-    var LIB_MODELES = { compte: 'Ouverture de l\'espace élève', pilote: 'Prolongation et programme', nouvelle: 'Programme Kitab wa Hikmah', relance: 'Rappel coupon', confirmation: 'Confirmation', inscription: 'Confirmation d\'inscription', modification: 'Modification de l\'inscription', convocation: 'Demande de rendez-vous', absences: 'Absences', felicitations: 'Félicitations' };
+    var LIB_MODELES = { inscrprog: 'Inscription au programme Kitab wa Hikmah', compte: 'Ouverture de l\'espace élève', pilote: 'Prolongation et programme', nouvelle: 'Programme Kitab wa Hikmah', relance: 'Rappel coupon', confirmation: 'Confirmation', inscription: 'Confirmation d\'inscription', modification: 'Modification de l\'inscription', convocation: 'Demande de rendez-vous', absences: 'Absences', felicitations: 'Félicitations' };
 
     function $(id) { return document.getElementById(id); }
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -328,6 +329,19 @@
           + (v.hausse ? 'participation de ' + euros(v.hausse) + ' ' + esc(v.periode) : '') + ').</p>'
           + '<p>Merci de nous le retourner, signé, avant le <b>' + esc(v.limite) + '</b>. Sans réponse à cette date, votre enfant gardera '
           + (v.temps ? 'ses horaires habituels' : 'sa cotisation actuelle') + ' et ne bénéficiera plus du programme de fiches.</p>';
+      } else if (v.modele === 'inscrprog') {
+        avecCoupon = false;
+        var hor = v.temps ? (v.horNouv || v.horAct) : v.horAct;
+        objet = 'Inscription au programme Kitab wa Hikmah';
+        corps = '<p>Nous avons le plaisir de vous confirmer l\'inscription de votre enfant au <b>programme <i>Kitab wa Hikmah</i></b>, à compter du <b>' + esc(v.debut) + '</b>.</p>'
+          + '<p>' + PROGRAMME.charAt(0).toUpperCase() + PROGRAMME.slice(1) + '</p>'
+          + '<p><b>Inscription</b> :</p><ul>'
+          + '<li>Classe : <b>' + esc(v.classe) + '</b></li>'
+          + '<li>Emploi du temps : <b>' + esc(hor || '…') + '</b></li>'
+          + '<li>Programme : <b>cours de Coran et programme Kitab wa Hikmah</b></li>'
+          + '<li>Tarif : <b>' + euros(v.total) + '</b> ' + esc(v.periode) + '</li></ul>'
+          + AVANTAGES
+          + '<p>Nous vous remercions pour votre confiance.</p>';
       } else if (v.modele === 'compte') {
         avecCoupon = false;
         var idt = identifiants(v, nomEleve);
@@ -381,7 +395,7 @@
       return '<div class="feuille">'
         + '<header class="ent"><div class="asso"><div class="a-nom">' + esc(ASSO.nom) + '</div><div class="a-sous">' + esc(ASSO.sous) + '</div>'
         +   '<div>' + esc(ASSO.adresse) + '</div><div>' + esc(ASSO.mail) + ' · ' + esc(ASSO.tel) + '</div></div>'
-        +   (/^(pilote|nouvelle|relance|confirmation|compte)$/.test(v.modele) ? '<div class="prog">Programme<br>Kitab wa Hikmah<div class="orn">❦</div></div>' : '<div class="prog"><div class="orn">❦</div></div>') + '</header>'
+        +   (/^(pilote|nouvelle|relance|confirmation|compte|inscrprog)$/.test(v.modele) ? '<div class="prog">Programme<br>Kitab wa Hikmah<div class="orn">❦</div></div>' : '<div class="prog"><div class="orn">❦</div></div>') + '</header>'
         + '<div class="dest"><div>À l\'attention des parents de <b>' + (nomEleve ? esc(nomEleve) : '……………………………………') + '</b></div><div>' + esc(v.classe) + '</div></div>'
         + '<div class="lieu">Saint-Denis, le ' + esc(v.dateLettre) + '</div>'
         + '<div class="objet"><b>Objet :</b> ' + esc(objet) + '</div>'
@@ -514,6 +528,14 @@
         ['Aux enseignants (généralisation)',
           'Assalamou alaykoum,\n\nSuite aux progrès de la classe pilote, le programme Kitab wa Hikmah (fiches de leçons et d\'exercices rédigées selon les difficultés des élèves, corrigées et notées) est proposé aux ' + NB_CLASSES + ' classes. Les lettres aux parents, avec coupon-réponse, sont prêtes pour chaque classe. Merci de les distribuer et de ramasser les coupons avant le ' + v.limiteCourte + '.\n\nBarakallahou fikoum.']
       ];
+      if (v.modele === 'inscrprog') {
+        var hor2 = v.temps ? (v.horNouv || v.horAct) : v.horAct;
+        M.push(['E-mail : inscription au programme', 'Objet : Inscription au programme Kitab wa Hikmah – École Va & Vie\n\nAssalamou alaykoum,\n\n'
+          + 'Nous avons le plaisir de vous confirmer l\'inscription de votre enfant au programme Kitab wa Hikmah, à compter du ' + v.debut + '. '
+          + 'En complément du cours de Coran, votre enfant reçoit des fiches de leçons et d\'exercices, corrigées et notées, avec un suivi remis à la fin de chaque trimestre.\n\n'
+          + 'Inscription :\n- Classe : ' + v.classe + '\n- Emploi du temps : ' + (hor2 || '…') + '\n- Programme : cours de Coran et programme Kitab wa Hikmah\n- Tarif : ' + euros(v.total) + ' ' + v.periode
+          + '\n\nNous vous remercions pour votre confiance.\n\nBarakallahou fikoum.\n' + v.signataire]);
+      }
       if (v.modele === 'compte') {
         var noms = destinataires(), idt = identifiants(v, noms.length === 1 ? noms[0] : '');
         M.push(['E-mail : ouverture de l\'espace élève', 'Objet : Ouverture de l\'espace en ligne de votre enfant – École Va & Vie\n\nAssalamou alaykoum,\n\n'
@@ -529,7 +551,7 @@
         M.push(['E-mail : ' + ts.objet.toLowerCase(), 'Objet : ' + ts.objet + ' – École Va & Vie\n\nAssalamou alaykoum,\n\n'
           + ts.paras.map(sansBalises).join('\n\n') + '\n\nBarakallahou fikoum.\n' + v.signataire]);
       }
-      var POUR = { compte: [7], inscription: [0], modification: [1], pilote: [2, 3], nouvelle: [2, 3, 6], relance: [3], confirmation: [4, 5],
+      var POUR = { inscrprog: [7], compte: [7], inscription: [0], modification: [1], pilote: [2, 3], nouvelle: [2, 3, 6], relance: [3], confirmation: [4, 5],
         convocation: [7], absences: [7], felicitations: [7] };
       var garder = POUR[v.modele] || [];
       M = M.filter(function(m, i) { return garder.indexOf(i) !== -1; });
