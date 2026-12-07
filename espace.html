@@ -84,6 +84,25 @@
     .connexion button { width: 100%; margin-top: 6px; padding: 13px; border: 0; border-radius: 14px; background: var(--vert); color: #fff; font: 800 17px "Nunito", sans-serif; cursor: pointer; }
     .connexion button:disabled { opacity: .6; }
     .erreur { color: var(--rouge); font-weight: 700; font-size: 14px; min-height: 20px; margin-top: 10px; }
+    .haut-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .voile-profil { position: fixed; inset: 0; display: none; align-items: flex-start; justify-content: center; background: rgba(31,61,47,.35);
+      backdrop-filter: blur(6px); z-index: 20; padding: 30px 14px; overflow-y: auto; }
+    .voile-profil.ouvert { display: flex; }
+    .profil { position: relative; background: #fff; border-radius: 24px; width: 100%; max-width: 720px; padding: 26px 28px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+    .profil-fermer { position: absolute; top: 12px; right: 14px; border: 0; background: var(--gris-p); width: 34px; height: 34px; border-radius: 50%; font-size: 20px; cursor: pointer; color: var(--doux); }
+    .profil-tete { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+    .avatar { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, var(--vert), var(--vert-f)); color: #fff; display: flex;
+      align-items: center; justify-content: center; font-size: 26px; font-weight: 800; flex: none; }
+    .profil-tete h2 { margin: 0; font-size: 24px; color: var(--vert-f); }
+    .profil-tete div div { color: var(--doux); font-weight: 700; }
+    .profil h3 { margin: 18px 0 8px; font-size: 15px; text-transform: uppercase; letter-spacing: .8px; color: var(--or); }
+    .infos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; }
+    .info { background: var(--creme); border-radius: 12px; padding: 9px 12px; }
+    .info span { display: block; font-size: 12px; color: var(--doux); font-weight: 700; text-transform: uppercase; letter-spacing: .4px; }
+    .info b { font-size: 15px; word-break: break-word; }
+    .formule { background: var(--vert-p); border-radius: 16px; padding: 14px 16px; }
+    .formule b.nom { font-size: 18px; color: var(--vert-f); }
+    .formule ul { margin: 8px 0 0; padding-left: 20px; } .formule li { margin-bottom: 4px; }
     @media (max-width: 760px) { .deux { grid-template-columns: 1fr; } .chapitres { grid-template-columns: repeat(6, 1fr); } .haut h1 { font-size: 24px; } }
   </style>
 </head>
@@ -101,6 +120,13 @@
     </form>
   </div>
 
+  <div class="voile-profil" id="voileProfil" onclick="if (event.target === this) fermerProfil()">
+    <div class="profil">
+      <button class="profil-fermer" onclick="fermerProfil()" title="Fermer">×</button>
+      <div id="profilContenu"></div>
+    </div>
+  </div>
+
   <div class="tout">
     <div class="haut">
       <div>
@@ -108,7 +134,8 @@
         <h1 id="bonjour">Bonjour !</h1>
         <div class="classe" id="classeLib">Mes progrès dans les leçons</div>
       </div>
-      <button class="sortir" onclick="deconnexion()">Se déconnecter</button>
+      <div class="haut-btns"><button class="sortir" onclick="ouvrirProfil()">👤 Mon profil</button>
+      <button class="sortir" onclick="deconnexion()">Se déconnecter</button></div>
     </div>
 
     <div class="tuiles" id="tuiles"></div>
@@ -304,6 +331,42 @@
         + '<div class="chapitres">' + cases + '</div>'
         + '<p class="sous" style="margin-top:12px">Lecture pratique : <b>' + (m.page == null ? 'pas encore commencée' : 'page ' + m.page + ', ' + m.lignes + ' ligne' + (m.lignes > 1 ? 's' : '')) + '</b></p>';
     }
+
+    // ---------------- Profil ----------------
+    // Toutes les informations de l'élève renvoyées par le script (sauf mot de passe et argent)
+    var CACHER = /passe|mdp|cotis|paiement|montant|regl|reglement|tarif|prix|solde|dette|retard/i;
+    function joli(k) { var t = String(k).replace(/_/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); }
+    function valeur(v) {
+      if (v == null || v === '') return '';
+      var d = /^\d{4}-\d{2}-\d{2}T/.test(String(v)) ? new Date(v) : null;
+      return d && !isNaN(d) ? d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : String(v);
+    }
+    function ouvrirProfil() {
+      var el = MOI.eleve || {}, pr = MOI.profil || {}, cl = MOI.classe || {};
+      var champs = Object.keys(pr).filter(function(k) { return !CACHER.test(k) && valeur(pr[k]) !== ''; });
+      var infos = champs.map(function(k) { return '<div class="info"><span>' + esc(joli(k)) + '</span><b>' + esc(valeur(pr[k])) + '</b></div>'; }).join('');
+      var trouve = function(re) { var k = Object.keys(pr).filter(function(x) { return re.test(x); })[0]; return k ? valeur(pr[k]) : ''; };
+      var formule = trouve(/formule|abonnement|offre/i), annee = trouve(/annee|parcours/i), ecole = trouve(/ecole|etablissement/i) || 'École Va & Vie';
+      var enLigne = /ligne/i.test(formule);
+      var nomF = enLigne ? '100 % en ligne' : 'Élève d\'une école partenaire · ' + ecole;
+      var compris = enLigne
+        ? ['Toutes les leçons, exercices et quiz', 'Un enseignant attitré qui corrige les fiches', 'Une séance de lecture du Coran en visio chaque mois', 'Relevé, bulletin et progression chaque trimestre']
+        : ['Toutes les leçons, exercices et quiz en ligne', 'Les fiches distribuées, corrigées et notées en classe par l\'enseignant', 'Les notes et appréciations reportées dans cet espace',
+           'La Méthode Madaniyya suivie leçon par leçon', 'Relevé, bulletin et progression chaque trimestre'];
+      $('profilContenu').innerHTML = '<div class="profil-tete"><div class="avatar">' + esc((el.prenom || '?').charAt(0).toUpperCase()) + '</div>'
+        + '<div><h2>' + esc((el.prenom || '') + ' ' + (el.nom || '')) + '</h2><div>' + esc(cl.nom || el.classe || '') + '</div></div></div>'
+        + '<h3>Ma formule</h3><div class="formule"><b class="nom">' + esc(formule || nomF) + '</b>'
+        + (annee ? '<div>Année du parcours : <b>' + esc(annee) + '</b> sur 6</div>' : '')
+        + '<ul>' + compris.map(function(x) { return '<li>' + esc(x) + '</li>'; }).join('') + '<li>Diplôme au terme du parcours de six ans</li></ul></div>'
+        + '<h3>Ma classe</h3><div class="infos">'
+        + [['Classe', cl.nom || el.classe], ['Enseignant', cl.enseignant], ['Horaires', cl.horaires], ['Salle', cl.salle]]
+          .filter(function(x) { return x[1]; }).map(function(x) { return '<div class="info"><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>'
+        + '<h3>Mes informations</h3>' + (infos ? '<div class="infos">' + infos + '</div>' : '<p class="vide">Aucune autre information.</p>')
+        + '<p class="sous" style="margin-top:14px">Une information à corriger ? Signale-la à ton enseignant.</p>';
+      $('voileProfil').classList.add('ouvert');
+    }
+    function fermerProfil() { $('voileProfil').classList.remove('ouvert'); }
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') fermerProfil(); });
 
     // Reconnexion automatique
     try { var memo = JSON.parse(localStorage.getItem(CLE) || 'null'); if (memo) connexion(memo); } catch (e) {}
