@@ -2372,9 +2372,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       printHtml += '<span class="exo-num-inline">' + (exoNum + i + 1) + '</span>';
       printHtml += '<span class="memo-texte">' + q + '</span>';
       printHtml += '<span class="memo-cases">';
-      printHtml += '<span class="memo-choix"><span class="quiz-case"></span>Appris</span>';
-      printHtml += '<span class="memo-choix"><span class="quiz-case"></span>Partiellement appris</span>';
-      printHtml += '<span class="memo-choix"><span class="quiz-case"></span>Non appris</span>';
+      [1, 2, 3, 4, 5].forEach(function(n) { printHtml += '<span class="memo-choix"><span class="quiz-case"></span>' + n + '</span>'; });
       printHtml += '</span>';
       printHtml += '</div>';
     });
