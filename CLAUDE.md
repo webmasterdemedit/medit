@@ -73,6 +73,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   le menu) : couvertures (1re et 4e) au vert du thème (`couleur` du Sheet),
   texte crème et doré, bande verticale comme sur le site.
 
+- Police de l’impression = celle du site : EB Garamond (texte, titres, exercices), Cormorant SC (petites capitales) ; plus de Georgia.
 - Préparation orale (`m:`) : cases 1 à 5 à cocher par l’enseignant (au lieu de Appris / Partiellement / Non appris).
 - Type de question **`i:`** (consigne seule) : numérotée comme les autres, sans ligne pour écrire ;
   les mots arabes de la phrase en sont retirés et affichés centrés en dessous, à peine plus grands que le texte (17 pt à l’écran, 13,5 pt à l’impression) ; « Recopiez » (c:) et pointillés (pnt:) à la même taille, 1,85em
