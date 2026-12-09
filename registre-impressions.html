@@ -51,7 +51,7 @@
             <div class="suivi-outils-titre" id="titreClasse"></div>
             <button class="k-btn" onclick="tableauNotesClasse()">Tableau des notes (PDF)</button>
             <button class="k-btn" onclick="bilanClasse()">Bilan de classe (PDF)</button>
-            <button class="k-btn" onclick="livretClassePdf()">Méthode Madaniyya (PDF)</button>
+            <button class="k-btn" onclick="livretClassePdf()">Méthode Madaniyya de la classe (PDF)</button>
           </div>
           <div id="outilsEleve" class="suivi-outils-eleve">
             <div class="suivi-outils-titre" id="titreEleve"></div>
@@ -60,7 +60,7 @@
             <button class="k-btn" onclick="progressionPdf()">Progression par thème (PDF)</button>
             <button class="k-btn" onclick="ouvrirMessages(fEleve.value)">Message à la famille</button>
             <button class="k-btn" onclick="ouvrirLeconLivret()">＋ Leçon Madaniyya finie</button>
-            <button class="k-btn" onclick="livretElevePdf()">Méthode Madaniyya (PDF)</button>
+            <button class="k-btn" onclick="livretElevePdf()">Méthode Madaniyya de l'élève (PDF)</button>
             <button class="k-btn" onclick="afficherProgression()">Progression (aperçu)</button>
           </div>
           <div class="suivi-astuce" id="astuceEleve">Choisissez une classe ou un élève pour leurs documents (tableau des notes, bilan, relevé, bulletin).</div>
@@ -1229,16 +1229,19 @@
       f.contentWindow.document.open(); f.contentWindow.document.write(html); f.contentWindow.document.close();
       // Chrome nomme le PDF d'après le titre de la page : « Élève - Bouton » le temps d'imprimer
       setTimeout(function() {
-        var ancien = document.title, remis = false;
-        function remettre() { if (!remis) { remis = true; document.title = ancien; f.remove(); } }
+        if (window._remettreTitre) window._remettreTitre();
+        var remis = false, minuterie;
+        function remettre() { if (remis) return; remis = true; clearTimeout(minuterie); document.title = TITRE_PAGE; f.remove(); window._remettreTitre = null; }
+        window._remettreTitre = remettre;
         document.title = nomFichier;
         f.contentWindow.addEventListener('afterprint', function() { setTimeout(remettre, 300); });
         f.contentWindow.focus(); f.contentWindow.print();
-        setTimeout(remettre, 60000);
+        minuterie = setTimeout(remettre, 60000);
       }, 900);
       afficherAvis('Dans la fenêtre d\'impression, choisissez « Enregistrer au format PDF ».');
     }
 
+    var TITRE_PAGE = document.title;
     fClasse.addEventListener('change', function() { fEleve.value = ''; encart.innerHTML = ''; remplirFiltres(); afficher(); });
     fEleve.addEventListener('change', function() { encart.innerHTML = ''; afficher(); });
     ['fTexte', 'fNiveau', 'fTheme'].forEach(function(id) { document.getElementById(id).addEventListener('change', afficher); });
