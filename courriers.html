@@ -635,11 +635,15 @@
       var m = t.match(/^Objet\s*:\s*(.+)\n+/);
       if (m) { objet = m[1].trim(); t = t.slice(m[0].length); }
       var a = adressesMail(), un = $('eleveSel') ? $('eleveSel').value : '';
-      var url = 'mailto:' + (un ? a.map(encodeURIComponent).join(',') : '') + '?'
-        + (!un && a.length ? 'bcc=' + a.map(encodeURIComponent).join(',') + '&' : '')
-        + 'subject=' + encodeURIComponent(objet) + '&body=' + encodeURIComponent(t);
-      location.href = url;
-      afficherAvis(a.length ? 'Message prêt dans votre messagerie : ' + libDestinataires() + '.' : 'Aucune adresse e-mail connue : ajoutez le destinataire dans votre messagerie.');
+      // Nouveau message Gmail déjà rempli (le lien mailto: ne fait rien sans messagerie installée)
+      var url = 'https://mail.google.com/mail/?view=cm&fs=1'
+        + (un && a.length ? '&to=' + encodeURIComponent(a.join(',')) : '')
+        + (!un && a.length ? '&bcc=' + encodeURIComponent(a.join(',')) : '')
+        + '&su=' + encodeURIComponent(objet) + '&body=' + encodeURIComponent(t);
+      var w = window.open(url, '_blank');
+      if (navigator.clipboard) navigator.clipboard.writeText(t).catch(function() {});
+      if (!w) afficherAvis('Le navigateur a bloqué la fenêtre : autorisez les fenêtres pour ce site. Le texte est copié, vous pouvez le coller.');
+      else afficherAvis(a.length ? 'Nouveau message Gmail ouvert : ' + libDestinataires() + '. Il ne reste qu\'à cliquer sur Envoyer.' : 'Aucune adresse e-mail connue : ajoutez le destinataire dans Gmail.');
     }
     function copier(i, b) {
       var t = $('msg' + i).textContent;
