@@ -907,7 +907,7 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
 * { margin:0; padding:0; box-sizing:border-box; }
 @page { margin: 1.6cm 1.7cm 1.6cm 1.7cm; size: A4; }
 body {
-  font-family: 'EB Garamond', Garamond, 'Times New Roman', serif;
+  font-family: 'Georgia', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
   background:#faf7f0; color:#2a241c; font-size:11.5pt; line-height:1.5;
 }
 
@@ -922,12 +922,16 @@ body {
    ARABE JAMAIS EN ITALIQUE (vocabulaire, citations, partout)
    ============================================================ */
 @font-face {
+  font-family: 'Janna LT Bold';
+  src: url('/medit/fonts/Janna LT Bold.ttf') format('truetype');
+}
+@font-face {
   font-family: 'ArabeDroit';
   src: url('/medit/fonts/Janna LT Bold.ttf') format('truetype');
   unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
 }
 .memo-mot, .vocab-mot, .vocab-def, em, i, blockquote, .citation {
-  font-family: 'ArabeDroit', 'EB Garamond', serif;
+  font-family: 'ArabeDroit', 'Georgia', serif;
   font-synthesis: none;
 }
 .arabe, [lang="ar"] {
@@ -950,7 +954,7 @@ body {
 
 .filet { border: none; border-top: 1.6px solid #2a241c; border-bottom: 0.6px solid #b0a48f; height: 4px; margin: 10px 0 14px; }
 
-.temps-lecture-haut { text-align:center; font-size:9pt; color:#8a7d68; font-style:italic; margin-bottom:10px; letter-spacing:0.5px; font-family:'EB Garamond', serif; }
+.temps-lecture-haut { text-align:center; font-size:9pt; color:#8a7d68; font-style:italic; margin-bottom:10px; letter-spacing:0.5px; font-family:'Georgia',serif; }
 .temps-lecture-haut::before { content:"❧ "; font-style:normal; color:#a89a80; margin-right:4px; }
 
 /* ---- Bandeau titre : couverture à GAUCHE, titre à droite ---- */
@@ -971,7 +975,7 @@ body {
 }
 
 .bandeau-titre .meta-niveau {
-  font-family:'EB Garamond', serif;
+  font-family:'Georgia',serif;
   font-size: 9pt;
   font-style: italic;
   color:#8a7d68;
@@ -981,13 +985,13 @@ body {
 }
 
 .bandeau-titre h1 {
-  font-family:'EB Garamond',serif; font-size:20pt; font-weight:700;
+  font-family:'Georgia','Playfair Display',serif; font-size:20pt; font-weight:700;
   color:#1f1a13; letter-spacing:1.5px; text-transform:uppercase; line-height:1.15;
   margin:0; text-align:center;
 }
 
 .bandeau-titre .meta-droite {
-  font-family:'EB Garamond', serif; font-style:italic; font-size:10pt; color:#8a7d68;
+  font-family:'Georgia',serif; font-style:italic; font-size:10pt; color:#8a7d68;
   letter-spacing:0.5px; margin-top:2px;
 }
 
@@ -997,7 +1001,7 @@ body {
 .couverture-mini { display:block; width:58px; height:80px; object-fit:cover; border-radius:1px;
   border:0.5px solid #b0a48f; box-shadow:0 1px 3px rgba(60,45,25,0.15); flex-shrink:0; }
 
-.numero-texte { display:inline-block; background:#2a241c; color:#faf7f0; font-family:'EB Garamond', serif;
+.numero-texte { display:inline-block; background:#2a241c; color:#faf7f0; font-family:'Georgia',serif;
   font-size:12pt; font-weight:bold; line-height:1; padding:4px 11px; border-radius:1px;
   letter-spacing:1px; white-space:nowrap; }
 
@@ -1017,7 +1021,7 @@ body {
 }
 .vocab-haut .titre-memo {
   display: block;
-  font-family: 'EB Garamond', serif;
+  font-family: 'Georgia', serif;
   font-weight: 700;
   font-size: 8pt;
   text-transform: uppercase;
@@ -1084,7 +1088,7 @@ body {
   top: 0;
   right: 0;
   width: 120px;
-  font-family: 'EB Garamond', serif;
+  font-family: 'Georgia', serif;
   font-style: italic;
   font-size: 9.5pt;
   line-height: 1.25;
@@ -1096,13 +1100,13 @@ body {
 }
 
 .paragraphe.lettrine p:first-child::first-letter {
-  font-family:'EB Garamond', serif; font-size:3.1em; float:left; line-height:0.82;
+  font-family:'Georgia',serif; font-size:3.1em; float:left; line-height:0.82;
   padding:4px 8px 0 0; color:#2a241c; font-weight:700;
 }
 
 .paragraphe p .source-marge, .texte-zone p .source-marge {
   float:right; display:inline-block; margin:6px 0 6px 16px; padding:4px 0 0 0;
-  font-family:'EB Garamond', serif; font-size:11pt; font-weight:700; font-style:italic;
+  font-family:'Georgia',serif; font-size:11pt; font-weight:700; font-style:italic;
   color:#6a5d47; text-align:right; max-width:23%; line-height:1.25;
   text-indent:0; white-space:normal; vertical-align:top;
   border-top:0.5px solid #c9bda3; padding-top:4px;
@@ -1126,7 +1130,7 @@ body {
 .zone-exercices { margin-top: 22px; }
 .zone-exercices .titre-questions,
 .zone-memorisation .titre-questions {
-  font-family:'EB Garamond', serif; font-size:13pt; font-weight:700; color:#2a241c;
+  font-family:'Georgia',serif; font-size:13pt; font-weight:700; color:#2a241c;
   letter-spacing:2px; text-transform:uppercase; text-align:center;
   margin: 0 0 4px; padding: 0;
 }
@@ -1164,7 +1168,7 @@ body {
 
 .consigne-exo { font-size:8.8pt; font-weight:700; color:#6a5d47; text-transform:uppercase;
   letter-spacing:1.2px; margin-bottom:5px; margin-top:0; padding:0;
-  page-break-after:avoid; break-after:avoid; font-family:'EB Garamond', serif; }
+  page-break-after:avoid; break-after:avoid; font-family:'Georgia',serif; }
 .consigne-exo::before { content:"❧  "; color:#a89a80; font-size:8pt; margin-right:2px; }
 
 .exo-ligne { display:flex; align-items:baseline; gap:8px; margin-top:3px; }
@@ -1175,7 +1179,7 @@ body {
   background:transparent; color:#2a241c;
   border:0.9px solid #2a241c; border-radius:50%;
   font-weight:700; font-size:8.5pt; flex-shrink:0;
-  font-family:'EB Garamond', serif;
+  font-family:'Georgia',serif;
   line-height:1;
   padding-bottom:1.2px;
   transform: translateY(-0.5px);
@@ -1385,7 +1389,7 @@ body {
   position: absolute;
   right: 8px;
   bottom: 5px;
-  font-family: 'EB Garamond', serif;
+  font-family: 'Georgia', serif;
   font-size: 14pt;
   font-weight: 700;
   color: #2a241c;
@@ -1406,7 +1410,7 @@ body {
   border-top:0.6px solid #c9bda3; border-bottom:0.6px solid #c9bda3;
   break-inside:avoid; page-break-inside:avoid; }
 .zone-memo .titre-memo { font-weight:700; font-size:9pt; text-transform:uppercase;
-  letter-spacing:2px; color:#6a5d47; margin-bottom:8px; text-align:center; font-family:'EB Garamond', serif; }
+  letter-spacing:2px; color:#6a5d47; margin-bottom:8px; text-align:center; font-family:'Georgia',serif; }
 .zone-memo .titre-memo::before { content:"✦  "; color:#a89a80; margin-right:2px; }
 .zone-memo .titre-memo::after { content:"  ✦"; color:#a89a80; margin-left:2px; }
 .zone-memo .memo-bloc { margin-bottom:0; }
