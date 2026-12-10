@@ -832,6 +832,9 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
 
   var numeroTexte = extraireNumeroTexte(texte.titre);
   var titreAffiche = extraireTitreSansNumero(texte.titre);
+  // Partie arabe à la fin du titre → sous-titre doré (comme texte.html)
+  var titreAr = '', mAr = String(titreAffiche || '').match(/[\u0600-\u06FF][\u0600-\u06FF\s]*$/);
+  if (mAr && mAr.index > 0) { titreAr = mAr[0].trim(); titreAffiche = titreAffiche.slice(0, mAr.index).replace(/[\s\-–—:·]+$/, ''); }
   var numeroHtml = (numeroTexte !== Infinity) ? '<span class="numero-texte">' + numeroTexte + '</span>' : '';
 
  
@@ -946,6 +949,11 @@ body {
   font-family: 'ArabeDroit', 'Georgia', serif;
   font-synthesis: none;
 }
+.bandeau-titre .titre-arabe {
+  font-family: 'Janna LT Bold', 'Traditional Arabic', serif; color: #9a7b3c;
+  font-size: 16.4pt; line-height: 1.6; text-align: center; direction: rtl; margin: .1em 0 .2em;
+}
+.bandeau-titre .titre-arabe .arabe { font: inherit !important; color: inherit !important; }
 .arabe, [lang="ar"] {
   font-family: 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif !important;
   font-size: 1.5em; line-height: 1.1; vertical-align: middle;
@@ -1894,6 +1902,7 @@ ${noteSur20Html}
       <div class="meta-niveau">${texte.categorie ? '<span class="meta-theme">' + texte.categorie + '</span> <span class="meta-sep">·</span> ' : ''}Niveau ${texte.niveau || 0}</div>
       ${numeroHtml}
       <h1>${titreAffiche || 'Lecture'}</h1>
+      ${titreAr ? '<div class="titre-arabe">' + titreAr + '</div>' : ''}
       <div class="sous-titre-filets"></div>
     </div>
   </div>
@@ -2466,7 +2475,11 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
   // Mots du Mushaf {293:…} (qcf.js) : police de la page ; styles ajoutés au début du premier <style>
   if (typeof qcfConvertir === 'function') {
     printHtml = qcfConvertir(printHtml);
-    printHtml = printHtml.replace('<style>', '<style>' + qcfCss(printHtml) + QCF_STYLE);
+    // Texte qui cite le Coran : l'arabe écrit en police KFGQPC (comme html.avec-coran sur le site)
+    var cssCoran = printHtml.indexOf('class="qcf') !== -1
+      ? "html body .arabe,html body [lang=\"ar\"],html body .titre-arabe{font-family:'kwh-hafs','Janna LT Bold',serif !important;font-weight:normal !important}.paragraphe .arabe{line-height:1.6}.titre-arabe{font-size:19.2pt !important}.qcf-verset .qcf{font-size:16.9pt !important}"
+      : '';
+    printHtml = printHtml.replace('<style>', '<style>' + qcfCss(printHtml) + QCF_STYLE + cssCoran);
   }
 
   // Impression pour une classe : une copie par élève, nom et classe déjà écrits

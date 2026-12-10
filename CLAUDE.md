@@ -50,7 +50,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   premier et au dernier), en respectant le filtre de niveau.
 - Texte français à l’écran = format de l’impression : EB Garamond 13,5 pt, interligne 1,55, alinéa 1,5em, justifié, paragraphes serrés (site.css, `html.mode-simple .feuille-texte .paragraphe p`).
 - Partie arabe à la fin d'un titre (« Le Petit Alif الألف الصغير ») : retirée du h1 et affichée dessous en sous-titre
-  (`.titre-arabe`, doré #9a7b3c, plus petit ; police KFGQPC si le texte cite le Coran).
+  (`.titre-arabe`, doré #9a7b3c, plus petit ; police KFGQPC si le texte cite le Coran). Pareil à l'impression (impression.js).
 - « Chapitre N » au-dessus du titre ; exercices toujours affichés sous le texte.
 - Ctrl+P = « Imprimer le texte avec des exercices » ; Ctrl+S = idem pour PDF.
 - Lignes `colonne:N` et `texte:serré` : commandes d'impression, masquées à
@@ -115,7 +115,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   du verset. Données `fonts/qcf4/s/N.json` (une par sourate, `{verset: [[page, "mots"]]}`, tirées de quran-qcf4), chargées par
   `qcfChargerVersets` au début d'`afficherTexte` (texte.html) puis converties par `qcfConvertir` (cache `QCF4_VERSETS`).
 - Texte contenant du QCF : classe `avec-coran` sur `<html>` (texte.html) → l'arabe écrit du texte passe en police KFGQPC
-  Uthmanic Hafs (`kwh-hafs`, site.css) au lieu de Janna. Écran seulement (pas encore l'impression).
+  Uthmanic Hafs (`kwh-hafs`, site.css) au lieu de Janna. Impression aussi (`cssCoran` dans impression.js, accord donné), mêmes
+  tailles qu'à l'écran : sous-titre arabe 16,4 pt (Janna) / 19,2 pt (KFGQPC), versets 16,9 pt.
 - QCF4 : `{p293:…}` = page 293 en police QCF4_Hafs_NN (47 polices, ~13 pages chacune, table `QCF4_DEBUTS`), chargée depuis le dépôt MohamadHajjRabee/quran-qcf4 (commit figé, woff2 complet ~0,9 Mo). Codes des mots : `pages/NNN.json` du dépôt (champ `char`).
 - `qcf.js` : `qcfConvertir(html)` (spans `.qcf` avec `font-family … !important`), `qcfTableau(lignes)`, `qcfInjecter(doc, html)`
   (ajoute seulement les @font-face des pages présentes + `QCF_STYLE`), `QCF_IMAGES` (images du livret servies par le site
