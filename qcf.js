@@ -5,7 +5,7 @@
 //   {v1-2:ﭑﭒ}     page 2 de l'ancienne version (police QCF_P002, Mushaf V1)
 //   {hafs:ـَ}     signe ou texte en police Uthmanic Hafs
 //   tab: a / b / c   ligne de tableau de lecture (lignes « tab: » qui se suivent = un tableau ;
-//                    une ligne avec moins de cases : ses cases se partagent toute la largeur)
+//                    une ligne avec moins de cases : elles prennent toute la largeur, selon la longueur du texte)
 // Polices : sous-ensembles dans fonts/qcf/ (mots du livret) + police complète en secours
 // (dépôt nuqayah/qpc-fonts) pour les mots ajoutés plus tard.
 // ============================================================
@@ -67,15 +67,15 @@ function qcfInjecter(doc, html) {
 // Lignes « tab: » → tableau de lecture
 function qcfEstLigneTableau(l) { return /^tab\s*:/i.test(String(l).trim()); }
 function qcfTableau(lignes) {
-  // Chaque ligne « tab: » garde son nombre de cases, qui se partagent toute la largeur
-  // (une ligne de 3 cases sous une ligne de 5 : 3 cases plus larges, alignées sur les bords).
+  // Lignes au nombre de cases complet : cases égales. Ligne avec moins de cases : elles prennent
+  // toute la largeur, chacune selon la longueur de son texte (un long mot ne passe pas sur 2 lignes).
   var rangs = lignes.map(function(l) {
     var s = String(l).trim().replace(/^tab\s*:\s*/i, '').replace(/\s*\/\s*$/, '');
     return s.split(/\s*\/\s*/).map(function(c) { return c.replace(/^>\d\s+/, ''); });   // ancien « >2 » ignoré
   });
-  function pgcd(a, b) { return b ? pgcd(b, a % b) : a; }
-  var nbCol = 1;
-  rangs.forEach(function(r) { nbCol = nbCol * r.length / pgcd(nbCol, r.length); });
+  var nbMax = Math.max.apply(null, rangs.map(function(r) { return r.length; }));
+  var U = 12, nbCol = nbMax * U;   // chaque case « normale » = 12 colonnes fines
+  function longueur(c) { return Math.max(1, c.replace(QCF_RE, '$2').replace(/<[^>]+>|\s/g, '').length); }
   var tout = lignes.join(' ').replace(QCF_RE, 'ا');
   var nbAr = (tout.match(/[؀-ۿﭐ-﻿]/g) || []).length;
   var nbLat = (tout.match(/[A-Za-zÀ-ÿ]/g) || []).length;
@@ -84,8 +84,16 @@ function qcfTableau(lignes) {
   for (var k = 0; k < nbCol; k++) h += '<col>';
   h += '</colgroup><tbody>';
   rangs.forEach(function(r) {
-    var span = nbCol / r.length;
-    h += '<tr>' + r.map(function(c) { return '<td' + (span > 1 ? ' colspan="' + span + '"' : '') + '>' + c + '</td>'; }).join('') + '</tr>';
+    var spans;
+    if (r.length === nbMax) spans = r.map(function() { return U; });
+    else {
+      var L = r.map(longueur), tot = L.reduce(function(a, b) { return a + b; }, 0);
+      spans = L.map(function(x) { return Math.max(U / 2, Math.round(x / tot * nbCol)); });
+      var reste = nbCol - spans.reduce(function(a, b) { return a + b; }, 0);
+      var iMax = L.indexOf(Math.max.apply(null, L));
+      spans[iMax] += reste;   // l'arrondi va à la case la plus longue
+    }
+    h += '<tr>' + r.map(function(c, i) { return '<td colspan="' + spans[i] + '">' + c + '</td>'; }).join('') + '</tr>';
   });
   return h + '</tbody></table>';
 }
