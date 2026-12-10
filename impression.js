@@ -2479,7 +2479,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
     var cssCoran = printHtml.indexOf('class="qcf') !== -1
       ? "html body .arabe,html body [lang=\"ar\"],html body .titre-arabe{font-family:'kwh-hafs','Janna LT Bold',serif !important;font-weight:normal !important}.paragraphe .arabe{line-height:1.6}.titre-arabe{font-size:19.2pt !important}.qcf-verset .qcf{font-size:16.9pt !important}"
       : '';
-    printHtml = printHtml.replace('<style>', '<style>' + qcfCss(printHtml) + QCF_STYLE + cssCoran);
+    printHtml = printHtml.replace('<style>', '<style>' + qcfCss(printHtml) + QCF_STYLE + '.tab-lecture td .qcf{font-size:1.3em}' + cssCoran);
   }
 
   // Impression pour une classe : une copie par élève, nom et classe déjà écrits
