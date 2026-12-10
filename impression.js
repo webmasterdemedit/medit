@@ -1276,7 +1276,9 @@ body {
   padding: 0 .35em .15em .3em; align-self: flex-end; }
 /* Traduction française dans « c: » : comme le corps du texte, en italique, un peu plus petite */
 .copier-texte-arabe .copier-fr, .copier-fr { font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-weight: 400; font-size: .56em;
-  color: #2a241c; -webkit-text-stroke: 0 !important; text-shadow: none !important; direction: ltr; unicode-bidi: isolate; white-space: nowrap; margin: 0 .5em; vertical-align: baseline; }
+  color: #2a241c; -webkit-text-stroke: 0 !important; text-shadow: none !important;
+  direction: ltr; unicode-bidi: isolate; white-space: nowrap; margin: 0 .5em; vertical-align: baseline; }
+.copier-case-mot .copier-fr { color: transparent; }
 /* Modèle plein à recopier */
 .copier-texte-arabe {
   font-family: 'Playpen Sans Arabic', 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif;
@@ -2143,6 +2145,8 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       var mots = bloc.data.mots;
       var motComplet = mots.join(' ');
       var motArabe = motComplet.split(/\s+/).filter(function(m) { return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(m) || !/[A-Za-zÀ-ÿ]/.test(m); }).join(' ') || motComplet;
+      // Partie française : la case laisse aussi sa place, pour la recopier
+      var motFr = motComplet.split(/\s+/).filter(function(m) { return !/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(m) && /[A-Za-zÀ-ÿ]/.test(m); }).join(' ');
       printHtml += '<div class="exo exo-copier">';
       afficherConsigne(bloc);
       printHtml += '<div class="exo-ligne">';
@@ -2153,7 +2157,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       // Cases numérotées à gauche de la flèche : 1 [place du mot] 2 [place du mot]… autant qu'il en tient
       printHtml += '    <span class="copier-cases">';
       for (var cc = 1; cc <= 16; cc++) {
-        printHtml += '<span class="copier-case"><span class="copier-case-mot">' + motArabe + '</span><span class="copier-case-num">' + cc + '</span></span>';
+        printHtml += '<span class="copier-case"><span class="copier-case-mot">' + (motFr ? '<span class="copier-fr">' + motFr + '</span>' : '') + motArabe + '</span><span class="copier-case-num">' + cc + '</span></span>';
       }
       printHtml += '    </span>';
       printHtml += '    <span class="copier-fleche-apres">';

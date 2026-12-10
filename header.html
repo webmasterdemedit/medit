@@ -487,7 +487,8 @@ document.addEventListener('DOMContentLoaded', function() {
       '<button class="lecture-outil" id="outilImprimer" title="Imprimer" onclick="ouvrirMenuImpression()">⎙</button>'
     + '<button class="lecture-outil" title="Ma note sur ce texte" onclick="if(window.togglePanneauAnnotation)togglePanneauAnnotation()">✍</button>'
     + '<button class="lecture-outil" title="Partager" onclick="if(window.partagerNatif)partagerNatif()">↗</button>'
-    + '<button class="lecture-outil" id="outilInfos" title="Informations" onclick="ouvrirInfosMiseEnPage()">i</button>';
+    + '<button class="lecture-outil" id="outilInfos" title="Informations" onclick="ouvrirInfosMiseEnPage()">i</button>'
+    + (estEnseignant() ? '<button class="lecture-outil" title="Ouvrir le fichier sur mon PC" onclick="ouvrirFichierPC()">✎</button>' : '');
   document.body.appendChild(outils);
   var menu = document.createElement('div');
   menu.className = 'lecture-menu-impr'; menu.id = 'lectureMenuImpr';
@@ -764,6 +765,14 @@ function envoyerImpression(e) {
 }
 
 // Infos de mise en page décidées dans le texte (colonne:2, texte:serré)
+// ✎ Mode enseignant : ouvre le fichier texte sur le PC (G:\\Mon Drive\\MES LIVRETS\\Thème\\fichier.txt).
+// Lien « kwh-ouvrir: » : reconnu par Windows après avoir lancé une fois « installer-bouton-ouvrir.cmd ».
+function ouvrirFichierPC() {
+  var t = window.texteActuel || {};
+  if (!t.fichier) { afficherAvis('Nom du fichier inconnu : mettez à jour les scripts Google (texte GS et Code.gs), puis faites une synchronisation.'); return; }
+  location.href = 'kwh-ouvrir:' + encodeURIComponent((t.categorie || '') + '/' + t.fichier);
+}
+
 function ouvrirInfosMiseEnPage() {
   var menu = document.getElementById('lectureMenuImpr');
   var btn = document.getElementById('outilInfos');

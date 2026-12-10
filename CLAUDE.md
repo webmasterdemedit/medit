@@ -78,8 +78,12 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Recopier (`c:`) : modèle à droite, flèche, puis cases numérotées « 1 ……  2 …… » de la largeur du mot, autant
   qu'il en tient sur la ligne (`copier-cases`, 16 cases, les autres passent sur une ligne masquée). Plus de mot en pointillé.
   Mots français d'une ligne `c:` (traduction) reconnus tout seuls : police du texte, italique, un peu plus petits, sans le gras
-  de l'arabe (`copier-fr`) ; la largeur des cases ne compte que l'arabe.
+  de l'arabe (`copier-fr`) ; les cases laissent la place de l'arabe ET du français (le français y est en transparent).
 - Les mots arabes de `i:` et des cases `c:` ne reçoivent pas le ×1,5 de l'arabe à l'impression (même taille qu'à l'écran).
+- Bouton **✎** (outils à droite, mode enseignant) : ouvre le fichier texte sur le PC via le lien `kwh-ouvrir:Thème/fichier.txt`
+  (`ouvrirFichierPC`, champ `fichier` = colonne AD NomFichier, renvoyé par Code.gs). Windows le reconnaît après avoir lancé une fois
+  `installer-bouton-ouvrir.cmd` + `ouvrir-kwh.ps1` (hors dépôt, envoyés à l'enseignant) : dossier `G:\Mon Drive\MES LIVRETS`,
+  seulement .txt/.md, ouvert avec le logiciel habituel.
 - Menu gauche : numéro de chapitre suivi d'un point (« 3. Les ablutions »).
 - Préparation orale (`m:`) : cases 1 à 5 à cocher par l’enseignant (au lieu de Appris / Partiellement / Non appris).
 - Type de question **`i:`** (consigne seule) : numérotée comme les autres, sans ligne pour écrire ;
