@@ -1,0 +1,108 @@
+// ============================================================
+// QCF.JS — mots du Mushaf de Médine (polices QCF, une police par page)
+// Syntaxe dans les fichiers texte :
+//   {293:ﲌ ﲭ}     mots de la page 293 (police QCF2293, Mushaf V2)
+//   {v1-2:ﭑﭒ}     page 2 de l'ancienne version (police QCF_P002, Mushaf V1)
+//   {hafs:ـَ}     signe ou texte en police Uthmanic Hafs
+//   tab: a / b / c   ligne de tableau de lecture (lignes « tab: » qui se suivent = un tableau ;
+//                    « >2 mot » : la case prend deux colonnes)
+// Polices : sous-ensembles dans fonts/qcf/ (mots du livret) + police complète en secours
+// (dépôt nuqayah/qpc-fonts) pour les mots ajoutés plus tard.
+// ============================================================
+var QCF_PAGES_LOCALES = 'v1-2 v1-107 v1-564 1 3 4 5 6 7 8 9 10 11 12 13 15 16 17 18 19 20 21 22 23 24 25 26 27 28 32 33 34 36 37 39 40 41 42 43 44 45 47 49 50 51 52 53 54 55 56 57 59 60 61 62 63 65 66 68 72 74 75 79 82 84 85 87 88 89 90 92 93 103 105 106 107 108 112 113 114 119 120 122 124 125 126 129 130 132 133 134 138 139 140 141 142 143 144 150 151 152 153 154 158 159 162 163 165 168 171 172 173 175 176 177 178 183 187 189 190 199 200 203 204 206 208 209 210 214 219 220 221 222 224 225 226 227 229 230 235 236 237 238 239 242 245 246 249 250 257 260 261 263 266 267 268 274 278 283 287 288 289 290 293 295 298 301 303 304 305 307 309 310 312 313 314 315 319 322 325 326 327 333 340 341 342 343 345 348 349 354 355 357 362 365 367 370 371 372 378 379 380 383 386 387 389 394 401 404 413 420 422 424 427 438 440 441 442 446 447 448 449 453 454 455 458 459 461 463 464 465 466 468 473 478 481 483 486 487 488 489 490 492 493 495 503 506 508 513 514 515 516 518 519 520 521 524 525 526 527 529 530 533 535 537 539 542 546 547 548 554 558 560 561 563 564 565 566 567 568 573 574 575 576 577 578 579 581 582 583 584 585 586 587 588 589 590 591 592 593 594 595 596 597 598 599 600 601 602 603 604';
+var QCF_DEPOT = 'https://raw.githubusercontent.com/nuqayah/qpc-fonts/8a4f39d563ea69c994416a1692827e38156c548d/';
+// Images du livret fournies par le site (si le dossier du thème ne les a pas)
+var QCF_IMAGES = {
+  'tanwin-normal': '/medit/illustrations/madaniyya/tanwin-normal.png',
+  'tanwin-decale': '/medit/illustrations/madaniyya/tanwin-decale.png'
+};
+var QCF_RE = /\{(v1-\d{1,3}|\d{1,3}|hafs):([^{}\n]+)\}/g;
+
+function qcfFamille(cle) {
+  if (cle === 'hafs') return "'kwh-hafs'";
+  var v1 = cle.indexOf('v1-') === 0, n = parseInt(v1 ? cle.slice(3) : cle, 10);
+  var nom = (v1 ? 'q1-' : 'q2-') + n;
+  return "'" + nom + "','" + nom + "w'";
+}
+
+// Remplace {293:…} par des <span class="qcf"> (sur du HTML déjà construit)
+function qcfConvertir(html) {
+  if (!html || html.indexOf('{') === -1) return html;
+  return String(html).replace(QCF_RE, function(m, cle, txt) {
+    return '<span class="qcf' + (cle === 'hafs' ? ' qcf-hafs' : '') + '" style="font-family:' + qcfFamille(cle) + ' !important">' + txt + '</span>';
+  });
+}
+
+// Règles @font-face pour les pages présentes dans le HTML
+function qcfCss(html) {
+  var locales = ' ' + QCF_PAGES_LOCALES + ' ', vues = {}, css = '';
+  css += "@font-face{font-family:'kwh-hafs';src:url('/medit/fonts/qcf/hafs.woff2') format('woff2');font-display:block}";
+  css += "@font-face{font-family:'kwh-uthman';src:url('/medit/fonts/qcf/uthman.woff2') format('woff2');font-display:block}";
+  String(html || '').replace(/\{(v1-\d{1,3}|\d{1,3}):/g, function(m, cle) { vues[cle] = 1; return m; });
+  String(html || '').replace(/font-family:'q([12])-(\d{1,3})'/g, function(m, v, n) { vues[(v === '1' ? 'v1-' : '') + n] = 1; return m; });
+  Object.keys(vues).forEach(function(cle) {
+    var v1 = cle.indexOf('v1-') === 0, n = parseInt(v1 ? cle.slice(3) : cle, 10);
+    var nom = (v1 ? 'q1-' : 'q2-') + n, n3 = ('00' + n).slice(-3);
+    if (locales.indexOf(' ' + cle + ' ') !== -1)
+      css += "@font-face{font-family:'" + nom + "';src:url('/medit/fonts/qcf/" + nom + ".woff2') format('woff2');font-display:block}";
+    css += "@font-face{font-family:'" + nom + "w';src:url('" + QCF_DEPOT + (v1 ? 'mushaf/QCF_P' + n3 + '.TTF' : 'mushaf-v2/QCF2' + n3 + '.ttf') + "') format('truetype');font-display:block}";
+  });
+  return css;
+}
+
+// Ajoute dans un document les polices nécessaires (sans doublon) et les styles
+function qcfInjecter(doc, html) {
+  var st = doc.getElementById('qcf-polices');
+  if (!st) {
+    st = doc.createElement('style'); st.id = 'qcf-polices';
+    st.textContent = QCF_STYLE;
+    (doc.head || doc.documentElement).appendChild(st);
+  }
+  var deja = st.textContent;
+  qcfCss(html).split('}').forEach(function(r) {
+    if (r && deja.indexOf(r + '}') === -1) { st.textContent += r + '}'; deja += r + '}'; }
+  });
+}
+
+// Lignes « tab: » → tableau de lecture
+function qcfEstLigneTableau(l) { return /^tab\s*:/i.test(String(l).trim()); }
+function qcfTableau(lignes) {
+  var rangs = lignes.map(function(l) {
+    var s = String(l).trim().replace(/^tab\s*:\s*/i, '').replace(/\s*\/\s*$/, '');
+    return s.split(/\s*\/\s*/);
+  });
+  var nbCol = 0;
+  rangs.forEach(function(r) {
+    var n = 0;
+    r.forEach(function(c) { var m = c.match(/^>(\d)\s+/); n += m ? parseInt(m[1], 10) : 1; });
+    if (n > nbCol) nbCol = n;
+  });
+  var tout = lignes.join(' ').replace(QCF_RE, 'ا');
+  var nbAr = (tout.match(/[؀-ۿﭐ-﻿]/g) || []).length;
+  var nbLat = (tout.match(/[A-Za-zÀ-ÿ]/g) || []).length;
+  var rtl = nbAr >= nbLat;
+  var h = '<table class="tab-lecture' + (rtl ? ' tab-rtl' : '') + '"><tbody>';
+  rangs.forEach(function(r) {
+    h += '<tr>';
+    var n = 0;
+    r.forEach(function(c) {
+      var m = c.match(/^>(\d)\s+/), span = m ? parseInt(m[1], 10) : 1;
+      if (m) c = c.slice(m[0].length);
+      n += span;
+      h += '<td' + (span > 1 ? ' colspan="' + span + '"' : '') + '>' + c + '</td>';
+    });
+    for (; n < nbCol; n++) h += '<td></td>';
+    h += '</tr>';
+  });
+  return h + '</tbody></table>';
+}
+
+// Styles communs (écran et impression)
+var QCF_STYLE =
+  '.qcf{font-size:1.45em;line-height:1.5;font-style:normal;font-weight:normal;-webkit-text-stroke:0;text-shadow:none;direction:rtl;unicode-bidi:isolate}' +
+  '.qcf-hafs{font-size:1.25em}' +
+  '.tab-rtl{direction:rtl}' +
+  '.tab-lecture{border-collapse:collapse;margin:.5em auto .9em;width:100%;table-layout:fixed;page-break-inside:avoid;break-inside:avoid}' +
+  '.tab-lecture td{border:1px solid #3d3628;text-align:center;vertical-align:middle;padding:.1em .25em;font-family:\'kwh-uthman\',\'Janna LT Bold\',serif !important;font-size:1.7em;line-height:1.6;color:#1a1610}' +
+  '.tab-lecture td .qcf{font-size:1.05em;line-height:1.5}' +
+  '.tab-lecture:not(.tab-rtl) td{font-family:inherit !important;font-size:1em;line-height:1.4;text-align:left}';

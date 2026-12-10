@@ -98,6 +98,23 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   (`i:`, recopier `c:`, pointillés `pnt:`, tableaux `Ncol:/case:` compris) ; un tableau garde son
   nombre de colonnes, en plus serré. Sans `colonne:`, ces types gardent toute la largeur.
 
+## Mots du Mushaf (polices QCF) — qcf.js
+
+- Livret « Méthode Madaniyya » converti en un fichier texte par leçon (outil `outils/livret-qcf/`, voir LISEZMOI).
+- Syntaxe dans les fichiers : `{293:ﲌ ﲭ}` = mots de la page 293 (police QCF2293, Mushaf V2) ; `{v1-2:…}` = page 2 du
+  Mushaf V1 (QCF_P002) ; `{hafs:ـَ}` = signe/texte en police Uthmanic Hafs ; lignes `tab: a / b / c` qui se suivent =
+  tableau de lecture (`>2 mot` : case sur 2 colonnes ; arabe → de droite à gauche, police Uthman Taha Naskh).
+- `qcf.js` : `qcfConvertir(html)` (spans `.qcf` avec `font-family … !important`), `qcfTableau(lignes)`, `qcfInjecter(doc, html)`
+  (ajoute seulement les @font-face des pages présentes + `QCF_STYLE`), `QCF_IMAGES` (images du livret servies par le site
+  si le dossier du thème ne les a pas : `illustrations/madaniyya/`).
+- Polices : `fonts/qcf/q2-NNN.woff2` / `q1-NNN.woff2` = sous-ensembles (seulement les mots du livret, liste `QCF_PAGES_LOCALES`) ;
+  famille de secours `q2-NNNw` = police complète du dépôt nuqayah/qpc-fonts (raw.githubusercontent, commit figé) pour
+  les mots ajoutés plus tard. `fonts/qcf/hafs.woff2`, `uthman.woff2` : polices KFGQPC.
+- texte.html : lignes `tab:` traitées dans `traiterLigne` (comme `img:`), conversion QCF à la fin de `construireHtmlTexte` ;
+  l'arabisation (`.arabe`, Janna ×1,5) saute `.qcf` et `.tab-rtl`. Ne pas mettre `lang="ar"` ni `dir="rtl"` sur ces
+  éléments : site.css force Janna en !important sur `[lang="ar"] *` et `[dir="rtl"] *`.
+- Impression (impression.js) : pas encore branchée (attend l'accord de l'enseignant).
+
 ## Page thème
 
 - Sommaire divisé par niveau, comme le sommaire des livrets (`livret.html`).

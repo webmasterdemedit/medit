@@ -103,6 +103,7 @@
 
   <script src="/medit/config.js"></script>
   <script src="/medit/data-manager.js"></script>
+  <script src="/medit/qcf.js"></script>
   <script src="/medit/impression.js"></script>
   <script src="/medit/couverture.js"></script>
   <script src="/medit/carnet.js"></script>
@@ -1493,7 +1494,7 @@
       blocsOrdonnes.forEach(function(bloc) {
         if (bloc.type !== 'texte') return;
         // Lettrine seulement si le texte commence en français (pas en arabe)
-        var debutTexte = bloc.data.replace(/^\s*(img:\S+\s*)+/i, '').replace(/^[\s"“«*_(\[]+/, '');
+        var debutTexte = bloc.data.replace(/^\s*(img:\S+\s*)+/i, '').replace(/^[\s"“«*_(\[]+/, '').replace(/^(tab\s*:|\{)/i, 'ا');
         var commenceEnArabe = /^[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(debutTexte);
         html += '<div class="paragraphe' + (premierParagraphe && !commenceEnArabe ? ' lettrine' : '') + '">';
         premierParagraphe = false;
@@ -1510,7 +1511,7 @@
             var rendu = appliquerGrasItalique(rendreSourcesDiscretes(rendreSources(rendreCitations(bloc))));
             // Paragraphe entièrement en arabe : écrit de droite à gauche,
             // la dernière ligne reste calée à droite
-            var nu = bloc.replace(/\[[^\]]+\]\.?/g, '').replace(/\(source:[^)]*\)/gi, '');
+            var nu = bloc.replace(/\[[^\]]+\]\.?/g, '').replace(/\(source:[^)]*\)/gi, '').replace(QCF_RE, 'ا');
             var toutArabe = /[\u0600-\u06FF]/.test(nu) && !/[A-Za-zÀ-ÿ]/.test(nu);
             var classes = [];
             if (contientSource) classes.push('p-avec-source');
@@ -1520,7 +1521,16 @@
           bufferTexte = '';
         }
 
+        var lignesTableau = [];
+        function flushTableau() {
+          if (!lignesTableau.length) return;
+          html += qcfTableau(lignesTableau);
+          lignesTableau = [];
+        }
         function traiterLigne(trimmed) {
+          // Tableau de lecture (lignes « tab: a / b / c »)
+          if (qcfEstLigneTableau(trimmed)) { flushParagraphe(); lignesTableau.push(trimmed); return; }
+          flushTableau();
           var imgMatch = trimmed.match(/^img:([^:\s]+)(?::([a-zA-Z]+))?(?::([a-zA-Z]+))?$/i);
           if (imgMatch) {
             flushParagraphe();
@@ -1532,7 +1542,7 @@
               if (o === 'gauche' || o === 'droite' || o === 'centre') position = o;
               else if (o === 'petit' || o === 'moyen' || o === 'grand' || o === 'plein') taille = o;
             });
-            var url = imagesTheme[nomImg];
+            var url = imagesTheme[nomImg] || (typeof QCF_IMAGES !== 'undefined' && QCF_IMAGES[nomImg]);
             if (!url) html += '<div class="img-manquante">[image manquante : ' + echapperHtml(nomImg) + ']</div>';
             else html += '<img src="' + url + '" alt="' + echapperHtml(nomImg) + '" class="print-img print-img-' + position + ' print-img-' + taille + '">';
             return;
@@ -1545,12 +1555,12 @@
             seg = seg.trim();
             if (seg) traiterLigne(seg);
             if (i < segs.length - 1) {
-              flushParagraphe();
+              flushParagraphe(); flushTableau();
               html += '</div></div><div class="carte-impr"><div class="paragraphe">';
             }
           });
         });
-        flushParagraphe();
+        flushParagraphe(); flushTableau();
         html += '</div>';
       });
       if (modeCartes) html += '</div></div>';
@@ -1559,8 +1569,11 @@
       html += '</div>'; // feuille-texte
 
       /* --- Prépare le HTML des exercices pour la popup (pas affiché dans la page) --- */
-      htmlExercicesPopup = construireExercicesPourFeuille(blocsOrdonnes);
+      htmlExercicesPopup = qcfConvertir(construireExercicesPourFeuille(blocsOrdonnes));
 
+      // Mots du Mushaf {293:…} → police de la page
+      html = qcfConvertir(html);
+      qcfInjecter(document, html);
       return html;
     }
 
@@ -1585,6 +1598,7 @@
         if (!parent) return;
         if (parent.classList && parent.classList.contains('arabe')) return;
         if (parent.classList && parent.classList.contains('copier-mot')) return;
+        if (parent.closest && parent.closest('.qcf, .tab-rtl')) return;
         var txt = texteNode.nodeValue;
         var regex = /([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)/g;
         var parts = txt.split(regex);
@@ -2008,6 +2022,7 @@
       noeuds.forEach(function(texteNode) {
         var parent = texteNode.parentNode;
         if (!parent || !parent.classList) return;
+        if (parent.closest && parent.closest('.qcf, .tab-rtl')) return;
         if (parent.classList.contains('arabe') || parent.classList.contains('copier-mot') ||
             parent.classList.contains('copier-mot-pointille') || parent.classList.contains('copier-mot-kfg') || parent.classList.contains('instr-mot') || parent.classList.contains('copier-case-mot')) return;
         var parts = texteNode.nodeValue.split(/([؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]+)/g);
@@ -2080,6 +2095,7 @@
       if (fin === -1) fin = html.indexOf('<div class="pied-page">', debut);
       if (fin === -1) fin = html.length;
       var corps = html.substring(debut, fin);
+      if (typeof qcfInjecter === 'function') qcfInjecter(document, corps);   // polices des mots du Mushaf
 
       /* Polices dans la page (nécessaires pour le cadre isolé) */
       if (!document.getElementById('policesExercices')) {
@@ -2118,6 +2134,7 @@
         var parent = texteNode.parentNode;
         if (!parent || !parent.classList) return;
         if (parent.closest && parent.closest('style')) return;
+        if (parent.closest && parent.closest('.qcf, .tab-rtl')) return;
         if (parent.classList.contains('arabe') || parent.classList.contains('copier-mot') ||
             parent.classList.contains('copier-mot-pointille') || parent.classList.contains('copier-mot-kfg') || parent.classList.contains('instr-mot') || parent.classList.contains('copier-case-mot')) return;
         var parts = texteNode.nodeValue.split(/([؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]+)/g);
