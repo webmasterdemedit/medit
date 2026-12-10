@@ -128,6 +128,7 @@ function qcfTableau(lignes) {
 
 // Styles communs (écran et impression)
 var QCF_STYLE =
+  '.qcf-verset .qcf{unicode-bidi:bidi-override;direction:rtl;font-size:1.25em}' +
   '.qcf{font-size:1.45em;line-height:1.5;font-style:normal;font-weight:normal;-webkit-text-stroke:0;text-shadow:none;direction:rtl;unicode-bidi:isolate}' +
   '.qcf-hafs{font-size:1.25em}' +
   '.tab-rtl{direction:rtl}' +
