@@ -32,6 +32,7 @@
           <div class="crr-famille">Inscription</div>
           <button type="button" class="k-onglet" data-m="inscription">Confirmation d'inscription</button>
           <button type="button" class="k-onglet" data-m="modification">Modification de l'inscription</button>
+          <button type="button" class="k-onglet" data-m="changement">Changement de classe</button>
           <div class="crr-famille">Espace en ligne</div>
           <button type="button" class="k-onglet" data-m="compte">Ouverture de l'espace élève</button>
           <div class="crr-famille">Suivi de l'élève</div>
@@ -47,7 +48,7 @@
           <button type="button" class="k-onglet" data-m="confirmation">Confirmation (nouveaux horaires)</button>
         </div>
         <select id="modele" hidden>
-          <option value="inscription"></option><option value="modification"></option><option value="convocation"></option><option value="compte"></option>
+          <option value="inscription"></option><option value="modification"></option><option value="changement"></option><option value="convocation"></option><option value="compte"></option>
           <option value="absences"></option><option value="felicitations"></option><option value="annonce"></option><option value="inscrprog"></option><option value="pilote"></option>
           <option value="nouvelle"></option><option value="relance"></option><option value="confirmation"></option>
         </select>
@@ -77,7 +78,10 @@
         <div class="suivi-astuce large crr-prop" id="infoProp" data-pour="pilote nouvelle"></div>
         <label class="large" data-pour="pilote nouvelle relance confirmation inscription modification inscrprog annonce">Cotisation… <input id="periode" value="par mois et par enfant"></label>
         <label data-pour="pilote nouvelle relance">Réponse avant le <input id="dateLimite" type="date"></label>
-        <label data-pour="pilote nouvelle confirmation modification inscrprog annonce">À compter du <input id="dateDebut" type="date"></label>
+        <label data-pour="changement">Nouvelle classe <select id="nouvClasseSel" onchange="majNouvClasse()"></select><input id="nouvClasseTxt" placeholder="Classe 16" oninput="majApercu()"></label>
+        <label class="large" data-pour="changement">Horaires de la nouvelle classe <input id="nouvHor" placeholder="Samedi 10h00-11h30" oninput="majApercu()"></label>
+        <label class="large" data-pour="changement">Raison <span class="ajout-niv">(facultatif)</span><input id="raisonChgt" placeholder="pour suivre un niveau plus adapté" oninput="majApercu()"></label>
+        <label data-pour="pilote nouvelle confirmation modification changement inscrprog annonce">À compter du <input id="dateDebut" type="date"></label>
         <label data-pour="convocation">Rendez-vous le <input id="rdvDate" type="date"></label>
         <label data-pour="convocation">à <input id="rdvHeure" type="time" value="17:00"></label>
         <label class="large" data-pour="compte">Mot de passe <span class="ajout-niv">(pris dans le Sheet ; à remplir ici seulement s'il manque)</span><input id="mdpManuel"></label>
@@ -115,7 +119,7 @@
     };
     var NB_CLASSES = 17;
     var eleves = [], classes = {};
-    var LIB_MODELES = { annonce: 'Programme Kitab wa Hikmah', inscrprog: 'Inscription au programme Kitab wa Hikmah', compte: 'Ouverture de l\'espace élève', pilote: 'Prolongation et programme', nouvelle: 'Programme Kitab wa Hikmah', relance: 'Rappel coupon', confirmation: 'Confirmation', inscription: 'Confirmation d\'inscription', modification: 'Modification de l\'inscription', convocation: 'Demande de rendez-vous', absences: 'Absences', felicitations: 'Félicitations' };
+    var LIB_MODELES = { annonce: 'Programme Kitab wa Hikmah', inscrprog: 'Inscription au programme Kitab wa Hikmah', compte: 'Ouverture de l\'espace élève', pilote: 'Prolongation et programme', nouvelle: 'Programme Kitab wa Hikmah', relance: 'Rappel coupon', confirmation: 'Confirmation', inscription: 'Confirmation d\'inscription', modification: 'Modification de l\'inscription', changement: 'Changement de classe', convocation: 'Demande de rendez-vous', absences: 'Absences', felicitations: 'Félicitations' };
 
     function $(id) { return document.getElementById(id); }
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -159,15 +163,25 @@
     function majClasses() {
       var avec = eleves.length > 0;
       $('classeSel').hidden = !avec; $('classeTxt').hidden = avec;
+      $('nouvClasseSel').hidden = !avec; $('nouvClasseTxt').hidden = avec;
       $('parEleve').closest('label').hidden = !avec;
       if (typeof majChamps === 'function') setTimeout(majChamps, 0);
       $('eleveSelLbl').hidden = !avec;
       if (avec) {
         var codes = Object.keys(eleves.reduce(function(o, e) { if (e.classe) o[e.classe] = 1; return o; }, {}))
           .sort(function(a, b) { return a.localeCompare(b, 'fr', { numeric: true }); });
+        $('nouvClasseSel').innerHTML = codes.map(function(c) { return '<option value="' + esc(c) + '">' + esc((classes[c] && classes[c].nom) || c) + '</option>'; }).join('');
+        majNouvClasse(true);
         $('classeSel').innerHTML = codes.map(function(c) { return '<option value="' + esc(c) + '">' + esc((classes[c] && classes[c].nom) || c) + '</option>'; }).join('');
       }
       changementClasse();
+    }
+
+    // Changement de classe : horaires de la nouvelle classe repris du Sheet Structure
+    function majNouvClasse(sansApercu) {
+      var info = classes[$('nouvClasseSel').value];
+      $('nouvHor').value = (info && info.horaires) || '';
+      if (!sansApercu && typeof majApercu === 'function') majApercu();
     }
 
     // C14 : arrivée plus tôt ; C16 : départ plus tard ; horaires repris du Sheet Structure
@@ -220,6 +234,8 @@
         limiteCourte: dateCourte($('dateLimite').value), debut: dateLongue($('dateDebut').value),
         signataire: ($('signataire').value || '').trim(),
         rdv: $('rdvDate').value ? dateLongue($('rdvDate').value) : '', rdvHeure: ($('rdvHeure').value || '').replace(':', 'h'),
+        nouvClasse: eleves.length ? (($('nouvClasseSel').value && classes[$('nouvClasseSel').value] && classes[$('nouvClasseSel').value].nom) || $('nouvClasseSel').value || '…') : (($('nouvClasseTxt').value || '').trim() || '…'),
+        nouvHor: ($('nouvHor').value || '').trim(), raison: ($('raisonChgt').value || '').trim(),
         tarif: $('avecTarif').checked, motif: ($('motif').value || '').trim(), mdpManuel: ($('mdpManuel').value || '').trim(), prixOffert: parseFloat($('prixOffert').value) || 0
       };
     }
@@ -241,6 +257,14 @@
     // Inscription : emploi du temps et tarif global (58 € avec le programme, jamais le détail 50 + 8)
     function infosInscription(v) {
       return { horaires: v.prog && v.temps ? (v.horNouv || v.horAct) : v.horAct, tarif: v.prog ? v.total : v.cotis };
+    }
+
+    // Changement de classe : mêmes phrases pour la lettre et l'e-mail
+    function textesChangement(v) {
+      return ['Nous vous informons que votre enfant change de classe' + (v.raison ? ', ' + esc(v.raison) : '') + '. Il rejoindra la <b>' + esc(v.nouvClasse) + '</b> à compter du <b>' + esc(v.debut) + '</b>.',
+        '@@RECAP@@',
+        'Son inscription et sa cotisation restent inchangées. Son suivi (fiches, notes, progression) se poursuit dans sa nouvelle classe.',
+        'Merci de bien noter ces nouveaux horaires.'];
     }
 
     // Courriers de suivi : mêmes phrases pour la lettre et l'e-mail (sans balises dans l'e-mail)
@@ -406,6 +430,12 @@
         var t = textesSuivi(v);
         objet = t.objet;
         corps = t.paras.map(function(x) { return '<p>' + x + '</p>'; }).join('');
+      } else if (v.modele === 'changement') {
+        avecCoupon = false;
+        objet = 'Changement de classe';
+        corps = textesChangement(v).map(function(x) { return '<p>' + x + '</p>'; }).join('')
+          .replace('<p>@@RECAP@@</p>', '<ul><li>Ancienne classe : <b>' + esc(v.classe) + '</b></li><li>Nouvelle classe : <b>' + esc(v.nouvClasse) + '</b></li>'
+            + '<li>Emploi du temps : <b>' + esc(v.nouvHor || '…') + '</b></li><li>À compter du : <b>' + esc(v.debut) + '</b></li></ul>');
       } else if (v.modele === 'inscription' || v.modele === 'modification') {
         avecCoupon = false;
         var ins = infosInscription(v);
@@ -603,13 +633,19 @@
           + 'Comment l\'utiliser :\n' + MODE_EMPLOI.map(function(m, i) { return (i + 1) + '. ' + m[1] + ' : ' + m[2]; }).join('\n')
           + '\n\nBarakallahou fikoum.\n' + v.signataire]);
       }
+      if (v.modele === 'changement') {
+        M.push(['E-mail : changement de classe', 'Objet : Changement de classe – École Va & Vie\n\nAssalamou alaykoum,\n\n'
+          + textesChangement(v).map(function(x) {
+              return x === '@@RECAP@@' ? '- Ancienne classe : ' + v.classe + '\n- Nouvelle classe : ' + v.nouvClasse + '\n- Emploi du temps : ' + (v.nouvHor || '…') + '\n- À compter du : ' + v.debut : sansBalises(x);
+            }).join('\n\n') + '\n\nPour toute question : ' + ASSO.tel + '.\n\nBarakallahou fikoum.\n' + v.signataire]);
+      }
       if (v.modele === 'convocation' || v.modele === 'absences' || v.modele === 'felicitations') {
         var ts = textesSuivi(v);
         M.push(['E-mail : ' + ts.objet.toLowerCase(), 'Objet : ' + ts.objet + ' – École Va & Vie\n\nAssalamou alaykoum,\n\n'
           + ts.paras.map(sansBalises).join('\n\n') + '\n\nBarakallahou fikoum.\n' + v.signataire]);
       }
       var POUR = { annonce: [7], inscrprog: [7], compte: [7], inscription: [0], modification: [1], pilote: [2, 3], nouvelle: [2, 3, 6], relance: [3], confirmation: [4, 5],
-        convocation: [7], absences: [7], felicitations: [7] };
+        convocation: [7], absences: [7], felicitations: [7], changement: [7] };
       var garder = POUR[v.modele] || [];
       M = M.filter(function(m, i) { return garder.indexOf(i) !== -1; });
       $('messages').innerHTML = M.map(function(m, i) {
