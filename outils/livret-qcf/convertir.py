@@ -168,12 +168,12 @@ def table_lines(t):
             if c.tag==q('table:table-cell'):
                 span=int(c.get(q('table:number-columns-spanned')) or 1)
                 txt=cell_text(c)
-                cells.append(('>%d '%span if span>1 else '')+txt)
+                cells.append(txt)
                 cells.extend(['\x01']*(span-1))
             elif c.tag==q('table:covered-table-cell'):
                 cells.append('\x02')
         # enlever les places prises par un colspan, garder les rowspan comme cases vides
-        cells=[x for x in cells if x!='\x01']; cells=['' if x=='\x02' else x for x in cells]
+        cells=[x for x in cells if x not in ('\x01','\x02')]
         rows.append(cells)
     longs=[c for c in t.iter(q('table:table-cell')) if len(LAT.findall(' '.join(cell_paras(c))))>150]
     if longs:

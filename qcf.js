@@ -5,7 +5,7 @@
 //   {v1-2:ﭑﭒ}     page 2 de l'ancienne version (police QCF_P002, Mushaf V1)
 //   {hafs:ـَ}     signe ou texte en police Uthmanic Hafs
 //   tab: a / b / c   ligne de tableau de lecture (lignes « tab: » qui se suivent = un tableau ;
-//                    « >2 mot » : la case prend deux colonnes)
+//                    une ligne avec moins de cases : ses cases se partagent toute la largeur)
 // Polices : sous-ensembles dans fonts/qcf/ (mots du livret) + police complète en secours
 // (dépôt nuqayah/qpc-fonts) pour les mots ajoutés plus tard.
 // ============================================================
@@ -67,32 +67,25 @@ function qcfInjecter(doc, html) {
 // Lignes « tab: » → tableau de lecture
 function qcfEstLigneTableau(l) { return /^tab\s*:/i.test(String(l).trim()); }
 function qcfTableau(lignes) {
+  // Chaque ligne « tab: » garde son nombre de cases, qui se partagent toute la largeur
+  // (une ligne de 3 cases sous une ligne de 5 : 3 cases plus larges, alignées sur les bords).
   var rangs = lignes.map(function(l) {
     var s = String(l).trim().replace(/^tab\s*:\s*/i, '').replace(/\s*\/\s*$/, '');
-    return s.split(/\s*\/\s*/);
+    return s.split(/\s*\/\s*/).map(function(c) { return c.replace(/^>\d\s+/, ''); });   // ancien « >2 » ignoré
   });
-  var nbCol = 0;
-  rangs.forEach(function(r) {
-    var n = 0;
-    r.forEach(function(c) { var m = c.match(/^>(\d)\s+/); n += m ? parseInt(m[1], 10) : 1; });
-    if (n > nbCol) nbCol = n;
-  });
+  function pgcd(a, b) { return b ? pgcd(b, a % b) : a; }
+  var nbCol = 1;
+  rangs.forEach(function(r) { nbCol = nbCol * r.length / pgcd(nbCol, r.length); });
   var tout = lignes.join(' ').replace(QCF_RE, 'ا');
   var nbAr = (tout.match(/[؀-ۿﭐ-﻿]/g) || []).length;
   var nbLat = (tout.match(/[A-Za-zÀ-ÿ]/g) || []).length;
   var rtl = nbAr >= nbLat;
-  var h = '<table class="tab-lecture' + (rtl ? ' tab-rtl' : '') + '"><tbody>';
+  var h = '<table class="tab-lecture' + (rtl ? ' tab-rtl' : '') + '"><colgroup>';
+  for (var k = 0; k < nbCol; k++) h += '<col>';
+  h += '</colgroup><tbody>';
   rangs.forEach(function(r) {
-    h += '<tr>';
-    var n = 0;
-    r.forEach(function(c) {
-      var m = c.match(/^>(\d)\s+/), span = m ? parseInt(m[1], 10) : 1;
-      if (m) c = c.slice(m[0].length);
-      n += span;
-      h += '<td' + (span > 1 ? ' colspan="' + span + '"' : '') + '>' + c + '</td>';
-    });
-    for (; n < nbCol; n++) h += '<td></td>';
-    h += '</tr>';
+    var span = nbCol / r.length;
+    h += '<tr>' + r.map(function(c) { return '<td' + (span > 1 ? ' colspan="' + span + '"' : '') + '>' + c + '</td>'; }).join('') + '</tr>';
   });
   return h + '</tbody></table>';
 }

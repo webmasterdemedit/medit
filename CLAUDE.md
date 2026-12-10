@@ -105,7 +105,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Livret « Méthode Madaniyya » converti en un fichier texte par leçon (outil `outils/livret-qcf/`, voir LISEZMOI).
 - Syntaxe dans les fichiers : `{293:ﲌ ﲭ}` = mots de la page 293 (police QCF2293, Mushaf V2) ; `{v1-2:…}` = page 2 du
   Mushaf V1 (QCF_P002) ; `{hafs:ـَ}` = signe/texte en police Uthmanic Hafs ; lignes `tab: a / b / c` qui se suivent =
-  tableau de lecture (`>2 mot` : case sur 2 colonnes ; arabe → de droite à gauche, police Uthman Taha Naskh).
+  tableau de lecture (chaque ligne garde son nombre de cases, qui se partagent toute la largeur — colonnes = PPCM des
+  nombres de cases, colspan calculé ; plus de syntaxe de fusion ; arabe → de droite à gauche, police Uthman Taha Naskh).
 - `qcf.js` : `qcfConvertir(html)` (spans `.qcf` avec `font-family … !important`), `qcfTableau(lignes)`, `qcfInjecter(doc, html)`
   (ajoute seulement les @font-face des pages présentes + `QCF_STYLE`), `QCF_IMAGES` (images du livret servies par le site
   si le dossier du thème ne les a pas : `illustrations/madaniyya/`).
