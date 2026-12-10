@@ -368,6 +368,8 @@ function decouperConsigneArabe(t) {
   consigne = consigne.replace(/\s{2,}/g, ' ').replace(/\s+,/g, ',').replace(/,\s*,/g, ',').trim();
   return { consigne: consigne, mots: mots };
 }
+// « red: consigne » (ou « red12: … » pour 12 lignes) : rédaction, consigne puis lignes pointillées
+function estLigneRedac(l) { return /^red(\d{0,2})\s*:/i.test(String(l || '').trim()); }
 function estLigneConsigne(l) { return /^i\s*:/i.test(String(l || '').trim()); }
 
 function parserQuestionsCourtesPourImpression(txt) {
@@ -656,11 +658,15 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
   (function() {
     var res = [];
     blocsOrdonnes.forEach(function(b) {
-      if (b.type !== 'paragraphe' || !String(b.data).split('\n').some(estLigneConsigne)) { res.push(b); return; }
+      if (b.type !== 'paragraphe' || !String(b.data).split('\n').some(function(l) { return estLigneConsigne(l) || estLigneRedac(l); })) { res.push(b); return; }
       var tampon = [];
       function vider() { if (tampon.join('').trim()) res.push({ type: 'paragraphe', data: tampon.join('\n').trim() }); tampon = []; }
       String(b.data).split('\n').forEach(function(l) {
-        if (estLigneConsigne(l)) { vider(); res.push({ type: 'instr', data: decouperConsigneArabe(l.trim()) }); }
+        if (estLigneRedac(l)) {
+          var mR = l.trim().match(/^red(\d{0,2})\s*:\s*/i);
+          vider(); res.push({ type: 'redac', data: { consigne: l.trim().slice(mR[0].length), lignes: parseInt(mR[1], 10) || 18 } });
+        }
+        else if (estLigneConsigne(l)) { vider(); res.push({ type: 'instr', data: decouperConsigneArabe(l.trim()) }); }
         else tampon.push(l);
       });
       vider();
@@ -721,7 +727,7 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
     } else if (b.type === 'col') {
       d.consigne = emb(d.consigne);
       d.cases = d.cases.map(function(x) { return emb(x); });
-    } else if (b.type === 'instr') {
+    } else if (b.type === 'instr' || b.type === 'redac') {
       d.consigne = emb(d.consigne);
     }
   });
@@ -732,6 +738,7 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
   blocsOrdonnes.forEach(function(bloc) {
     if (bloc.type === 'quiz') nbTotalQuestions++;
     else if (bloc.type === 'open') nbTotalQuestions++;
+    else if (bloc.type === 'redac') nbTotalQuestions++;
     else if (bloc.type === 'tt') nbTotalQuestions++;
     else if (bloc.type === 'carte') nbTotalQuestions++;
     else if (bloc.type === 'ordre') nbTotalQuestions++;
@@ -776,6 +783,8 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
       nbExercices += 15;
     } else if (bloc.type === 'instr') {
       nbExercices += 10;
+    } else if (bloc.type === 'redac') {
+      nbExercices += 30;
     }
   });
 
@@ -2092,6 +2101,19 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
         printHtml += '<div class="instr-arabe">' + bloc.data.mots.map(function(m) { return '<span class="instr-mot">' + m + '</span>'; }).join('') + '</div>';
       }
       printHtml += '</div>';
+      return;
+    }
+
+    if (bloc.type === 'redac') {
+      ouvrirZoneExercices();
+      exoNum++;
+      printHtml += '<div class="exo exo-redac">';
+      afficherConsigne(bloc);
+      printHtml += '<div class="exo-ligne"><span class="exo-num-inline">' + exoNum + '</span>';
+      printHtml += '<span class="exo-texte">' + appliquerGrasItalique(bloc.data.consigne) + '</span></div>';
+      printHtml += '<div class="open-lignes redac-lignes">';
+      for (var rl = 0; rl < bloc.data.lignes; rl++) printHtml += '<div class="open-ligne"></div>';
+      printHtml += '</div></div>';
       return;
     }
 
