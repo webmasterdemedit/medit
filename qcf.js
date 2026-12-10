@@ -16,10 +16,20 @@ var QCF_IMAGES = {
   'tanwin-normal': '/medit/illustrations/madaniyya/tanwin-normal.png',
   'tanwin-decale': '/medit/illustrations/madaniyya/tanwin-decale.png'
 };
-var QCF_RE = /\{(v1-\d{1,3}|\d{1,3}|hafs):([^{}\n]+)\}/g;
+var QCF_RE = /\{(v1-\d{1,3}|p\d{1,3}|\d{1,3}|hafs):([^{}\n]+)\}/g;
+
+// QCF4 : {p293:…} = page 293, police QCF4_Hafs_NN (47 polices, une pour ~13 pages)
+var QCF4_DEPOT = 'https://raw.githubusercontent.com/MohamadHajjRabee/quran-qcf4/5130511027e769f0a8f4eeb7f00f46bde3788d60/fonts-woff2/';
+var QCF4_DEBUTS = [1,16,29,42,55,68,82,95,108,121,134,147,160,174,187,202,215,228,241,253,266,279,292,304,316,329,343,355,368,380,393,407,420,433,446,458,471,484,497,509,522,535,548,561,573,585,591];
+function qcf4Police(page) {
+  var n = 0;
+  while (n < QCF4_DEBUTS.length && QCF4_DEBUTS[n] <= page) n++;
+  return ('0' + n).slice(-2);
+}
 
 function qcfFamille(cle) {
   if (cle === 'hafs') return "'kwh-hafs'";
+  if (cle.charAt(0) === 'p') return "'q4-" + qcf4Police(parseInt(cle.slice(1), 10)) + "'";
   var v1 = cle.indexOf('v1-') === 0, n = parseInt(v1 ? cle.slice(3) : cle, 10);
   var nom = (v1 ? 'q1-' : 'q2-') + n;
   return "'" + nom + "','" + nom + "w'";
@@ -40,7 +50,13 @@ function qcfCss(html) {
   css += "@font-face{font-family:'kwh-uthman';src:url('/medit/fonts/qcf/uthman.woff2') format('woff2');font-display:block}";
   String(html || '').replace(/\{(v1-\d{1,3}|\d{1,3}):/g, function(m, cle) { vues[cle] = 1; return m; });
   String(html || '').replace(/font-family:'q([12])-(\d{1,3})'/g, function(m, v, n) { vues[(v === '1' ? 'v1-' : '') + n] = 1; return m; });
+  String(html || '').replace(/\{p(\d{1,3}):/g, function(m, n) { vues['q4-' + qcf4Police(parseInt(n, 10))] = 1; return m; });
+  String(html || '').replace(/font-family:'(q4-\d\d)'/g, function(m, f) { vues[f] = 1; return m; });
   Object.keys(vues).forEach(function(cle) {
+    if (cle.indexOf('q4-') === 0) {
+      css += "@font-face{font-family:'" + cle + "';src:url('" + QCF4_DEPOT + 'QCF4_Hafs_' + cle.slice(3) + "_W.woff2') format('woff2');font-display:block}";
+      return;
+    }
     var v1 = cle.indexOf('v1-') === 0, n = parseInt(v1 ? cle.slice(3) : cle, 10);
     var nom = (v1 ? 'q1-' : 'q2-') + n, n3 = ('00' + n).slice(-3);
     if (locales.indexOf(' ' + cle + ' ') !== -1)
