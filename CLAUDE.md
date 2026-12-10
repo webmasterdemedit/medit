@@ -76,7 +76,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   le menu) : couvertures (1re et 4e) au vert du thème (`couleur` du Sheet),
   texte crème et doré, bande verticale comme sur le site.
 
-- **Teinte de la feuille** : beige très léger `#fdfbf6` sur toute la page, marges comprises (`@page { background }` + html/body/.page
+- **Teinte de la feuille** : beige léger `#f9f3e6` sur toute la page, marges comprises (`@page { background }` + html/body/.page
   en `print-color-adjust: exact` ; les autres fonds restent en `economy`, donc supprimés). S'imprime sans cocher « Graphiques d'arrière-plan ».
 - Arabe à l’impression : même police que le site (fichier `fonts/Janna LT Bold.ttf`, déclaré par @font-face dans impression.js ; sans lui l’imprimante prenait une police de remplacement). Le reste de l’impression garde sa police (Georgia).
 - Recopier (`c:`) : modèle à droite, flèche, puis cases numérotées « 1 ……  2 …… » de la largeur du mot, autant

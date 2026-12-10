@@ -920,10 +920,10 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
 }
 
 * { margin:0; padding:0; box-sizing:border-box; }
-@page { margin: 1.6cm 1.7cm 1.6cm 1.7cm; size: A4; background:#fdfbf6; }
+@page { margin: 1.6cm 1.7cm 1.6cm 1.7cm; size: A4; background:#f9f3e6; }
 /* Teinte beige très légère sur toute la feuille (marges comprises), imprimée sans réglage ;
    seul <html> force l'impression des fonds, les autres fonds restent supprimés (économie d'encre) */
-html, body, .page { background:#fdfbf6 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+html, body, .page { background:#f9f3e6 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 .page * { -webkit-print-color-adjust:economy; print-color-adjust:economy; }
 body {
   font-family: 'Georgia', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
@@ -1467,7 +1467,7 @@ body {
 /* ============================================================
    ÉDITION PLÉIADE — même style que le site
    ============================================================ */
-body, .page { background:#fdfbf6 !important; color:#1a1712; }
+body, .page { background:#f9f3e6 !important; color:#1a1712; }
 body, .page, .exo-texte, .quiz-rep, .tt-phrase-print, .exo-texte-vf,
 .memo-texte, .relier-ligne-item, .col-mot, .ordre-grille, .entete-eleve, .note-haut {
   font-family: 'EB Garamond', Garamond, 'Times New Roman', serif !important;
