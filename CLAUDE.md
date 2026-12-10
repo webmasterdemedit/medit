@@ -86,6 +86,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Le script « texte GS » met chaque ligne `i:` dans son propre paragraphe (`isInstr`) ;
   sans lui, le site découpe quand même la ligne du paragraphe.
 
+- Commande **`colonne-exo:1`** dans le fichier (une ligne, n'importe où) : tous les exercices sur **une** colonne ;
+  `colonne-exo:2` : tous sur deux colonnes (y compris i:, c:, pnt:, tableaux). Ligne masquée à l'écran, montrée dans le bouton ⓘ.
 - Texte en `colonne:2` (ou plus) : **tous** les types de question restent dans les deux colonnes
   (`i:`, recopier `c:`, pointillés `pnt:`, tableaux `Ncol:/case:` compris) ; un tableau garde son
   nombre de colonnes, en plus serré. Sans `colonne:`, ces types gardent toute la largeur.

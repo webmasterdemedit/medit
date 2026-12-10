@@ -547,10 +547,13 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
   // === Commande "colonne:2" (ou colonnes:3) : le TEXTE se met en colonnes ===
   var nbColonnesTexte = 1;
   var texteSerre = false;
+  var colonnesExo = 0;   // commande « colonne-exo:1 » (exercices sur une colonne) ou « colonne-exo:2 »
   paragraphesArray = paragraphesArray.map(function(p) {
     return p.split('\n').filter(function(l) {
       var mc = l.trim().match(/^colonnes?\s*:\s*(\d)\s*$/i);
       if (mc) { nbColonnesTexte = Math.max(1, Math.min(4, parseInt(mc[1], 10))); return false; }
+      var mx = l.trim().match(/^colonnes?[-\s]?exos?\s*:\s*(\d)\s*$/i);
+      if (mx) { colonnesExo = Math.max(1, Math.min(2, parseInt(mx[1], 10))); return false; }
       if (/^texte\s*:\s*serr[ée]\s*$/i.test(l.trim())) { texteSerre = true; return false; }
       return true;
     }).join('\n').trim();
@@ -1987,6 +1990,9 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
   var TYPES_2COL = { quiz: 1, vf: 1, tt: 1, qcourt: 1, carte: 1, ordre: 1, open: 1, relier: 1 };
   // Texte en colonnes (colonne:2…) : TOUS les types de question restent dans les deux colonnes
   if (nbColonnesTexte > 1) ['instr', 'copier', 'point', 'col'].forEach(function(t) { TYPES_2COL[t] = 1; });
+  // colonne-exo:1 → tous les exercices sur une seule colonne ; colonne-exo:2 → tous sur deux colonnes
+  if (colonnesExo === 1) TYPES_2COL = {};
+  if (colonnesExo === 2) ['instr', 'copier', 'point', 'col'].forEach(function(t) { TYPES_2COL[t] = 1; });
   // Une question seule entre deux exercices sur une colonne reste sur une colonne
   (function marquerGroupes2col() {
     var i = 0;
