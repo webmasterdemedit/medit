@@ -197,7 +197,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   courrier choisi. En-tête « Programme Kitab wa Hikmah » seulement sur les courriers du programme.
   Inscription → **« Changement de classe »** (`changement`) : classe actuelle = « À qui ? », Nouvelle classe (liste, horaires
   repris du Sheet Structure, `majNouvClasse`), raison facultative, « À compter du » ; récapitulatif ancienne/nouvelle classe,
-  emploi du temps, date ; inscription et cotisation inchangées ; e-mail équivalent (`textesChangement`).
+  emploi du temps (seulement si les horaires changent, `horairesChangent`), date ; inscription et cotisation inchangées ; e-mail équivalent (`textesChangement`).
   Programme Kitab wa Hikmah → **« Inscription au programme »** (élèves déjà inscrits à l'école) : confirmation à compter
   du (date), présentation courte du programme, récapitulatif classe / emploi du temps / programme / tarif total
   (58 €), avantages ; e-mail équivalent.

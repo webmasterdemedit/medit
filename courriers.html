@@ -263,8 +263,13 @@
     function textesChangement(v) {
       return ['Nous vous informons que votre enfant change de classe' + (v.raison ? ', ' + esc(v.raison) : '') + '. Il rejoindra la <b>' + esc(v.nouvClasse) + '</b> à compter du <b>' + esc(v.debut) + '</b>.',
         '@@RECAP@@',
-        'Son inscription et sa cotisation restent inchangées. Son suivi (fiches, notes, progression) se poursuit dans sa nouvelle classe.',
-        'Merci de bien noter ces nouveaux horaires.'];
+        'Son inscription et sa cotisation restent inchangées. Son suivi (fiches, notes, progression) se poursuit dans sa nouvelle classe.']
+        .concat(horairesChangent(v) ? ['Merci de bien noter ces nouveaux horaires.'] : []);
+    }
+    // Pas de ligne « emploi du temps » si la nouvelle classe a lieu au même moment
+    function horairesChangent(v) {
+      var n = function(x) { return String(x || '').toLowerCase().replace(/\s+/g, ''); };
+      return !!v.nouvHor && n(v.nouvHor) !== n(v.horAct);
     }
 
     // Courriers de suivi : mêmes phrases pour la lettre et l'e-mail (sans balises dans l'e-mail)
@@ -435,7 +440,7 @@
         objet = 'Changement de classe';
         corps = textesChangement(v).map(function(x) { return '<p>' + x + '</p>'; }).join('')
           .replace('<p>@@RECAP@@</p>', '<ul><li>Ancienne classe : <b>' + esc(v.classe) + '</b></li><li>Nouvelle classe : <b>' + esc(v.nouvClasse) + '</b></li>'
-            + '<li>Emploi du temps : <b>' + esc(v.nouvHor || '…') + '</b></li><li>À compter du : <b>' + esc(v.debut) + '</b></li></ul>');
+            + (horairesChangent(v) ? '<li>Emploi du temps : <b>' + esc(v.nouvHor) + '</b></li>' : '') + '<li>À compter du : <b>' + esc(v.debut) + '</b></li></ul>');
       } else if (v.modele === 'inscription' || v.modele === 'modification') {
         avecCoupon = false;
         var ins = infosInscription(v);
@@ -636,7 +641,7 @@
       if (v.modele === 'changement') {
         M.push(['E-mail : changement de classe', 'Objet : Changement de classe – École Va & Vie\n\nAssalamou alaykoum,\n\n'
           + textesChangement(v).map(function(x) {
-              return x === '@@RECAP@@' ? '- Ancienne classe : ' + v.classe + '\n- Nouvelle classe : ' + v.nouvClasse + '\n- Emploi du temps : ' + (v.nouvHor || '…') + '\n- À compter du : ' + v.debut : sansBalises(x);
+              return x === '@@RECAP@@' ? '- Ancienne classe : ' + v.classe + '\n- Nouvelle classe : ' + v.nouvClasse + (horairesChangent(v) ? '\n- Emploi du temps : ' + v.nouvHor : '') + '\n- À compter du : ' + v.debut : sansBalises(x);
             }).join('\n\n') + '\n\nPour toute question : ' + ASSO.tel + '.\n\nBarakallahou fikoum.\n' + v.signataire]);
       }
       if (v.modele === 'convocation' || v.modele === 'absences' || v.modele === 'felicitations') {
