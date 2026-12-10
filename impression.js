@@ -1261,6 +1261,16 @@ body {
   overflow: visible;
 }
 
+/* « c: » : cases numérotées après la flèche, chacune de la largeur du mot ; les cases qui ne tiennent
+   pas sur la ligne passent à la ligne suivante, masquée (une seule ligne visible) */
+.copier-cases { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: row-reverse; flex-wrap: wrap;
+  align-items: flex-end; justify-content: flex-start; overflow: hidden;
+  font-family: 'Playpen Sans Arabic', 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif;
+  font-size: 1.85em; line-height: 1.15; height: 1.35em; position: relative; z-index: 2; }
+.copier-case { display: inline-flex; align-items: flex-end; flex: 0 0 auto; margin-left: .35em; }
+.copier-case-mot { display: inline-block; white-space: nowrap; direction: rtl; color: transparent; border-bottom: 1.3px dotted #6a5d47; padding-bottom: .05em; }
+.copier-case-num { font-family: 'EB Garamond', Georgia, serif; font-size: .42em; line-height: 1; color: #9a7b3c;
+  padding: 0 .35em .15em .3em; align-self: flex-end; }
 /* Modèle plein à recopier */
 .copier-texte-arabe {
   font-family: 'Playpen Sans Arabic', 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif;
@@ -2130,14 +2140,16 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       printHtml += '<span class="exo-texte" style="flex:1;">';
       printHtml += '<div class="bloc-copier-inline">';
       printHtml += '  <div class="copier-ligne-inline">';
-      printHtml += '    <span class="copier-ligne-pointillee"></span>';
+      // Cases numérotées à gauche de la flèche : 1 [place du mot] 2 [place du mot]… autant qu'il en tient
+      printHtml += '    <span class="copier-cases">';
+      for (var cc = 1; cc <= 16; cc++) {
+        printHtml += '<span class="copier-case"><span class="copier-case-mot">' + motComplet + '</span><span class="copier-case-num">' + cc + '</span></span>';
+      }
+      printHtml += '    </span>';
       printHtml += '    <span class="copier-fleche-apres">';
       printHtml += '      <svg viewBox="0 0 38 18" xmlns="http://www.w3.org/2000/svg">';
       printHtml += '        <path d="M 35 9 L 4 9 M 11 3 L 4 9 L 11 15" fill="none" stroke="#2a241c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>';
       printHtml += '      </svg>';
-      printHtml += '    </span>';
-      printHtml += '    <span class="copier-texte-arabe-pointille">';
-      printHtml += '      <span class="copier-mot-pointille">' + motComplet + '</span>';
       printHtml += '    </span>';
       printHtml += '    <span class="copier-texte-arabe">';
       for (var cm = 0; cm < mots.length; cm++) {
@@ -2433,6 +2445,8 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       if (parent.classList && parent.classList.contains('copier-mot')) return;
       if (parent.classList && parent.classList.contains('copier-mot-pointille')) return;
       if (parent.classList && parent.classList.contains('copier-mot-kfg')) return;
+      // Mots arabes de « i: » et cases de « c: » : déjà à la bonne taille (pas de ×1,5 comme sur l'écran)
+      if (parent.classList && (parent.classList.contains('instr-mot') || parent.classList.contains('copier-case-mot'))) return;
       if (parent.tagName && parent.tagName.toLowerCase() === 'text') return;
       var txt = texteNode.nodeValue;
       var regex = /([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)/g;

@@ -75,6 +75,10 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   texte crème et doré, bande verticale comme sur le site.
 
 - Arabe à l’impression : même police que le site (fichier `fonts/Janna LT Bold.ttf`, déclaré par @font-face dans impression.js ; sans lui l’imprimante prenait une police de remplacement). Le reste de l’impression garde sa police (Georgia).
+- Recopier (`c:`) : modèle à droite, flèche, puis cases numérotées « 1 ……  2 …… » de la largeur du mot, autant
+  qu'il en tient sur la ligne (`copier-cases`, 16 cases, les autres passent sur une ligne masquée). Plus de mot en pointillé.
+- Les mots arabes de `i:` et des cases `c:` ne reçoivent pas le ×1,5 de l'arabe à l'impression (même taille qu'à l'écran).
+- Menu gauche : numéro de chapitre suivi d'un point (« 3. Les ablutions »).
 - Préparation orale (`m:`) : cases 1 à 5 à cocher par l’enseignant (au lieu de Appris / Partiellement / Non appris).
 - Type de question **`i:`** (consigne seule) : numérotée comme les autres, sans ligne pour écrire ;
   les mots arabes de la phrase en sont retirés et affichés centrés en dessous, à peine plus grands que le texte (17 pt à l’écran, 13,5 pt à l’impression) ; « Recopiez » (c:) et pointillés (pnt:) à la même taille, 1,85em
