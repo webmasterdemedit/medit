@@ -443,7 +443,7 @@ function ajouterBandeEtNumeros(printHtml, texte) {
   if (niv) morceaux.push('niveau ' + niv);
   if (tags.length) morceaux.push(tags.map(function(x) { return '#' + x; }).join('  '));
   var styleBande = 'content: ' + chaineCss(morceaux.join('  ·  ')) + '; writing-mode: sideways-lr; vertical-align: bottom; text-align: left;'
-    + ' padding-bottom: 3cm; font-family: "Cormorant SC", "EB Garamond", serif; font-size: 15pt; font-weight: 700; letter-spacing: 3px; color: #d9d2c3;';
+    + ' padding-bottom: 3cm; font-family: "Cormorant SC", "EB Garamond", serif; font-size: 15pt; font-weight: 700; letter-spacing: 3px; color: #d9d2c3; background: transparent;';
   var styleNum = 'content: counter(page); vertical-align: bottom; padding-bottom: 0.45cm;'
     + ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1.5px; color: #7a705f;';
   var css = '<style>'
@@ -2483,7 +2483,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
     var cssCoran = printHtml.indexOf('class="qcf') !== -1
       ? "html body .arabe,html body [lang=\"ar\"],html body .titre-arabe{font-family:'kwh-hafs','Janna LT Bold',serif !important;font-weight:normal !important}.paragraphe .arabe{line-height:1.6}.titre-arabe{font-size:19.2pt !important}.qcf-verset .qcf{font-size:16.9pt !important}"
       : '';
-    printHtml = printHtml.replace('<style>', '<style>' + qcfCss(printHtml) + QCF_STYLE + '.tab-lecture td .qcf{font-size:1.3em}' + cssCoran);
+    printHtml = printHtml.replace('<style>', '<style>' + qcfCss(printHtml) + QCF_STYLE + '.tab-lecture td .qcf{font-size:1.3em}.tab-bloc{padding:0 2px}' + cssCoran);
   }
 
   // Impression pour une classe : une copie par élève, nom et classe déjà écrits
