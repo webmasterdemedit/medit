@@ -113,7 +113,10 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - texte.html : lignes `tab:` traitées dans `traiterLigne` (comme `img:`), conversion QCF à la fin de `construireHtmlTexte` ;
   l'arabisation (`.arabe`, Janna ×1,5) saute `.qcf` et `.tab-rtl`. Ne pas mettre `lang="ar"` ni `dir="rtl"` sur ces
   éléments : site.css force Janna en !important sur `[lang="ar"] *` et `[dir="rtl"] *`.
-- Impression (impression.js) : pas encore branchée (attend l'accord de l'enseignant).
+- Impression (impression.js, accord donné) : lignes `tab:` dans la boucle des paragraphes (`flushTableau`), conversion QCF
+  du HTML final + `qcfCss` et `QCF_STYLE` ajoutés au début du premier `<style>` (repris par texte.html et livret.html) ;
+  l'arabisation saute `.qcf`/`.tab-rtl` ; `QCF_IMAGES` en secours pour `img:`. `qcf.js` chargé avant impression.js
+  dans texte, livret, tag et thème.
 
 ## Page thème
 

@@ -2216,7 +2216,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
     if (bloc.type === 'paragraphe') {
       // Pas de grosse lettrine si le paragraphe commence par de l'arabe
       var premiereLigneTexte = String(bloc.data).split('\n').filter(function(l) { return l.trim() && !/^img:/i.test(l.trim()); })[0] || '';
-      var debutArabe = /^[\s"«“(\[]*[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(premiereLigneTexte);
+      var debutArabe = /^(tab\s*:|\{)/i.test(premiereLigneTexte.trim()) || /^[\s"«“(\[]*[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(premiereLigneTexte);
       printHtml += '<div class="paragraphe' + (premierParagraphe && !debutArabe ? ' lettrine' : '') + '">';
       premierParagraphe = false;
       var lignesPara = bloc.data.split('\n');
@@ -2234,8 +2234,16 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
         });
         bufferTexte = '';
       }
+      var lignesTableau = [];
+      function flushTableau() {
+        if (lignesTableau.length && typeof qcfTableau === 'function') printHtml += qcfTableau(lignesTableau);
+        lignesTableau = [];
+      }
       lignesPara.forEach(function(l) {
         var trimmed = l.trim();
+        // Tableau de lecture (lignes « tab: a / b / c », qcf.js)
+        if (/^tab\s*:/i.test(trimmed)) { flushParagraphe(); lignesTableau.push(trimmed); return; }
+        flushTableau();
         var imgMatch = trimmed.match(/^img:([^:\s]+)(?::([a-zA-Z]+))?(?::([a-zA-Z]+))?$/i);
         if (imgMatch) {
           flushParagraphe();
@@ -2247,14 +2255,14 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
             if (o === 'gauche' || o === 'droite' || o === 'centre') position = o;
             else if (o === 'petit' || o === 'moyen' || o === 'grand' || o === 'plein') taille = o;
           });
-          var url = imagesTheme[nomImg];
+          var url = imagesTheme[nomImg] || (typeof QCF_IMAGES !== 'undefined' && QCF_IMAGES[nomImg]);
           if (!url) printHtml += '<div class="img-manquante">[image manquante : ' + nomImg + ']</div>';
           else printHtml += '<img src="' + url + '" alt="' + nomImg + '" class="print-img print-img-' + position + ' print-img-' + taille + '">';
           return;
         }
         bufferTexte = bufferTexte ? bufferTexte + '\n' + trimmed : trimmed;
       });
-      flushParagraphe();
+      flushParagraphe(); flushTableau();
       printHtml += '</div>';
     } else if (bloc.type === 'quiz') {
       ouvrirZoneExercices();
@@ -2433,6 +2441,12 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
 </body>
 </html>`;
 
+  // Mots du Mushaf {293:…} (qcf.js) : police de la page ; styles ajoutés au début du premier <style>
+  if (typeof qcfConvertir === 'function') {
+    printHtml = qcfConvertir(printHtml);
+    printHtml = printHtml.replace('<style>', '<style>' + qcfCss(printHtml) + QCF_STYLE);
+  }
+
   // Impression pour une classe : une copie par élève, nom et classe déjà écrits
   if (options && options.copies && options.copies.length) printHtml = dupliquerPourCopies(printHtml, options.copies);
 
@@ -2468,6 +2482,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       var parent = texteNode.parentNode;
       if (!parent) return;
       if (parent.classList && parent.classList.contains('arabe')) return;
+      if (parent.closest && parent.closest('.qcf, .tab-rtl')) return;
       if (parent.classList && parent.classList.contains('copier-mot')) return;
       if (parent.classList && parent.classList.contains('copier-mot-pointille')) return;
       if (parent.classList && parent.classList.contains('copier-mot-kfg')) return;
