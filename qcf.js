@@ -5,7 +5,7 @@
 //   {v1-2:ﭑﭒ}     page 2 de l'ancienne version (police QCF_P002, Mushaf V1)
 //   {hafs:ـَ}     signe ou texte en police Uthmanic Hafs
 //   tab: a / b / c   ligne de tableau de lecture (lignes « tab: » qui se suivent = un tableau ;
-//                    une ligne avec moins de cases : elles prennent toute la largeur, selon la longueur du texte)
+//                    chaque ligne est un tableau à part, cases à la largeur de leur contenu)
 // Polices : sous-ensembles dans fonts/qcf/ (mots du livret) + police complète en secours
 // (dépôt nuqayah/qpc-fonts) pour les mots ajoutés plus tard.
 // ============================================================
@@ -67,35 +67,18 @@ function qcfInjecter(doc, html) {
 // Lignes « tab: » → tableau de lecture
 function qcfEstLigneTableau(l) { return /^tab\s*:/i.test(String(l).trim()); }
 function qcfTableau(lignes) {
-  // Lignes au nombre de cases complet : cases égales. Ligne avec moins de cases : elles prennent
-  // toute la largeur, chacune selon la longueur de son texte (un long mot ne passe pas sur 2 lignes).
-  var rangs = lignes.map(function(l) {
-    var s = String(l).trim().replace(/^tab\s*:\s*/i, '').replace(/\s*\/\s*$/, '');
-    return s.split(/\s*\/\s*/).map(function(c) { return c.replace(/^>\d\s+/, ''); });   // ancien « >2 » ignoré
-  });
-  var nbMax = Math.max.apply(null, rangs.map(function(r) { return r.length; }));
-  var U = 12, nbCol = nbMax * U;   // chaque case « normale » = 12 colonnes fines
-  function longueur(c) { return Math.max(1, c.replace(QCF_RE, '$2').replace(/<[^>]+>|\s/g, '').length); }
+  // Chaque ligne « tab: » = un petit tableau à part, collé à celui du dessus : elle garde son nombre
+  // de cases et chaque case prend la largeur de son contenu (toute la largeur de la page au total).
   var tout = lignes.join(' ').replace(QCF_RE, 'ا');
   var nbAr = (tout.match(/[؀-ۿﭐ-﻿]/g) || []).length;
   var nbLat = (tout.match(/[A-Za-zÀ-ÿ]/g) || []).length;
   var rtl = nbAr >= nbLat;
-  var h = '<table class="tab-lecture' + (rtl ? ' tab-rtl' : '') + '"><colgroup>';
-  for (var k = 0; k < nbCol; k++) h += '<col>';
-  h += '</colgroup><tbody>';
-  rangs.forEach(function(r) {
-    var spans;
-    if (r.length === nbMax) spans = r.map(function() { return U; });
-    else {
-      var L = r.map(longueur), tot = L.reduce(function(a, b) { return a + b; }, 0);
-      spans = L.map(function(x) { return Math.max(U / 2, Math.round(x / tot * nbCol)); });
-      var reste = nbCol - spans.reduce(function(a, b) { return a + b; }, 0);
-      var iMax = L.indexOf(Math.max.apply(null, L));
-      spans[iMax] += reste;   // l'arrondi va à la case la plus longue
-    }
-    h += '<tr>' + r.map(function(c, i) { return '<td colspan="' + spans[i] + '">' + c + '</td>'; }).join('') + '</tr>';
-  });
-  return h + '</tbody></table>';
+  return '<div class="tab-bloc">' + lignes.map(function(l) {
+    var s = String(l).trim().replace(/^tab\s*:\s*/i, '').replace(/\s*\/\s*$/, '');
+    var cases = s.split(/\s*\/\s*/).map(function(c) { return c.replace(/^>\d\s+/, ''); });   // ancien « >2 » ignoré
+    return '<table class="tab-lecture' + (rtl ? ' tab-rtl' : '') + '"><tr>'
+      + cases.map(function(c) { return '<td>' + c + '</td>'; }).join('') + '</tr></table>';
+  }).join('') + '</div>';
 }
 
 // Styles communs (écran et impression)
@@ -103,7 +86,10 @@ var QCF_STYLE =
   '.qcf{font-size:1.45em;line-height:1.5;font-style:normal;font-weight:normal;-webkit-text-stroke:0;text-shadow:none;direction:rtl;unicode-bidi:isolate}' +
   '.qcf-hafs{font-size:1.25em}' +
   '.tab-rtl{direction:rtl}' +
-  '.tab-lecture{border-collapse:collapse;margin:.5em auto .9em;width:100%;table-layout:fixed;page-break-inside:avoid;break-inside:avoid}' +
+  '.tab-bloc{margin:.5em 0 .9em;page-break-inside:avoid;break-inside:avoid}' +
+  '.tab-lecture{border-collapse:collapse;margin:0;width:100%;table-layout:auto}' +
+  '.tab-lecture + .tab-lecture td{border-top:none}' +
+  '.tab-rtl td{white-space:nowrap}' +
   '.tab-lecture td{border:1px solid #3d3628;text-align:center;vertical-align:middle;padding:.1em .25em;font-family:\'kwh-uthman\',\'Janna LT Bold\',serif !important;font-size:1.7em;line-height:1.6;color:#1a1610}' +
   '.tab-lecture td .qcf{font-size:1.05em;line-height:1.5}' +
   '.tab-lecture:not(.tab-rtl) td{font-family:inherit !important;font-size:1em;line-height:1.4;text-align:left}';
