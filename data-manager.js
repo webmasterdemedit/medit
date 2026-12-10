@@ -8,7 +8,7 @@
 //   (« Mes tentatives », voir MesTentatives plus bas)
 // ============================================================
 
-var CLE_CACHE      = 'kwh_donnees_v5';
+var CLE_CACHE      = 'kwh_donnees_v6';
 var CLE_IMAGES     = 'qiraat_images_v2_';
 var CLE_TENTATIVES = 'mes_tentatives';
 
@@ -67,6 +67,14 @@ var DataManager = {
         ]).then(function(res) {
             if (!res[0] || !res[0].success) throw new Error((res[0] && res[0].message) || 'Textes indisponibles');
             var complets = res[0].textes || [];
+            // Même identifiant en double (ligne recopiée dans le Sheet) : on garde la version la plus récente
+            var vus = {};
+            complets.forEach(function(t) {
+                var v = vus[t.id];
+                if (!v || (parseInt(t.versions, 10) || 1) > (parseInt(v.versions, 10) || 1)
+                       || ((parseInt(t.versions, 10) || 1) === (parseInt(v.versions, 10) || 1) && String(t.dateModif || '') > String(v.dateModif || ''))) vus[t.id] = t;
+            });
+            complets = complets.filter(function(t) { return vus[t.id] === t; });
             // Anciens textes (fichiers « x … » → statut « archive ») : cachés sur le site,
             // mais gardés pour le suivi des élèves (textesSuivi)
             var suivi = complets.filter(function(t) { return !estVersionAlternative(t.titre); });
