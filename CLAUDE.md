@@ -77,6 +77,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Arabe à l’impression : même police que le site (fichier `fonts/Janna LT Bold.ttf`, déclaré par @font-face dans impression.js ; sans lui l’imprimante prenait une police de remplacement). Le reste de l’impression garde sa police (Georgia).
 - Recopier (`c:`) : modèle à droite, flèche, puis cases numérotées « 1 ……  2 …… » de la largeur du mot, autant
   qu'il en tient sur la ligne (`copier-cases`, 16 cases, les autres passent sur une ligne masquée). Plus de mot en pointillé.
+  Mots français d'une ligne `c:` (traduction) reconnus tout seuls : police du texte, italique, un peu plus petits, sans le gras
+  de l'arabe (`copier-fr`) ; la largeur des cases ne compte que l'arabe.
 - Les mots arabes de `i:` et des cases `c:` ne reçoivent pas le ×1,5 de l'arabe à l'impression (même taille qu'à l'écran).
 - Menu gauche : numéro de chapitre suivi d'un point (« 3. Les ablutions »).
 - Préparation orale (`m:`) : cases 1 à 5 à cocher par l’enseignant (au lieu de Appris / Partiellement / Non appris).

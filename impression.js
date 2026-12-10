@@ -1274,6 +1274,9 @@ body {
 .copier-case-mot { display: inline-block; white-space: nowrap; direction: rtl; color: transparent; border-bottom: 1.3px dotted #6a5d47; padding-bottom: .05em; }
 .copier-case-num { font-family: 'EB Garamond', Georgia, serif; font-size: .42em; line-height: 1; color: #9a7b3c;
   padding: 0 .35em .15em .3em; align-self: flex-end; }
+/* Traduction française dans « c: » : comme le corps du texte, en italique, un peu plus petite */
+.copier-texte-arabe .copier-fr, .copier-fr { font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-weight: 400; font-size: .56em;
+  color: #2a241c; -webkit-text-stroke: 0 !important; text-shadow: none !important; direction: ltr; unicode-bidi: isolate; white-space: nowrap; margin: 0 .5em; vertical-align: baseline; }
 /* Modèle plein à recopier */
 .copier-texte-arabe {
   font-family: 'Playpen Sans Arabic', 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif;
@@ -2139,6 +2142,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       exoNum++;
       var mots = bloc.data.mots;
       var motComplet = mots.join(' ');
+      var motArabe = motComplet.split(/\s+/).filter(function(m) { return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(m) || !/[A-Za-zÀ-ÿ]/.test(m); }).join(' ') || motComplet;
       printHtml += '<div class="exo exo-copier">';
       afficherConsigne(bloc);
       printHtml += '<div class="exo-ligne">';
@@ -2149,7 +2153,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       // Cases numérotées à gauche de la flèche : 1 [place du mot] 2 [place du mot]… autant qu'il en tient
       printHtml += '    <span class="copier-cases">';
       for (var cc = 1; cc <= 16; cc++) {
-        printHtml += '<span class="copier-case"><span class="copier-case-mot">' + motComplet + '</span><span class="copier-case-num">' + cc + '</span></span>';
+        printHtml += '<span class="copier-case"><span class="copier-case-mot">' + motArabe + '</span><span class="copier-case-num">' + cc + '</span></span>';
       }
       printHtml += '    </span>';
       printHtml += '    <span class="copier-fleche-apres">';
@@ -2158,9 +2162,21 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       printHtml += '      </svg>';
       printHtml += '    </span>';
       printHtml += '    <span class="copier-texte-arabe">';
+      // Mots français (traduction) : regroupés, en italique, police du texte, plus petits
+      var RE_AR_C = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+      var groupeFr = [];
+      var viderFr = function() { if (groupeFr.length) { printHtml += '<span class="copier-fr">' + groupeFr.join(' ') + '</span> '; groupeFr = []; } };
       for (var cm = 0; cm < mots.length; cm++) {
-        printHtml += '<span class="copier-mot">' + mots[cm] + '</span>' + (cm < mots.length - 1 ? ' ' : '');
+        var morceaux = mots[cm].split(/\s+/), arabe = [];
+        for (var mk = 0; mk < morceaux.length; mk++) {
+          if (!RE_AR_C.test(morceaux[mk]) && /[A-Za-zÀ-ÿ]/.test(morceaux[mk])) {
+            if (arabe.length) { viderFr(); printHtml += '<span class="copier-mot">' + arabe.join(' ') + '</span> '; arabe = []; }
+            groupeFr.push(morceaux[mk]);
+          } else arabe.push(morceaux[mk]);
+        }
+        if (arabe.length) { viderFr(); printHtml += '<span class="copier-mot">' + arabe.join(' ') + '</span>' + (cm < mots.length - 1 ? ' ' : ''); }
       }
+      viderFr();
       printHtml += '    </span>';
       printHtml += '  </div>';
       printHtml += '</div>';
