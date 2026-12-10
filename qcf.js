@@ -36,8 +36,37 @@ function qcfFamille(cle) {
 }
 
 // Remplace {293:…} par des <span class="qcf"> (sur du HTML déjà construit)
+// Versets entiers : {2:32} (sourate 2, verset 32), {96:4-5} (versets 4 à 5), {2:32:2-8} (mots 2 à 8 du verset)
+var QCF4_VERSET_RE = /\{(\d{1,3}):(\d{1,3})(?:-(\d{1,3}))?(?::(\d{1,3})(?:-(\d{1,3}))?)?\}/g;
+var QCF4_VERSETS = {};   // sourate → { verset: [[page, "mots"], …] }
+function qcfChargerVersets(texte) {
+  var sourates = {};
+  String(texte || '').replace(QCF4_VERSET_RE, function(m, s) { if (!QCF4_VERSETS[s]) sourates[s] = 1; return m; });
+  return Promise.all(Object.keys(sourates).map(function(s) {
+    return fetch('/medit/fonts/qcf4/s/' + s + '.json').then(function(r) { return r.json(); })
+      .then(function(d) { QCF4_VERSETS[s] = d; }).catch(function() {});
+  }));
+}
+function qcfVerset(m, s, v1, v2, w1, w2) {
+  var d = QCF4_VERSETS[s]; if (!d) return m;
+  var segs = [];
+  for (var v = +v1; v <= +(v2 || v1); v++) (d[v] || []).forEach(function(g) {
+    var mots = g[1].split(' ');
+    if (w1) mots = mots.slice(+w1 - 1, +(w2 || w1));   // le dernier « mot » est le numéro de verset
+    if (!mots.length) return;
+    var der = segs[segs.length - 1];
+    if (der && der[0] === g[0]) der[1] += ' ' + mots.join(' ');
+    else segs.push([g[0], mots.join(' ')]);
+  });
+  if (!segs.length) return m;
+  return '<span class="qcf-verset">' + segs.map(function(g) {
+    return '<span class="qcf" style="font-family:\'q4-' + qcf4Police(g[0]) + '\' !important">' + g[1] + '</span>';
+  }).join(' ') + '</span>';
+}
+
 function qcfConvertir(html) {
   if (!html || html.indexOf('{') === -1) return html;
+  html = String(html).replace(QCF4_VERSET_RE, qcfVerset);
   return String(html).replace(QCF_RE, function(m, cle, txt) {
     return '<span class="qcf' + (cle === 'hafs' ? ' qcf-hafs' : '') + '" style="font-family:' + qcfFamille(cle) + ' !important">' + txt + '</span>';
   });

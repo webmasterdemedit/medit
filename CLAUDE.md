@@ -109,6 +109,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   largeur de leur contenu, sans retour à la ligne en arabe — avant : ligne complète = cases égales, chaque case selon la longueur
   de son texte, grille de 12 colonnes fines par case — ancien PPCM des
   nombres de cases, colspan calculé ; plus de syntaxe de fusion ; arabe → de droite à gauche, police Uthman Taha Naskh).
+- **Versets QCF4** : `{2:32}` = sourate 2 verset 32 entier (avec son numéro), `{96:4-5}` = versets 4 à 5, `{2:32:2-8}` = mots 2 à 8
+  du verset. Données `fonts/qcf4/s/N.json` (une par sourate, `{verset: [[page, "mots"]]}`, tirées de quran-qcf4), chargées par
+  `qcfChargerVersets` au début d'`afficherTexte` (texte.html) puis converties par `qcfConvertir` (cache `QCF4_VERSETS`).
 - QCF4 : `{p293:…}` = page 293 en police QCF4_Hafs_NN (47 polices, ~13 pages chacune, table `QCF4_DEBUTS`), chargée depuis le dépôt MohamadHajjRabee/quran-qcf4 (commit figé, woff2 complet ~0,9 Mo). Codes des mots : `pages/NNN.json` du dépôt (champ `char`).
 - `qcf.js` : `qcfConvertir(html)` (spans `.qcf` avec `font-family … !important`), `qcfTableau(lignes)`, `qcfInjecter(doc, html)`
   (ajoute seulement les @font-face des pages présentes + `QCF_STYLE`), `QCF_IMAGES` (images du livret servies par le site
