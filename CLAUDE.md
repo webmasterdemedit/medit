@@ -49,6 +49,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   « Par date », ordre des chapitres de la catégorie en « Par thème » (arrêt au
   premier et au dernier), en respectant le filtre de niveau.
 - Texte français à l’écran = format de l’impression : EB Garamond 13,5 pt, interligne 1,55, alinéa 1,5em, justifié, paragraphes serrés (site.css, `html.mode-simple .feuille-texte .paragraphe p`).
+- Partie arabe à la fin d'un titre (« Le Petit Alif الألف الصغير ») : retirée du h1 et affichée dessous en sous-titre
+  (`.titre-arabe`, doré #9a7b3c, plus petit ; police KFGQPC si le texte cite le Coran).
 - « Chapitre N » au-dessus du titre ; exercices toujours affichés sous le texte.
 - Ctrl+P = « Imprimer le texte avec des exercices » ; Ctrl+S = idem pour PDF.
 - Lignes `colonne:N` et `texte:serré` : commandes d'impression, masquées à
