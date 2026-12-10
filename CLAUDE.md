@@ -92,6 +92,15 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 
 ## Synchronisation avec le Drive
 
+- **Nom d'un fichier texte** (script « texte GS », `analyserNomFichier_`) : `x 03 Les ablutions (2).txt`
+  → `x` = archivé (facultatif), `03` = **chapitre** au début (colonne AB du Sheet Textes), `(2)` = **niveau** à la fin,
+  écrit `(2)`, `[2]` ou ` 2` (sinon niveau 1). Le titre du Sheet n'a ni chapitre ni niveau ; Code.gs renvoie au site
+  « 3 Les ablutions » (`titreAvecChapitre_`), d'où « Chapitre 3 » et le tri. « (texte) » non numérique = version secondaire.
+- Chaque texte est reconnu par l'**identifiant de son fichier Drive** (colonne AC FichierId), plus par son titre :
+  renommer/déplacer garde le même `post_…` (et les notes du Suivi) ; deux titres identiques = deux textes.
+  Les anciennes lignes sans FichierId sont reprises par titre à la première synchro. Même définition de
+  `extraireNiveauDepuisTitre` et `estVersionSecondaire` dans les 3 scripts (portée globale commune).
+
 - Fichier Drive commençant par « x » = **ancien texte archivé** (`statut` = archive, colonne F) : absent du site
   (`textes`/`tousLesTextes` filtrés, espace élève aussi) mais proposé dans le Suivi (`textesSuivi`) pour noter et garder
   les relevés. Notes du carnet = fichiers dont le nom contient « _note » (script « th gs », `recupererEcrits`).

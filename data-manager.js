@@ -18,7 +18,8 @@ var EST_RELOAD = PERF_NAV.type === 'reload' || PERF_NAV.type === 1;
 
 function estVersionAlternative(titre) {
     if (!titre) return false;
-    return /\s*\([^)]*\)\s*$/.test(titre);
+    // « Titre (simplifié) » = version secondaire ; « (2) » = un niveau, jamais une version
+    return /\s*\((?!\s*\d+\s*\))[^)]*\)\s*$/.test(titre);
 }
 
 // Compatibilité : il n'y a plus de comptes
