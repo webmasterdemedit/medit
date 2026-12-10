@@ -137,5 +137,5 @@ var QCF_STYLE =
   '.tab-lecture + .tab-lecture td{border-top:none}' +
   '.tab-rtl td{white-space:nowrap}' +
   '.tab-lecture td{border:1px solid #3d3628;text-align:center;vertical-align:middle;padding:.1em .25em;font-family:\'kwh-uthman\',\'Janna LT Bold\',serif !important;font-size:1.7em;line-height:1.6;color:#1a1610}' +
-  '.tab-lecture td .qcf{font-size:1.05em;line-height:1.5}' +
+  '.tab-lecture td .qcf{font-size:1.3em;line-height:1.5}' +
   '.tab-lecture:not(.tab-rtl) td{font-family:inherit !important;font-size:1em;line-height:1.4;text-align:left}';
