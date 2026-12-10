@@ -48,6 +48,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Navigation ← → (flèches, clavier, articles en bas du texte) : chronologique en
   « Par date », ordre des chapitres de la catégorie en « Par thème » (arrêt au
   premier et au dernier), en respectant le filtre de niveau.
+- Texte français à l’écran = format de l’impression : EB Garamond 13,5 pt, interligne 1,55, alinéa 1,5em, justifié, paragraphes serrés (site.css, `html.mode-simple .feuille-texte .paragraphe p`).
 - « Chapitre N » au-dessus du titre ; exercices toujours affichés sous le texte.
 - Ctrl+P = « Imprimer le texte avec des exercices » ; Ctrl+S = idem pour PDF.
 - Lignes `colonne:N` et `texte:serré` : commandes d'impression, masquées à
