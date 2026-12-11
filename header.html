@@ -557,6 +557,7 @@ function installerSuiviImpressions() {
       return r;
     }
     // Compte connecté + « Texte et exercices » : d'abord, pour une classe ?
+    if (window._impressionDirecte) { window._impressionDirecte = false; return original.apply(self, args); }
     if (estEnseignant() && mode === 'complet') {
       demanderImpressionClasse(texteId, titre, feuilleVierge);
       return;
@@ -678,8 +679,21 @@ function imprimerPourClasse(texteId, titre, classe) {
     if (!d || !d.success) throw new Error((d && d.message) || 'Élèves indisponibles');
     var eleves = d.eleves || [];
     if (!eleves.length) throw new Error('Aucun élève dans cette classe');
+    return imprimerCopiesEleves(texteId, titre, eleves.map(function(e) { e.classe = classe; return e; }), 'pour la classe ' + classe);
+  }).catch(function(err) {
+    boite.innerHTML = '<div class="bi-carte"><div class="bi-titre">classe ' + echapSom(classe) + '</div>'
+      + '<div class="bi-erreur">' + echapSom(err.message || String(err)) + '</div>'
+      + '<div class="bi-actions"><button class="k-btn" id="biFermer">Fermer</button></div></div>';
+    document.getElementById('biFermer').onclick = function() { boite.classList.remove('visible'); };
+  });
+}
+
+// Une copie nominative par élève (classe ou élève seul), registre compris
+function imprimerCopiesEleves(texteId, titre, eleves, libelle) {
+  var t = window.texteActuel || {};
+  var boite = boiteImpression();
     // Sur la feuille : le prénom (les enfants n'écrivent que leur prénom)
-    var copies = eleves.map(function(e) { return { nom: e.prenom || e.nomComplet, nomComplet: e.nomComplet, classe: classe }; });
+    var copies = eleves.map(function(e) { return { nom: e.prenom || e.nomComplet, nomComplet: e.nomComplet, classe: e.classe || '' }; });
     var cat = t.categorie || '';
     var images = (typeof chargerImagesTheme === 'function') ? chargerImagesTheme(cat).catch(function() { return {}; }) : Promise.resolve({});
     return images.then(function(imgs) {
@@ -690,21 +704,69 @@ function imprimerPourClasse(texteId, titre, classe) {
       copies.forEach(function(c, i) {
         var entree = {
           id: 'imp_' + Date.now() + '_' + i, date: maintenant, compte: 'enseignant',
-          eleve: c.nomComplet || c.nom, classe: classe, texteId: texteId, titre: titre || t.titre || '',
+          eleve: c.nomComplet || c.nom, classe: c.classe, texteId: texteId, titre: titre || t.titre || '',
           theme: cat, niveau: String(t.niveau == null ? '' : t.niveau), mode: 'complet'
         };
         liste.push(entree); envoyerImpression(entree);
       });
       ecrireImpressions(liste);
       boite.classList.remove('visible');
-      afficherAvis(copies.length + ' feuilles préparées pour la classe ' + classe + ' : la fenêtre d\'impression s\'ouvre.');
+      afficherAvis(copies.length + (copies.length > 1 ? ' feuilles préparées ' : ' feuille préparée ') + libelle + ' : la fenêtre d\'impression s\'ouvre.');
     });
-  }).catch(function(err) {
-    boite.innerHTML = '<div class="bi-carte"><div class="bi-titre">classe ' + echapSom(classe) + '</div>'
-      + '<div class="bi-erreur">' + echapSom(err.message || String(err)) + '</div>'
-      + '<div class="bi-actions"><button class="k-btn" id="biFermer">Fermer</button></div></div>';
-    document.getElementById('biFermer').onclick = function() { boite.classList.remove('visible'); };
-  });
+}
+
+// Bouton en haut à droite : imprimer pour un élève ou pour une classe
+document.addEventListener('DOMContentLoaded', function() {
+  if (document.documentElement.getAttribute('data-page') !== 'texte') return;
+  var b = document.createElement('button');
+  b.className = 'btn-imp-dest'; b.type = 'button';
+  b.textContent = '⎙ Imprimer pour un élève ou une classe';
+  b.onclick = ouvrirImpressionDestinataire;
+  document.body.appendChild(b);
+});
+function ouvrirImpressionDestinataire() {
+  var t = window.texteActuel || {};
+  if (!t.id && !t.titre) { alert('Texte pas encore chargé.'); return; }
+  var texteId = t.id, titre = t.titre;
+  var boite = boiteImpression();
+  boite.innerHTML = '<div class="bi-carte">'
+    + '<div class="bi-titre">imprimer à destination de…</div>'
+    + '<div class="bi-texte">' + echapSom(titreSansNum(titre)) + '</div>'
+    + '<div class="bi-actions bi-choix"><button class="k-btn" id="biPourEleve">Un élève</button>'
+    + '<button class="k-btn" id="biPourClasse">Une classe</button></div>'
+    + '<div id="biSaisie"></div></div>';
+  boite.classList.add('visible');
+  var zone = document.getElementById('biSaisie');
+  document.getElementById('biPourEleve').onclick = function() {
+    zone.innerHTML = '<input id="biNomEleve" type="text" list="biListeEleves" placeholder="Prénom de l\'élève…" autocomplete="off">'
+      + '<datalist id="biListeEleves"></datalist>'
+      + '<div class="bi-actions"><button class="k-btn bi-ok" id="biGo">Imprimer</button></div>';
+    var champ = document.getElementById('biNomEleve'), liste = [];
+    champ.focus();
+    chargerElevesEcole().then(function(eleves) {
+      liste = eleves.slice().sort(function(x, y) { return nomPrenomPremier(x).localeCompare(nomPrenomPremier(y), 'fr', { sensitivity: 'base' }); });
+      document.getElementById('biListeEleves').innerHTML = liste.map(function(e) {
+        return '<option value="' + echapSom(nomPrenomPremier(e)) + '">' + echapSom(e.classe ? 'Classe ' + e.classe : '') + '</option>';
+      }).join('');
+      if (!liste.length) zone.insertAdjacentHTML('afterbegin', '<div class="bi-erreur">Élèves indisponibles (code enseignant ?)</div>');
+    });
+    var go = function() {
+      var v = champ.value.trim(); if (!v) return;
+      var e = liste.filter(function(x) { return nomPrenomPremier(x) === v; })[0]
+           || liste.filter(function(x) { return (x.prenom || '').toLowerCase() === v.toLowerCase(); })[0];
+      imprimerCopiesEleves(texteId, titre, [e || { prenom: v, nomComplet: v, classe: '' }], 'pour ' + (e ? e.prenom || v : v));
+    };
+    document.getElementById('biGo').onclick = go;
+    champ.onkeydown = function(ev) { if (ev.key === 'Enter') go(); };
+  };
+  document.getElementById('biPourClasse').onclick = function() {
+    zone.innerHTML = '<input id="biNumClasse" type="text" inputmode="numeric" placeholder="Numéro de la classe (ex. 17)" autocomplete="off">'
+      + '<div class="bi-actions"><button class="k-btn bi-ok" id="biGo">Imprimer</button></div>';
+    var champ = document.getElementById('biNumClasse'); champ.focus();
+    var go = function() { var v = champ.value.trim(); if (v) imprimerPourClasse(texteId, titre, v); };
+    document.getElementById('biGo').onclick = go;
+    champ.onkeydown = function(ev) { if (ev.key === 'Enter') go(); };
+  };
 }
 
 function demanderElevePourImpression(texteId, titre, mode) {
@@ -845,7 +907,7 @@ function imprimerTexteComplet(pourPdf) {
   var b = document.querySelector('#colonneLaterale .bloc-actions-texte button[onclick*="complet"]')
        || document.querySelector('.bloc-actions-texte button[onclick*="complet"]');
   var lienPdf = document.querySelector('#colonneLaterale .bloc-actions-texte a.btn-imprimer');
-  if (b) b.click();
+  if (b) { window._impressionDirecte = true; b.click(); window._impressionDirecte = false; }
   else if (lienPdf) { window.open(lienPdf.href, '_blank'); return; }
   else { alert('Impression pas encore prête, réessayez dans un instant.'); return; }
   if (pourPdf) afficherAvis('Dans la fenêtre d\'impression, choisissez « Enregistrer au format PDF ».');

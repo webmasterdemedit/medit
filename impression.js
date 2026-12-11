@@ -432,6 +432,15 @@ function majPremiereLettre(s) {
 // le bas (avec un espace) : Kitab wa Hikmah · thème · niveau · #tags
 // (mêmes couleurs que le site). Numéro de page en bas à gauche.
 // ============================================================
+// Filigrane discret en bas à gauche de chaque page : « Asso Va.& Vi.e » en quart de cercle
+// (centre = coin du papier), vert-gris très pâle, dans la case de coin de la marge.
+var FILIGRANE_ASSO = '"data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 150">'
+  + '<path id="a" d="M 0 38 A 112 112 0 0 1 112 150" fill="none"/>'
+  + '<path d="M 0 60 A 90 90 0 0 1 90 150" fill="none" stroke="#c9d6cc" stroke-width=".8"/>'
+  + '<text font-family="Georgia, serif" font-style="italic" font-size="19" letter-spacing="1" fill="#c9d6cc">'
+  + '<textPath href="#a" startOffset="50%" text-anchor="middle">Asso Va.&amp; Vi.e</textPath></text></svg>') + '"';
+
 function ajouterBandeEtNumeros(printHtml, texte) {
   // Bande dans la marge EXTÉRIEURE : à droite sur le recto (pages impaires),
   // à gauche sur le verso (pages paires), loin des trous et de l'agrafe.
@@ -449,7 +458,7 @@ function ajouterBandeEtNumeros(printHtml, texte) {
   var styleNum = 'content: counter(page); vertical-align: bottom; padding-bottom: 0.45cm;'
     + ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1.5px; color: #7a705f;';
   var css = '<style>'
-    + '@page { margin-bottom: 1.5cm; }'
+    + '@page { margin-bottom: 1.5cm; @bottom-left-corner { content: ""; background: url(' + FILIGRANE_ASSO + ') no-repeat left bottom / 100% 100%; } }'
     // Même place qu'avant : la bande à environ 1,1 cm du bord du papier
     + '@page :right { @right-bottom { ' + styleBande + ' padding-right: 0.95cm; } @bottom-left { ' + styleNum + ' text-align: left; } }'
     + '@page :left { @left-bottom { ' + styleBande + ' padding-right: 0.25cm; } @bottom-right { ' + styleNum + ' text-align: right; } }'
