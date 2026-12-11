@@ -11,6 +11,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   de présentation (impression / PDF). Le site s'en inspire, il ne la change pas.
 - Supprimer ce qui ne sert plus (fichiers, code, CSS morts) plutôt que de le garder.
 - Vérifier dans un navigateur (Playwright) avant de publier.
+- **Avant chaque publication : `python3 outils/versionner.py`** (même numéro `?v=AAAAMMJJHHMM` sur tous les .js/.css
+  et header.html appelés par les pages → le navigateur reprend les nouveaux fichiers, plus besoin de Ctrl+F5).
 
 ## Fichiers
 
@@ -21,6 +23,10 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   « site simple » : menus au survol des bords, bande, pied de page, navigation.
 - `cartes-textes.js` : LA carte de texte commune (thème, tag, accueil).
 - `texte.html` : page d'un texte (mode lecture permanent).
+- `aide.html` : **aide-mémoire des codes** à écrire dans les fichiers (texte, exercices, Coran, nom de fichier, raccourcis),
+  imprimable ; lien « ? Aide-mémoire des codes » dans le menu ⎙ de la page texte. À tenir à jour à chaque nouveau code.
+- impression.js : déclarations CSS mortes retirées (même sélecteur redéfini plus loin) ; vérifié par empreinte des styles
+  calculés de 162 impressions (identiques avant/après).
 
 ## Le modèle (charte) — à conserver
 
