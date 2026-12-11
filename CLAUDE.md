@@ -128,8 +128,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   du verset. Données `fonts/qcf4/s/N.json` (une par sourate, `{verset: [[page, "mots"]]}`, tirées de quran-qcf4), chargées par
   `qcfChargerVersets` au début d'`afficherTexte` (texte.html) puis converties par `qcfConvertir` (cache `QCF4_VERSETS`).
 - **Page entière du Mushaf** : `{page:313}` (toute la page) ou `{page:313:5-11}` (lignes 5 à 11) → cadre doré double, lignes exactes du Mushaf
-  justifiées, titres de sourate encadrés, basmala centrée, numéro de page en bas (`qcfPage`). Données `fonts/qcf4/p/N.json`
-  (604 pages, lignes `[type, segments [police, codes]]`, tirées de quran-qcf4 pages/), chargées avec les versets (`qcfChargerPages`).
+  justifiées, titres de sourate encadrés, basmala centrée, numéro de page en bas (`qcfPage`). D'un verset à un autre : `{cadre:20:17-23}` (mêmes lignes du Mushaf, lignes
+  partielles du début/fin alignées à droite, `qcfCadre`). Interligne 2,5, mots espacés ; le cadre peut se couper entre deux feuilles (pas de page 1 vide). Données `fonts/qcf4/p/N.json`
+  (604 pages, lignes `[type, segments [police, "sourate:verset", codes]]`, tirées de quran-qcf4 pages/), chargées avec les versets (`qcfChargerPages`).
 - Texte contenant du QCF : classe `avec-coran` sur `<html>` (texte.html) → l'arabe écrit du texte passe en police KFGQPC
   Uthmanic Hafs (`kwh-hafs`, site.css) au lieu de Janna. Impression aussi (`cssCoran` dans impression.js, accord donné), mêmes
   tailles qu'à l'écran : sous-titre arabe 16,4 pt (Janna) / 19,2 pt (KFGQPC), versets 16,9 pt.

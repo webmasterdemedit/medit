@@ -66,15 +66,31 @@ function qcfVerset(m, s, v1, v2, w1, w2) {
 }
 
 // Page entière du Mushaf : {page:313} ou {page:313:5-12} (lignes 5 à 12), dans un cadre, ligne par ligne
+// D'un verset à un autre, avec les lignes du Mushaf : {cadre:20:17-23}
 var QCF4_PAGE_RE = /\{page:(\d{1,3})(?::(\d{1,2})(?:-(\d{1,2}))?)?\}/g;
-var QCF4_PAGES = {};   // page → [[type, …], …] (fonts/qcf4/p/N.json)
+var QCF4_CADRE_RE = /\{cadre:(\d{1,3}):(\d{1,3})(?:-(\d{1,3}))?\}/g;
+var QCF4_PAGES = {};   // page → [[type, segments [police, "s:v", codes]], …] (fonts/qcf4/p/N.json)
+function qcfJson(url) { return fetch(url).then(function(r) { return r.json(); }); }
 function qcfChargerPages(texte) {
-  var pages = {};
-  String(texte || '').replace(QCF4_PAGE_RE, function(m, n) { if (!QCF4_PAGES[n]) pages[n] = 1; return m; });
-  return Promise.all(Object.keys(pages).map(function(n) {
-    return fetch('/medit/fonts/qcf4/p/' + n + '.json').then(function(r) { return r.json(); })
-      .then(function(d) { QCF4_PAGES[n] = d; }).catch(function() {});
-  }));
+  var pages = {}, cadres = [];
+  String(texte || '').replace(QCF4_PAGE_RE, function(m, n) { pages[n] = 1; return m; });
+  String(texte || '').replace(QCF4_CADRE_RE, function(m, so, v1, v2) { cadres.push([so, +v1, +(v2 || v1)]); return m; });
+  // Cadres : pages des versets lues dans fonts/qcf4/s/N.json
+  return Promise.all(cadres.map(function(c) {
+    var d = QCF4_VERSETS[c[0]];
+    return (d ? Promise.resolve(d) : qcfJson('/medit/fonts/qcf4/s/' + c[0] + '.json').then(function(x) { QCF4_VERSETS[c[0]] = x; return x; }))
+      .then(function(x) { for (var v = c[1]; v <= c[2]; v++) (x[v] || []).forEach(function(g) { pages[g[0]] = 1; }); })
+      .catch(function() {});
+  })).then(function() {
+    return Promise.all(Object.keys(pages).filter(function(n) { return !QCF4_PAGES[n]; }).map(function(n) {
+      return qcfJson('/medit/fonts/qcf4/p/' + n + '.json').then(function(d) { QCF4_PAGES[n] = d; }).catch(function() {});
+    }));
+  });
+}
+function qcfLigne(segs, classe) {
+  return '<span class="qcfp-l' + (classe ? ' ' + classe : '') + '">' + segs.map(function(g) {
+    return '<span class="qcf" style="font-family:\'q4-' + ('0' + g[0]).slice(-2) + '\' !important">' + g[2] + '</span>';
+  }).join(' ') + '</span>';
 }
 function qcfPage(m, n, l1, l2) {
   var d = QCF4_PAGES[n]; if (!d) return m;
@@ -82,16 +98,30 @@ function qcfPage(m, n, l1, l2) {
   var centre = (+n <= 2);
   var lignes = d.slice(a - 1, b).map(function(l) {
     if (l[0] === 'h') return '<span class="qcfp-l qcfp-titre">سورة ' + l[1] + '</span>';
-    return '<span class="qcfp-l' + (l[0] === 'b' || centre ? ' qcfp-centre' : '') + '">' + l[1].map(function(g) {
-      return '<span class="qcf" style="font-family:\'q4-' + ('0' + g[0]).slice(-2) + '\' !important">' + g[1] + '</span>';
-    }).join(' ') + '</span>';
+    return qcfLigne(l[1], l[0] === 'b' || centre ? 'qcfp-centre' : '');
   }).join('');
   return '<span class="qcf-page">' + lignes + '<span class="qcfp-num">' + n + '</span></span>';
+}
+function qcfCadre(m, so, v1, v2) {
+  var x = QCF4_VERSETS[so]; if (!x) return m;
+  v1 = +v1; v2 = +(v2 || v1);
+  var pages = {};
+  for (var v = v1; v <= v2; v++) (x[v] || []).forEach(function(g) { pages[g[0]] = 1; });
+  var lignes = [], nums = Object.keys(pages).map(Number).sort(function(a, b) { return a - b; });
+  nums.forEach(function(n) {
+    (QCF4_PAGES[n] || []).forEach(function(l) {
+      if (l[0] !== 'l') return;
+      var garde = l[1].filter(function(g) { var k = g[1].split(':'); return k[0] === String(so) && +k[1] >= v1 && +k[1] <= v2; });
+      if (garde.length) lignes.push(qcfLigne(garde, garde.length < l[1].length ? 'qcfp-partielle' : ''));
+    });
+  });
+  if (!lignes.length) return m;
+  return '<span class="qcf-page">' + lignes.join('') + '<span class="qcfp-num">' + nums.join(' – ') + '</span></span>';
 }
 
 function qcfConvertir(html) {
   if (!html || html.indexOf('{') === -1) return html;
-  html = String(html).replace(QCF4_PAGE_RE, qcfPage).replace(QCF4_VERSET_RE, qcfVerset);
+  html = String(html).replace(QCF4_PAGE_RE, qcfPage).replace(QCF4_CADRE_RE, qcfCadre).replace(QCF4_VERSET_RE, qcfVerset);
   return String(html).replace(QCF_RE, function(m, cle, txt) {
     return '<span class="qcf' + (cle === 'hafs' ? ' qcf-hafs' : '') + '" style="font-family:' + qcfFamille(cle) + ' !important">' + txt + '</span>';
   });
@@ -154,9 +184,10 @@ function qcfTableau(lignes) {
 // Styles communs (écran et impression)
 var QCF_STYLE =
   '.qcf-verset .qcf{unicode-bidi:bidi-override;direction:rtl;font-size:1.25em}' +
-  '.qcf-page{display:table;margin:.8em auto;padding:.7em 1.1em .4em;border:3px double #9a7b3c;direction:rtl;font-size:1.2em;line-height:1.95;break-inside:avoid;page-break-inside:avoid}' +
+  '.qcf-page{display:table;margin:.8em auto;padding:.7em 1.1em .4em;border:3px double #9a7b3c;direction:rtl;font-size:1.2em;line-height:2.5;-webkit-box-decoration-break:clone;box-decoration-break:clone}' +
   '.qcfp-l{display:block;text-align:justify;text-align-last:justify;white-space:nowrap}' +
-  '.qcfp-l .qcf{unicode-bidi:bidi-override;direction:rtl}' +
+  '.qcfp-l .qcf{unicode-bidi:bidi-override;direction:rtl;word-spacing:.35em}' +
+  '.qcfp-l{break-inside:avoid}.qcfp-partielle{text-align:right;text-align-last:right}' +
   '.qcfp-centre{text-align:center;text-align-last:center}' +
   '.qcfp-titre{text-align:center;text-align-last:center;font-family:kwh-hafs,serif !important;font-size:.8em;border:1px solid #9a7b3c;margin:.25em 0;line-height:1.7}' +
   '.qcfp-num{display:block;text-align:center;font-family:kwh-hafs,serif;font-size:.55em;line-height:1.4;color:#7a705f}' +
