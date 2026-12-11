@@ -557,7 +557,7 @@ function installerSuiviImpressions() {
       return r;
     }
     // Compte connecté + « Texte et exercices » : d'abord, pour une classe ?
-    if (window._impressionDirecte) { window._impressionDirecte = false; return original.apply(self, args); }
+    if (window._impressionDirecte || (arguments[4] && arguments[4].sansEntete)) { window._impressionDirecte = false; return original.apply(self, args); }
     if (estEnseignant() && mode === 'complet') {
       demanderImpressionClasse(texteId, titre, feuilleVierge);
       return;
@@ -716,6 +716,12 @@ function imprimerCopiesEleves(texteId, titre, eleves, libelle) {
 }
 
 // Bouton en haut à droite : imprimer pour un élève ou pour une classe
+// Échap ferme les fenêtres d'impression
+document.addEventListener('keydown', function(e) {
+  if (e.key !== 'Escape') return;
+  var b = document.getElementById('boiteImpression');
+  if (b && b.classList.contains('visible')) { b.classList.remove('visible'); e.preventDefault(); }
+});
 document.addEventListener('DOMContentLoaded', function() {
   if (document.documentElement.getAttribute('data-page') !== 'texte') return;
   var b = document.createElement('button');

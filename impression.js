@@ -6,7 +6,7 @@
 // + Énoncés d'exercice (colonne AA) — numérotation par exercice
 // ============================================================
 
-function imprimerTexte(texteId, titre, textesData, mode) {
+function imprimerTexte(texteId, titre, textesData, mode, options) {
   mode = mode || 'complet';
 
   if (typeof textesData === 'undefined' || textesData === null) {
@@ -39,9 +39,9 @@ function imprimerTexte(texteId, titre, textesData, mode) {
   var couvertureTheme = recupererCouvertureTheme(texte.categorie);
 
   chargerImagesTheme(texte.categorie).then(function(images) {
-    genererImpression(texte, contenu, images || {}, couvertureTheme, mode);
+    genererImpression(texte, contenu, images || {}, couvertureTheme, mode, options);
   }).catch(function() {
-    genererImpression(texte, contenu, {}, couvertureTheme, mode);
+    genererImpression(texte, contenu, {}, couvertureTheme, mode, options);
   });
 }
 
@@ -433,12 +433,13 @@ function majPremiereLettre(s) {
 // (mêmes couleurs que le site). Numéro de page en bas à gauche.
 // ============================================================
 // Filigrane « Asso Va.& Vi.e » : quart de cercle centré sur le coin bas gauche du papier, très pâle,
-// seulement sur la DERNIÈRE page du document (une seule fois, même pour une classe).
+// seulement sur la DERNIÈRE page de chaque élève (chaque copie, ou du document).
 // Chrome ne sait pas viser la dernière page en CSS : la pagination est simulée juste avant
-// l'impression (placerFiligraneAsso). L'image déborde sans agrandir la page (débordement d'encre du SVG).
+// l'impression (placerFiligraneAsso). L'image déborde sans agrandir la page (débordement d'encre du SVG) ;
+// l'arc est un demi-cercle : même si l'estimation est un peu haute, il rejoint le bord du papier.
 var FILIGRANE_SVG = '<svg class="filigrane-asso" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 65" overflow="visible">'
   + '<path id="fa-arc" d="M 0 8 A 78 78 0 0 1 78 86" fill="none"/>'
-  + '<path d="M 0 26 A 60 60 0 0 1 60 86" fill="none" stroke="#e8edf3" stroke-width="3.2"/>'
+  + '<path d="M 0 26 A 60 60 0 0 1 0 146" fill="none" stroke="#e8edf3" stroke-width="3.2"/>'
   + '<text font-family="Georgia, serif" font-style="italic" font-weight="900" font-size="11" letter-spacing=".6" fill="#e8edf3" stroke="#e8edf3" stroke-width=".9">'
   + '<textPath href="#fa-arc" startOffset="50%" text-anchor="middle">Asso Va.&amp; Vi.e</textPath></text></svg>';
 
@@ -449,9 +450,9 @@ function placerFiligraneAsso(iframe) {
   iframe.style.width = '176mm'; iframe.style.height = '10px'; iframe.style.opacity = '0';
   var mm = doc.body.getBoundingClientRect().width / 176 || 3.78;
   var pageH = 266 * mm;   // A4 297 mm − marges 1,6 cm en haut, 1,5 cm en bas
-  // Une seule fois : dernière page du document (dernière copie s'il y en a plusieurs)
-  var copies = doc.querySelectorAll('.copie-eleve');
-  var blocs = [copies.length ? copies[copies.length - 1] : doc.body];
+  // Dernière page de chaque élève (chaque copie), ou du document
+  var blocs = doc.querySelectorAll('.copie-eleve');
+  if (!blocs.length) blocs = [doc.querySelector('.page') || doc.body];
   Array.prototype.forEach.call(blocs, function(bloc) {
     if (bloc !== doc.body) bloc.style.position = 'relative';
     else doc.body.style.position = 'relative';
@@ -468,7 +469,10 @@ function placerFiligraneAsso(iframe) {
       var debut = Math.floor(t / pageH) * pageH;
       if (t + h > debut + pageH) decalage += debut + pageH - t;
     });
-    var total = r0.height + decalage;
+    // Fin réelle du contenu : repère ajouté au bout du bloc
+    var repere = doc.createElement('div'); bloc.appendChild(repere);
+    var finContenu = repere.getBoundingClientRect().top - r0.top; bloc.removeChild(repere);
+    var total = finContenu + decalage;
     var derniere = Math.max(0, Math.ceil(total / pageH - 0.001) - 1) * pageH;
     var tmp = doc.createElement('div'); tmp.innerHTML = FILIGRANE_SVG;
     var svg = tmp.firstChild;
@@ -477,7 +481,7 @@ function placerFiligraneAsso(iframe) {
     var finFlux = derniere + pageH - decalage - 6 * mm;   // 6 mm de marge de sécurité (dessin prolongé d'autant)
     svg.style.display = 'block'; svg.style.position = 'relative';
     svg.style.marginLeft = (-17 * mm) + 'px';
-    svg.style.marginTop = (finFlux - 65 * mm - r0.height) + 'px';
+    svg.style.marginTop = (finFlux - 65 * mm - finContenu) + 'px';
     svg.style.marginBottom = (-65 * mm) + 'px';
     bloc.appendChild(svg);
   });
@@ -526,11 +530,11 @@ function dupliquerPourCopies(printHtml, copies) {
   function chaineCss(s) { return '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'; }
   var pages = copies.map(function(c, i) {
     return '.copie-' + i + ' { page: copie' + i + '; }'
-      + '@page copie' + i + ' { @bottom-left { content: ' + chaineCss(c.nom + (c.classe ? ' · ' + c.classe : '')) + ';'
+      + '@page copie' + i + ' { @bottom-left { content: ' + chaineCss(c.nom + (c.classe ? ' · ' + c.classe : '') + ' · ') + ' counter(page);'
       + ' vertical-align: bottom; text-align: left; padding-bottom: 0.45cm;'
       + ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1px; color: #7a705f; } }'
       // verso : le nom passe en bas à droite (la bande est à gauche), sans numéro
-      + '@page copie' + i + ':left { @bottom-left { content: none; } @bottom-right { content: ' + chaineCss(c.nom + (c.classe ? ' · ' + c.classe : '')) + ';'
+      + '@page copie' + i + ':left { @bottom-left { content: none; } @bottom-right { content: ' + chaineCss(c.nom + (c.classe ? ' · ' + c.classe : '') + ' · ') + ' counter(page);'
       + ' vertical-align: bottom; text-align: right; padding-bottom: 0.45cm;'
       + ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1px; color: #7a705f; } }';
   }).join('');
@@ -1345,7 +1349,7 @@ body {
 .copier-cases { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: row-reverse; flex-wrap: wrap;
   align-items: flex-end; justify-content: flex-start; overflow: hidden;
   font-family: 'Playpen Sans Arabic', 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif;
-  font-size: 1.85em; line-height: 1.15; height: 1.35em; position: relative; z-index: 2; }
+  font-size: 1.3em; line-height: 1.15; height: 1.35em; position: relative; z-index: 2; }
 .copier-case { display: inline-flex; align-items: flex-end; flex: 0 0 auto; margin-left: .35em; direction: rtl; }
 /* Exercices en arabe (c:, pnt:) : numéro à droite, en chiffres arabes */
 .exo-ligne.exo-ligne-ar { flex-direction: row-reverse; }
@@ -1361,7 +1365,7 @@ body {
 /* Modèle plein à recopier */
 .copier-texte-arabe {
   font-family: 'Playpen Sans Arabic', 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif;
-  font-size: 1.85em;
+  font-size: 1.3em;
   line-height: 1;
   color: #1f1a13;
   direction: rtl;
@@ -1768,7 +1772,7 @@ body { font-size: 12pt; }
 /* Recopier : le modèle utilise la même police pointillée et la même taille que la copie */
 .copier-texte-arabe {
   font-family: 'KFGQPC Alphabet Dotted', 'Janna LT Bold', 'Traditional Arabic', serif !important;
-  font-size: 1.85em !important;
+  font-size: 1.3em !important;
   line-height: 1.3 !important;
   color: #000 !important;
   -webkit-text-stroke: 2px #000;
@@ -2539,12 +2543,25 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
     printHtml = qcfConvertir(printHtml);
     // Texte qui cite le Coran : l'arabe écrit en police KFGQPC (comme html.avec-coran sur le site)
     var cssCoran = printHtml.indexOf('class="qcf') !== -1
-      ? "html body .arabe,html body [lang=\"ar\"],html body .titre-arabe{font-family:'kwh-hafs','Janna LT Bold',serif !important;font-weight:normal !important}.paragraphe .arabe{line-height:1.6}.titre-arabe{font-size:19.2pt !important}.qcf-verset .qcf{font-size:16.9pt !important}html body .exo-num-inline,html body .exo-num-inline .arabe,html body .copier-case-num,html body .copier-case-num .arabe{font-family:'Janna LT Bold',serif !important;font-weight:bold !important}html body .copier-texte-arabe,html body .copier-cases{font-family:'Playpen Sans Arabic','Janna LT Bold',serif !important}html body .copier-texte-arabe .arabe,html body .copier-cases .arabe{font-family:inherit !important}html body .copier-texte-arabe,html body .copier-cases{font-size:2.2em !important;-webkit-text-stroke:0 !important;text-shadow:none !important;line-height:1.5 !important}html body .copier-cases{height:1.6em !important}"
+      ? "html body .arabe,html body [lang=\"ar\"],html body .titre-arabe{font-family:'kwh-hafs','Janna LT Bold',serif !important;font-weight:normal !important}.paragraphe .arabe{line-height:1.6}.titre-arabe{font-size:19.2pt !important}.qcf-verset .qcf{font-size:16.9pt !important}html body .exo-num-inline,html body .exo-num-inline .arabe,html body .copier-case-num,html body .copier-case-num .arabe{font-family:'Janna LT Bold',serif !important;font-weight:bold !important}html body .copier-texte-arabe,html body .copier-cases{font-family:'Playpen Sans Arabic','Janna LT Bold',serif !important}html body .copier-texte-arabe .arabe,html body .copier-cases .arabe{font-family:inherit !important}html body .copier-texte-arabe,html body .copier-cases{font-size:1.54em !important;-webkit-text-stroke:0 !important;text-shadow:none !important;line-height:1.5 !important}html body .copier-cases{height:1.6em !important}"
       : '';
     printHtml = printHtml.replace('<style>', '<style>' + qcfCss(printHtml) + QCF_STYLE + '.tab-lecture td .qcf{font-size:1.3em}.tab-bloc{padding:0 2px}' + cssCoran);
   }
 
   // Impression pour une classe : une copie par élève, nom et classe déjà écrits
+  // Sans en-tête : ni ligne Nom/Classe/Date, ni temps, ni note ; thème · n° · titre sur une seule ligne, serré
+  if (options && options.sansEntete) {
+    printHtml = printHtml.replace(/<div class="entete-eleve">[\s\S]*?<\/div>\s*<\/div>/, '')
+      .replace('</head>', '<style>'
+      + 'html body .temps-lecture-haut, html body .note-haut, html body .note-sur-20, html body .sous-titre-filets, html body .bandeau-titre .couverture-theme, html body .bandeau-titre img { display: none !important; }'
+      + 'html body .entete-titre, html body .bandeau-titre, html body .ligne-titre { margin: 0 0 .4em !important; padding: 0 !important; min-height: 0 !important; border: none !important; }'
+      + 'html body .ligne-titre { display: block !important; width: 100% !important; } html body .bloc-titre-centre { width: 100% !important; flex-wrap: nowrap !important; flex-direction: row !important; display: flex !important; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: .2em .6em; margin: 0 !important; padding: 0 !important; }'
+      + 'html body .bloc-titre-centre > * { margin: 0 !important; padding: 0 !important; width: auto !important; max-width: none !important; flex: 0 0 auto !important; }'
+      + 'html body .bloc-titre-centre h1 { font-size: 15pt !important; line-height: 1.2 !important; }'
+      + 'html body .bloc-titre-centre .meta-niveau::after { content: " ·"; }'
+      + 'html body .bloc-titre-centre .titre-arabe { flex-basis: auto; }'
+      + '</style></head>');
+  }
   if (options && options.copies && options.copies.length) printHtml = dupliquerPourCopies(printHtml, options.copies);
 
   // Utilisé par livret.html : renvoie la page sans lancer l'impression

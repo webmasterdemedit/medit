@@ -75,9 +75,13 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   d'une classe, le nom de l'élève prend cette place (`ajouterBandeEtNumeros`, `dupliquerPourCopies`).
   Pas ajouté au livret ni aux miniatures (`retournerHtml`).
   Filigrane « Asso Va.& Vi.e » en quart de cercle (rayon ~7,8 cm, traits très gras, bleu-gris à peine visible #e8edf3),
-  centré sur le coin bas gauche du papier, **une seule fois, sur la dernière page du document** (`placerFiligraneAsso`,
+  centré sur le coin bas gauche du papier, **sur la dernière page de chaque élève** (chaque copie ; sinon du document), arc en demi-cercle pour toujours rejoindre le bord (`placerFiligraneAsso`,
   appelée juste avant print : pagination simulée, SVG `FILIGRANE_SVG` ajouté en fin de flux ; marqueur meta posé par ajouterBandeEtNumeros).
-- Recopier (`c:`) garde sa police d'écriture (pas KFGQPC), seulement agrandie (2,2em) dans un texte qui cite le Coran.
+- Recopier (`c:`) garde sa police d'écriture (pas KFGQPC) ; modèle et cases à 1,3em (70 % de l'ancien 1,85em), 1,54em dans un texte qui cite le Coran.
+- Copies d'une classe : en bas, « Prénom · classe · n° de page ».
+- Bouton « Imprimer sans en-tête » (outils à droite, remplace « Imprimer le texte avec des exercices », gardé caché pour Ctrl+P) :
+  option `sansEntete` de genererImpression : ni ligne Nom/Classe/Date, ni temps, ni note ; thème · niveau · n° · titre sur une ligne.
+- Échap ferme les fenêtres d'impression (`#boiteImpression`).
 - Livret (`creer-livret.html` → `livret.html`, lien « Obtenir un livret » dans
   le menu) : couvertures (1re et 4e) au vert du thème (`couleur` du Sheet),
   texte crème et doré, bande verticale comme sur le site.
