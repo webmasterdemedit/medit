@@ -1297,7 +1297,7 @@ body {
 /* Exercices en arabe (c:, pnt:) : numéro à droite, en chiffres arabes */
 .exo-ligne.exo-ligne-ar { flex-direction: row-reverse; }
 .exo-ligne-ar > .exo-num-inline { font-family: 'Janna LT Bold', 'Traditional Arabic', serif; margin-left: 6px; margin-right: 0; }
-.copier-case-mot { display: inline-block; white-space: nowrap; direction: rtl; color: transparent; border-bottom: 1.3px dotted #6a5d47; padding-bottom: .05em; }
+.copier-case-mot { display: inline-block; white-space: nowrap; direction: rtl; color: transparent; border-bottom: 1.3px dotted #6a5d47; padding: 0 .2em .05em; }
 .copier-case-num { font-family: 'Janna LT Bold', 'Traditional Arabic', serif; font-size: .42em; line-height: 1; color: #9a7b3c;
   padding: 0 .35em .15em .3em; align-self: flex-end; }
 /* Traduction française dans « c: » : comme le corps du texte, en italique, un peu plus petite */
