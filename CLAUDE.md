@@ -79,6 +79,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - **Teinte de la feuille** : beige à peine visible `#fefcf8` sur toute la page, marges comprises (`@page { background }` + html/body/.page
   en `print-color-adjust: exact` ; les autres fonds restent en `economy`, donc supprimés). S'imprime sans cocher « Graphiques d'arrière-plan ».
 - Arabe à l’impression : même police que le site (fichier `fonts/Janna LT Bold.ttf`, déclaré par @font-face dans impression.js ; sans lui l’imprimante prenait une police de remplacement). Le reste de l’impression garde sa police (Georgia).
+- Recopier (`c:`) et pointillés (`pnt:`) : numéro d'exercice à droite en chiffres arabes (`exo-ligne-ar`, `chiffresArabes`) ;
+  cases numérotées ١ ٢ ٣, numéro à droite de chaque case. Dans un texte qui cite le Coran, modèle et cases en KFGQPC 2,2em (cssCoran).
 - Recopier (`c:`) : modèle à droite, flèche, puis cases numérotées « 1 ……  2 …… » de la largeur du mot, autant
   qu'il en tient sur la ligne (`copier-cases`, 16 cases, les autres passent sur une ligne masquée). Plus de mot en pointillé.
   Mots français d'une ligne `c:` (traduction) reconnus tout seuls : police du texte, italique, un peu plus petits, sans le gras
@@ -109,7 +111,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Livret « Méthode Madaniyya » converti en un fichier texte par leçon (outil `outils/livret-qcf/`, voir LISEZMOI).
 - Syntaxe dans les fichiers : `{293:ﲌ ﲭ}` = mots de la page 293 (police QCF2293, Mushaf V2) ; `{v1-2:…}` = page 2 du
   Mushaf V1 (QCF_P002) ; `{hafs:ـَ}` = signe/texte en police Uthmanic Hafs ; lignes `tab: a / b / c` qui se suivent =
-  tableau de lecture (chaque ligne = un petit tableau à part (`.tab-bloc`), collé au précédent sans double trait, cases à la
+  tableau de lecture (chaque ligne = un petit tableau à part (`.tab-bloc`), collé au précédent sans double trait, traits fins (0,5 px), cases plus hautes, les lignes peuvent passer d'une page à l'autre, cases à la
   largeur de leur contenu, sans retour à la ligne en arabe — avant : ligne complète = cases égales, chaque case selon la longueur
   de son texte, grille de 12 colonnes fines par case — ancien PPCM des
   nombres de cases, colspan calculé ; plus de syntaxe de fusion ; arabe → de droite à gauche, police Uthman Taha Naskh).

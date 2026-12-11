@@ -299,6 +299,8 @@ function parserVraiFauxPourImpression(vfTexte) {
   return questions;
 }
 
+function chiffresArabes(n) { return String(n).replace(/\d/g, function(d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
+
 function parserCopierPourImpression(copierTexte) {
   if (!copierTexte) return [];
   var lignes = copierTexte.split('\n').map(function(l) { return l.trim(); }).filter(function(l) { return l !== ''; });
@@ -1291,9 +1293,12 @@ body {
   align-items: flex-end; justify-content: flex-start; overflow: hidden;
   font-family: 'Playpen Sans Arabic', 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif;
   font-size: 1.85em; line-height: 1.15; height: 1.35em; position: relative; z-index: 2; }
-.copier-case { display: inline-flex; align-items: flex-end; flex: 0 0 auto; margin-left: .35em; }
+.copier-case { display: inline-flex; align-items: flex-end; flex: 0 0 auto; margin-left: .35em; direction: rtl; }
+/* Exercices en arabe (c:, pnt:) : numéro à droite, en chiffres arabes */
+.exo-ligne.exo-ligne-ar { flex-direction: row-reverse; }
+.exo-ligne-ar > .exo-num-inline { font-family: 'Janna LT Bold', 'Traditional Arabic', serif; margin-left: 6px; margin-right: 0; }
 .copier-case-mot { display: inline-block; white-space: nowrap; direction: rtl; color: transparent; border-bottom: 1.3px dotted #6a5d47; padding-bottom: .05em; }
-.copier-case-num { font-family: 'EB Garamond', Georgia, serif; font-size: .42em; line-height: 1; color: #9a7b3c;
+.copier-case-num { font-family: 'Janna LT Bold', 'Traditional Arabic', serif; font-size: .42em; line-height: 1; color: #9a7b3c;
   padding: 0 .35em .15em .3em; align-self: flex-end; }
 /* Traduction française dans « c: » : comme le corps du texte, en italique, un peu plus petite */
 .copier-texte-arabe .copier-fr, .copier-fr { font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-weight: 400; font-size: .56em;
@@ -1719,7 +1724,7 @@ body { font-size: 12pt; }
 .copier-mot-pointille { line-height: 1.3 !important; }
 .copier-ligne-inline { min-height: 44px !important; padding-bottom: 10px !important; }
 
-.copier-fleche-apres, .copier-texte-arabe, .copier-texte-arabe-pointille { background: #fffdf8 !important; }
+.copier-fleche-apres, .copier-texte-arabe, .copier-texte-arabe-pointille { background: #fefcf8 !important; }
 
 /* Bas de feuille : commentaire sur une ligne + total */
 .note-bas {
@@ -2184,15 +2189,15 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       var motFr = motComplet.split(/\s+/).filter(function(m) { return !/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(m) && /[A-Za-zÀ-ÿ]/.test(m); }).join(' ');
       printHtml += '<div class="exo exo-copier">';
       afficherConsigne(bloc);
-      printHtml += '<div class="exo-ligne">';
-      printHtml += '<span class="exo-num-inline">' + exoNum + '</span>';
+      printHtml += '<div class="exo-ligne exo-ligne-ar">';
+      printHtml += '<span class="exo-num-inline">' + chiffresArabes(exoNum) + '</span>';
       printHtml += '<span class="exo-texte" style="flex:1;">';
       printHtml += '<div class="bloc-copier-inline">';
       printHtml += '  <div class="copier-ligne-inline">';
       // Cases numérotées à gauche de la flèche : 1 [place du mot] 2 [place du mot]… autant qu'il en tient
       printHtml += '    <span class="copier-cases">';
       for (var cc = 1; cc <= 16; cc++) {
-        printHtml += '<span class="copier-case"><span class="copier-case-mot">' + (motFr ? '<span class="copier-fr">' + motFr + '</span>' : '') + motArabe + '</span><span class="copier-case-num">' + cc + '</span></span>';
+        printHtml += '<span class="copier-case"><span class="copier-case-num">' + chiffresArabes(cc) + '</span><span class="copier-case-mot">' + (motFr ? '<span class="copier-fr">' + motFr + '</span>' : '') + motArabe + '</span></span>';
       }
       printHtml += '    </span>';
       printHtml += '    <span class="copier-fleche-apres">';
@@ -2232,8 +2237,8 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       var nbRep = 40; // la ligne s'arrête toute seule quand elle est pleine
       printHtml += '<div class="exo exo-point">';
       afficherConsigne(bloc);
-      printHtml += '<div class="exo-ligne">';
-      printHtml += '<span class="exo-num-inline">' + exoNum + '</span>';
+      printHtml += '<div class="exo-ligne exo-ligne-ar">';
+      printHtml += '<span class="exo-num-inline">' + chiffresArabes(exoNum) + '</span>';
       printHtml += '<span class="exo-texte" style="flex:1;">';
       printHtml += '<div class="copier-ligne-point">';
       for (var rp = 0; rp < nbRep; rp++) {
@@ -2481,7 +2486,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
     printHtml = qcfConvertir(printHtml);
     // Texte qui cite le Coran : l'arabe écrit en police KFGQPC (comme html.avec-coran sur le site)
     var cssCoran = printHtml.indexOf('class="qcf') !== -1
-      ? "html body .arabe,html body [lang=\"ar\"],html body .titre-arabe{font-family:'kwh-hafs','Janna LT Bold',serif !important;font-weight:normal !important}.paragraphe .arabe{line-height:1.6}.titre-arabe{font-size:19.2pt !important}.qcf-verset .qcf{font-size:16.9pt !important}"
+      ? "html body .arabe,html body [lang=\"ar\"],html body .titre-arabe{font-family:'kwh-hafs','Janna LT Bold',serif !important;font-weight:normal !important}.paragraphe .arabe{line-height:1.6}.titre-arabe{font-size:19.2pt !important}.qcf-verset .qcf{font-size:16.9pt !important}html body .copier-texte-arabe,html body .copier-cases{font-family:'kwh-hafs','Janna LT Bold',serif !important;font-size:2.2em !important;-webkit-text-stroke:0 !important;text-shadow:none !important;line-height:1.5 !important}html body .copier-cases{height:1.6em !important}"
       : '';
     printHtml = printHtml.replace('<style>', '<style>' + qcfCss(printHtml) + QCF_STYLE + '.tab-lecture td .qcf{font-size:1.3em}.tab-bloc{padding:0 2px}' + cssCoran);
   }
