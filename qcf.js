@@ -187,7 +187,7 @@ var QCF_STYLE =
   '.qcf-page{display:table;margin:.8em auto;padding:.7em 1.1em .4em;border:3px double #9a7b3c;direction:rtl;font-size:1.2em;line-height:2.5;-webkit-box-decoration-break:clone;box-decoration-break:clone}' +
   '.qcfp-l{display:block;text-align:justify;text-align-last:justify;white-space:nowrap}' +
   '.qcfp-l .qcf{unicode-bidi:bidi-override;direction:rtl;word-spacing:.35em}' +
-  '.qcfp-l{break-inside:avoid}.qcfp-partielle{text-align:right;text-align-last:right}' +
+  '.qcfp-l{break-inside:avoid}.qcfp-partielle{text-align:center;text-align-last:center}' +
   '.qcfp-centre{text-align:center;text-align-last:center}' +
   '.qcfp-titre{text-align:center;text-align-last:center;font-family:kwh-hafs,serif !important;font-size:.8em;border:1px solid #9a7b3c;margin:.25em 0;line-height:1.7}' +
   '.qcfp-num{display:block;text-align:center;font-family:kwh-hafs,serif;font-size:.55em;line-height:1.4;color:#7a705f}' +
