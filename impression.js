@@ -438,9 +438,9 @@ function majPremiereLettre(s) {
 // l'impression (placerFiligraneAsso). L'image déborde sans agrandir la page (débordement d'encre du SVG) ;
 // l'arc est un demi-cercle : même si l'estimation est un peu haute, il rejoint le bord du papier.
 var FILIGRANE_SVG = '<svg class="filigrane-asso" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 65" overflow="visible">'
-  + '<path id="fa-arc" d="M 0 8 A 78 78 0 0 1 78 86" fill="none"/>'
-  + '<path d="M 0 26 A 60 60 0 0 1 0 146" fill="none" stroke="#e8edf3" stroke-width="3.2"/>'
-  + '<text font-family="Georgia, serif" font-style="italic" font-weight="900" font-size="11" letter-spacing=".6" fill="#e8edf3" stroke="#e8edf3" stroke-width=".9">'
+  + '<path id="fa-arc" d="M 0 38 A 48 48 0 0 1 48 86" fill="none"/>'
+  + '<path d="M 0 50 A 36 36 0 0 1 0 122" fill="none" stroke="#eef2f6" stroke-width="1.6"/>'
+  + '<text font-family="Cormorant SC, EB Garamond, Georgia, serif" font-weight="700" font-size="7.5" letter-spacing="1.2" fill="#eef2f6">'
   + '<textPath href="#fa-arc" startOffset="50%" text-anchor="middle">Asso Va.&amp; Vi.e</textPath></text></svg>';
 
 function placerFiligraneAsso(iframe) {
@@ -500,7 +500,7 @@ function ajouterBandeEtNumeros(printHtml, texte) {
   if (texte.categorie) morceaux.push(texte.categorie);
   if (niv) morceaux.push('niveau ' + niv);
   if (tags.length) morceaux.push(tags.map(function(x) { return '#' + x; }).join('  '));
-  var styleBande = 'content: ' + chaineCss(morceaux.join('  ·  ')) + '; writing-mode: sideways-lr; vertical-align: bottom; text-align: left;'
+  var styleBande = 'content: ' + chaineCss(morceaux.join('  ·  ') + '  ·  ') + ' counter(page) "/" counter(pages); writing-mode: sideways-lr; vertical-align: bottom; text-align: left;'
     + ' padding-bottom: 3cm; font-family: "Cormorant SC", "EB Garamond", serif; font-size: 15pt; font-weight: 700; letter-spacing: 3px; color: #d9d2c3; background: transparent;';
   var styleNum = 'content: counter(page); vertical-align: bottom; padding-bottom: 0.45cm;'
     + ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1.5px; color: #7a705f;';
