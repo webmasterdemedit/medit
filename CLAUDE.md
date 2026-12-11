@@ -175,6 +175,10 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   les relevés. Notes du carnet = fichiers dont le nom contient « _note » (script « th gs », `recupererEcrits`).
   Cache DataManager : `kwh_donnees_v6` ; textes au même id en double : seule la version la plus récente est gardée.
 
+- **Mise à jour automatique du texte affiché** (texte.html, `verifierMajTexte`) : toutes les 15 s (onglet visible) et au retour
+  sur l'onglet, `SCRIPT_URL?action=majTexte&id=…` (Code.gs, `actionMajTexte`) : regarde seulement le fichier Drive de ce texte
+  (date de modification gardée dans CacheService) ; s'il a changé, le relit, met à jour sa ligne du Sheet et le renvoie →
+  `DataManager.remplacerTexte` + réaffichage sans recharger la page, bandeau « Texte mis à jour ✓ ».
 - À chaque F5, `header.html` (`synchroniserTextes`) appelle
   `SCRIPT_URL?action=synchroniser`. Réponse attendue : `{ success, misesAJour: n }`.
   Si n > 0 : bandeau « Mise à jour des textes… », cache vidé, rechargement,

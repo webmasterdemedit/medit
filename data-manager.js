@@ -149,6 +149,19 @@ var DataManager = {
             });
     },
 
+    // Remplace UN texte (mis à jour depuis le Drive) dans les listes et le cache, sans tout recharger
+    remplacerTexte: function(texte) {
+        var d = this._dernierChargement || this._lireCache();
+        if (!d || !texte || !texte.id) return;
+        d.textesComplets = d.textesComplets || {};
+        d.textesComplets[texte.id] = texte;
+        ['textes', 'tousLesTextes', 'tousLesTextesComplets', 'textesSuivi'].forEach(function(k) {
+            (d[k] || []).forEach(function(t, i) { if (String(t.id) === String(texte.id)) d[k][i] = texte; });
+        });
+        this._dernierChargement = d;
+        this._ecrireCache(d);
+    },
+
     getTexte: function(texteId) {
         var d = this._dernierChargement;
         if (!d) return null;
