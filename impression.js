@@ -432,14 +432,57 @@ function majPremiereLettre(s) {
 // le bas (avec un espace) : Kitab wa Hikmah · thème · niveau · #tags
 // (mêmes couleurs que le site). Numéro de page en bas à gauche.
 // ============================================================
-// Filigrane discret en bas à gauche de chaque page : « Asso Va.& Vi.e » en quart de cercle
-// (centre = coin bas gauche du contenu, rayon ~4,5 cm), bleu-gris pâle, élément fixe répété sur chaque page.
-var FILIGRANE_ASSO = '"data:image/svg+xml,' + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 150">'
-  + '<path id="a" d="M 0 38 A 112 112 0 0 1 112 150" fill="none"/>'
-  + '<path d="M 0 60 A 90 90 0 0 1 90 150" fill="none" stroke="#b9c8da" stroke-width=".8"/>'
-  + '<text font-family="Georgia, serif" font-style="italic" font-size="19" letter-spacing="1" fill="#b9c8da">'
-  + '<textPath href="#a" startOffset="50%" text-anchor="middle">Asso Va.&amp; Vi.e</textPath></text></svg>') + '"';
+// Filigrane « Asso Va.& Vi.e » : quart de cercle centré sur le coin bas gauche du papier, très pâle,
+// seulement sur la DERNIÈRE page du document (une seule fois, même pour une classe).
+// Chrome ne sait pas viser la dernière page en CSS : la pagination est simulée juste avant
+// l'impression (placerFiligraneAsso). L'image déborde sans agrandir la page (débordement d'encre du SVG).
+var FILIGRANE_SVG = '<svg class="filigrane-asso" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 65" overflow="visible">'
+  + '<path id="fa-arc" d="M 0 8 A 78 78 0 0 1 78 86" fill="none"/>'
+  + '<path d="M 0 26 A 60 60 0 0 1 60 86" fill="none" stroke="#e8edf3" stroke-width="3.2"/>'
+  + '<text font-family="Georgia, serif" font-style="italic" font-weight="900" font-size="11" letter-spacing=".6" fill="#e8edf3" stroke="#e8edf3" stroke-width=".9">'
+  + '<textPath href="#fa-arc" startOffset="50%" text-anchor="middle">Asso Va.&amp; Vi.e</textPath></text></svg>';
+
+function placerFiligraneAsso(iframe) {
+  var doc = iframe.contentWindow.document;
+  if (!doc.querySelector('meta[name="filigrane-asso"]')) return;
+  var w0 = iframe.style.width, h0 = iframe.style.height;
+  iframe.style.width = '176mm'; iframe.style.height = '10px'; iframe.style.opacity = '0';
+  var mm = doc.body.getBoundingClientRect().width / 176 || 3.78;
+  var pageH = 266 * mm;   // A4 297 mm − marges 1,6 cm en haut, 1,5 cm en bas
+  // Une seule fois : dernière page du document (dernière copie s'il y en a plusieurs)
+  var copies = doc.querySelectorAll('.copie-eleve');
+  var blocs = [copies.length ? copies[copies.length - 1] : doc.body];
+  Array.prototype.forEach.call(blocs, function(bloc) {
+    if (bloc !== doc.body) bloc.style.position = 'relative';
+    else doc.body.style.position = 'relative';
+    var r0 = bloc.getBoundingClientRect(), decalage = 0;
+    // Blocs insécables poussés à la page suivante
+    var vus = [];
+    Array.prototype.forEach.call(bloc.querySelectorAll('*'), function(el) {
+      var cs = doc.defaultView.getComputedStyle(el);
+      if (cs.breakInside !== 'avoid' && cs.pageBreakInside !== 'avoid') return;
+      if (vus.some(function(v) { return v.contains(el); })) return;
+      vus.push(el);
+      var r = el.getBoundingClientRect(), t = r.top - r0.top + decalage, h = r.height;
+      if (h >= pageH) return;
+      var debut = Math.floor(t / pageH) * pageH;
+      if (t + h > debut + pageH) decalage += debut + pageH - t;
+    });
+    var total = r0.height + decalage;
+    var derniere = Math.max(0, Math.ceil(total / pageH - 0.001) - 1) * pageH;
+    var tmp = doc.createElement('div'); tmp.innerHTML = FILIGRANE_SVG;
+    var svg = tmp.firstChild;
+    // SVG ajouté dans le flux, à la fin du bloc, remonté ou descendu (marge) jusqu'en bas de la dernière page ;
+    // à gauche, il touche le bord du papier (marge 1,7 cm). Positions en coordonnées du flux (sans les sauts).
+    var finFlux = derniere + pageH - decalage - 6 * mm;   // 6 mm de marge de sécurité (dessin prolongé d'autant)
+    svg.style.display = 'block'; svg.style.position = 'relative';
+    svg.style.marginLeft = (-17 * mm) + 'px';
+    svg.style.marginTop = (finFlux - 65 * mm - r0.height) + 'px';
+    svg.style.marginBottom = (-65 * mm) + 'px';
+    bloc.appendChild(svg);
+  });
+  iframe.style.width = w0; iframe.style.height = h0;
+}
 
 function ajouterBandeEtNumeros(printHtml, texte) {
   // Bande dans la marge EXTÉRIEURE : à droite sur le recto (pages impaires),
@@ -459,13 +502,12 @@ function ajouterBandeEtNumeros(printHtml, texte) {
     + ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1.5px; color: #7a705f;';
   var css = '<style>'
     + '@page { margin-bottom: 1.5cm; }'
-    + '.filigrane-asso { position: fixed; left: 0; bottom: 0; width: 6.8cm; height: 6cm; z-index: 0; pointer-events: none;'
-    + ' background: url(' + FILIGRANE_ASSO + ') no-repeat left bottom / 100% 100%; print-color-adjust: exact; -webkit-print-color-adjust: exact; }'
+    + '.filigrane-asso { width: 100mm; height: 65mm; overflow: visible; z-index: 0; pointer-events: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }'
     // Même place qu'avant : la bande à environ 1,1 cm du bord du papier
     + '@page :right { @right-bottom { ' + styleBande + ' padding-right: 0.95cm; } @bottom-left { ' + styleNum + ' text-align: left; } }'
     + '@page :left { @left-bottom { ' + styleBande + ' padding-right: 0.25cm; } @bottom-right { ' + styleNum + ' text-align: right; } }'
     + '</style>';
-  return printHtml.replace('</head>', css + '</head>').replace(/<\/body>(?![\s\S]*<\/body>)/, '<div class="filigrane-asso"></div></body>');
+  return printHtml.replace('</head>', css + '</head>').replace('</head>', '<meta name="filigrane-asso" content="1"></head>');
 }
 
 // ============================================================
@@ -2497,7 +2539,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
     printHtml = qcfConvertir(printHtml);
     // Texte qui cite le Coran : l'arabe écrit en police KFGQPC (comme html.avec-coran sur le site)
     var cssCoran = printHtml.indexOf('class="qcf') !== -1
-      ? "html body .arabe,html body [lang=\"ar\"],html body .titre-arabe{font-family:'kwh-hafs','Janna LT Bold',serif !important;font-weight:normal !important}.paragraphe .arabe{line-height:1.6}.titre-arabe{font-size:19.2pt !important}.qcf-verset .qcf{font-size:16.9pt !important}html body .copier-texte-arabe,html body .copier-cases{font-family:'Playpen Sans Arabic','Janna LT Bold',serif !important}html body .copier-texte-arabe .arabe,html body .copier-cases .arabe{font-family:inherit !important}html body .copier-texte-arabe,html body .copier-cases{font-size:2.2em !important;-webkit-text-stroke:0 !important;text-shadow:none !important;line-height:1.5 !important}html body .copier-cases{height:1.6em !important}"
+      ? "html body .arabe,html body [lang=\"ar\"],html body .titre-arabe{font-family:'kwh-hafs','Janna LT Bold',serif !important;font-weight:normal !important}.paragraphe .arabe{line-height:1.6}.titre-arabe{font-size:19.2pt !important}.qcf-verset .qcf{font-size:16.9pt !important}html body .exo-num-inline,html body .exo-num-inline .arabe,html body .copier-case-num,html body .copier-case-num .arabe{font-family:'Janna LT Bold',serif !important;font-weight:bold !important}html body .copier-texte-arabe,html body .copier-cases{font-family:'Playpen Sans Arabic','Janna LT Bold',serif !important}html body .copier-texte-arabe .arabe,html body .copier-cases .arabe{font-family:inherit !important}html body .copier-texte-arabe,html body .copier-cases{font-size:2.2em !important;-webkit-text-stroke:0 !important;text-shadow:none !important;line-height:1.5 !important}html body .copier-cases{height:1.6em !important}"
       : '';
     printHtml = printHtml.replace('<style>', '<style>' + qcfCss(printHtml) + QCF_STYLE + '.tab-lecture td .qcf{font-size:1.3em}.tab-bloc{padding:0 2px}' + cssCoran);
   }
@@ -2566,6 +2608,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       iframeDoc2.title = nomFichierPdf;
       iframe.contentWindow.document.title = nomFichierPdf;
     } catch (e) {}
+    placerFiligraneAsso(iframe);
     iframe.contentWindow.print();
     setTimeout(function() { document.body.removeChild(iframe); }, 1000);
   }, 1500);

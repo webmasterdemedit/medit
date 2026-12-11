@@ -74,8 +74,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Numéro de page en bas, côté intérieur (gauche au recto, droite au verso) ; pour les copies
   d'une classe, le nom de l'élève prend cette place (`ajouterBandeEtNumeros`, `dupliquerPourCopies`).
   Pas ajouté au livret ni aux miniatures (`retournerHtml`).
-  Filigrane « Asso Va.& Vi.e » en quart de cercle, bleu-gris pâle (#b9c8da), rayon ~4,5 cm, coin bas gauche de chaque page
-  (élément fixe `.filigrane-asso`, peut passer sur le contenu, image SVG `FILIGRANE_ASSO`).
+  Filigrane « Asso Va.& Vi.e » en quart de cercle (rayon ~7,8 cm, traits très gras, bleu-gris à peine visible #e8edf3),
+  centré sur le coin bas gauche du papier, **une seule fois, sur la dernière page du document** (`placerFiligraneAsso`,
+  appelée juste avant print : pagination simulée, SVG `FILIGRANE_SVG` ajouté en fin de flux ; marqueur meta posé par ajouterBandeEtNumeros).
 - Recopier (`c:`) garde sa police d'écriture (pas KFGQPC), seulement agrandie (2,2em) dans un texte qui cite le Coran.
 - Livret (`creer-livret.html` → `livret.html`, lien « Obtenir un livret » dans
   le menu) : couvertures (1re et 4e) au vert du thème (`couleur` du Sheet),
@@ -85,7 +86,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   en `print-color-adjust: exact` ; les autres fonds restent en `economy`, donc supprimés). S'imprime sans cocher « Graphiques d'arrière-plan ».
 - Arabe à l’impression : même police que le site (fichier `fonts/Janna LT Bold.ttf`, déclaré par @font-face dans impression.js ; sans lui l’imprimante prenait une police de remplacement). Le reste de l’impression garde sa police (Georgia).
 - Recopier (`c:`) et pointillés (`pnt:`) : numéro d'exercice à droite en chiffres arabes (`exo-ligne-ar`, `chiffresArabes`) ;
-  cases numérotées ١ ٢ ٣, numéro à droite de chaque case. Dans un texte qui cite le Coran, modèle et cases en KFGQPC 2,2em (cssCoran).
+  cases numérotées ١ ٢ ٣, numéro à droite de chaque case. Numéros (exercice et cases) toujours en Janna.
 - Recopier (`c:`) : modèle à droite, flèche, puis cases numérotées « 1 ……  2 …… » de la largeur du mot, autant
   qu'il en tient sur la ligne (`copier-cases`, 16 cases, les autres passent sur une ligne masquée). Plus de mot en pointillé.
   Mots français d'une ligne `c:` (traduction) reconnus tout seuls : police du texte, italique, un peu plus petits, sans le gras
