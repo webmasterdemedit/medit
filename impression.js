@@ -436,11 +436,11 @@ function majPremiereLettre(s) {
 // seulement sur la DERNIÈRE page de chaque élève (chaque copie, ou du document).
 // Chrome ne sait pas viser la dernière page en CSS : la pagination est simulée juste avant
 // l'impression (placerFiligraneAsso). L'image déborde sans agrandir la page (débordement d'encre du SVG) ;
-// l'arc est un demi-cercle : même si l'estimation est un peu haute, il rejoint le bord du papier.
-var FILIGRANE_SVG = '<svg class="filigrane-asso" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 65" overflow="visible">'
-  + '<path id="fa-arc" d="M 10.1 28.9 A 58 58 0 0 1 57.1 75.9" fill="none"/>'
-  + '<path d="M 0 50 A 36 36 0 0 1 0 122" fill="none" stroke="#eef2f6" stroke-width="1.6"/>'
-  + '<text font-family="Cormorant SC, EB Garamond, Georgia, serif" font-weight="700" font-size="6.5" letter-spacing=".8" fill="#eef2f6">'
+// arc en quart de cercle parfait, texte juste au-dessus.
+var FILIGRANE_SVG = '<svg class="filigrane-asso" xmlns="http://www.w3.org/2000/svg" viewBox="0 64 100 1" overflow="visible">'
+  + '<path id="fa-arc" d="M 4.6 18.2 A 53 53 0 0 1 52.8 66.4" fill="none"/>'
+  + '<path d="M 0 21 A 50 50 0 0 1 50 71" fill="none" stroke="#eef2f6" stroke-width="1.6"/>'
+  + '<text font-family="Cormorant SC, EB Garamond, Georgia, serif" font-weight="700" font-size="6" letter-spacing=".3" fill="#eef2f6">'
   + '<textPath href="#fa-arc" startOffset="50%" text-anchor="middle">Asso Va.&amp; Vi.e</textPath></text></svg>';
 
 function placerFiligraneAsso(iframe) {
@@ -481,8 +481,8 @@ function placerFiligraneAsso(iframe) {
     var finFlux = derniere + pageH - decalage - 6 * mm;   // 6 mm de marge de sécurité (dessin prolongé d'autant)
     svg.style.display = 'block'; svg.style.position = 'relative';
     svg.style.marginLeft = (-17 * mm) + 'px';
-    svg.style.marginTop = (finFlux - 65 * mm - finContenu) + 'px';
-    svg.style.marginBottom = (-65 * mm) + 'px';
+    svg.style.marginTop = (finFlux - 1 * mm - finContenu) + 'px';
+    svg.style.marginBottom = (-1 * mm) + 'px';
     bloc.appendChild(svg);
   });
   iframe.style.width = w0; iframe.style.height = h0;
@@ -506,7 +506,7 @@ function ajouterBandeEtNumeros(printHtml, texte) {
     + ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1.5px; color: #7a705f;';
   var css = '<style>'
     + '@page { margin-bottom: 1.5cm; }'
-    + '.filigrane-asso { width: 100mm; height: 65mm; overflow: visible; z-index: 0; pointer-events: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }'
+    + '.filigrane-asso { width: 100mm; height: 1mm; overflow: visible; z-index: 0; pointer-events: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }'
     // Même place qu'avant : la bande à environ 1,1 cm du bord du papier
     + '@page :right { @right-bottom { ' + styleBande + ' padding-right: 0.95cm; } @bottom-left { ' + styleNum + ' text-align: left; } }'
     + '@page :left { @left-bottom { ' + styleBande + ' padding-right: 0.25cm; } @bottom-right { ' + styleNum + ' text-align: right; } }'

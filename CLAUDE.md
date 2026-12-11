@@ -75,7 +75,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   d'une classe, le nom de l'élève prend cette place (`ajouterBandeEtNumeros`, `dupliquerPourCopies`).
   La bande finit par le numéro « page/total » (counter(pages)). Pas ajouté au livret ni aux miniatures (`retournerHtml`).
   Filigrane « Asso Va.& Vi.e » en quart de cercle (rayon ~4,8 cm, Cormorant SC, bleu-gris à peine visible #eef2f6),
-  centré sur le coin bas gauche du papier, **sur la dernière page de chaque élève** (chaque copie ; sinon du document), arc en demi-cercle pour toujours rejoindre le bord (`placerFiligraneAsso`,
+  centré sur le coin bas gauche du papier, **sur la dernière page de chaque élève** (chaque copie ; sinon du document), arc en quart de cercle parfait (rayon 5 cm) posé sur la marge du bas (Chrome coupe ce qui dépasse dans la marge), texte juste au-dessus (`placerFiligraneAsso`,
   appelée juste avant print : pagination simulée, SVG `FILIGRANE_SVG` ajouté en fin de flux ; marqueur meta posé par ajouterBandeEtNumeros).
 - Recopier (`c:`) garde sa police d'écriture (pas KFGQPC) ; modèle et cases à 1,3em (70 % de l'ancien 1,85em), 1,54em dans un texte qui cite le Coran.
 - Copies d'une classe : en bas, « Prénom · classe · n° de page ».
