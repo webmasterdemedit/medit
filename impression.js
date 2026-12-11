@@ -438,9 +438,9 @@ function majPremiereLettre(s) {
 // l'impression (placerFiligraneAsso). L'image déborde sans agrandir la page (débordement d'encre du SVG) ;
 // l'arc est un demi-cercle : même si l'estimation est un peu haute, il rejoint le bord du papier.
 var FILIGRANE_SVG = '<svg class="filigrane-asso" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 65" overflow="visible">'
-  + '<path id="fa-arc" d="M 0 38 A 48 48 0 0 1 48 86" fill="none"/>'
+  + '<path id="fa-arc" d="M 10.1 28.9 A 58 58 0 0 1 57.1 75.9" fill="none"/>'
   + '<path d="M 0 50 A 36 36 0 0 1 0 122" fill="none" stroke="#eef2f6" stroke-width="1.6"/>'
-  + '<text font-family="Cormorant SC, EB Garamond, Georgia, serif" font-weight="700" font-size="7.5" letter-spacing="1.2" fill="#eef2f6">'
+  + '<text font-family="Cormorant SC, EB Garamond, Georgia, serif" font-weight="700" font-size="6.5" letter-spacing=".8" fill="#eef2f6">'
   + '<textPath href="#fa-arc" startOffset="50%" text-anchor="middle">Asso Va.&amp; Vi.e</textPath></text></svg>';
 
 function placerFiligraneAsso(iframe) {
@@ -979,10 +979,10 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
 }
 
 * { margin:0; padding:0; box-sizing:border-box; }
-@page { margin: 1.6cm 1.7cm 1.6cm 1.7cm; size: A4; background:#fefcf8; }
+@page { margin: 1.6cm 1.7cm 1.6cm 1.7cm; size: A4; background:#ffffff; }
 /* Teinte beige très légère sur toute la feuille (marges comprises), imprimée sans réglage ;
    seul <html> force l'impression des fonds, les autres fonds restent supprimés (économie d'encre) */
-html, body, .page { background:#fefcf8 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+html, body, .page { background:#ffffff !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 .page * { -webkit-print-color-adjust:economy; print-color-adjust:economy; }
 body {
   font-family: 'Georgia', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
@@ -1529,7 +1529,7 @@ body {
 /* ============================================================
    ÉDITION PLÉIADE — même style que le site
    ============================================================ */
-body, .page { background:#fefcf8 !important; color:#1a1712; }
+body, .page { background:#ffffff !important; color:#1a1712; }
 body, .page, .exo-texte, .quiz-rep, .tt-phrase-print, .exo-texte-vf,
 .memo-texte, .relier-ligne-item, .col-mot, .ordre-grille, .entete-eleve, .note-haut {
   font-family: 'EB Garamond', Garamond, 'Times New Roman', serif !important;
@@ -1781,7 +1781,7 @@ body { font-size: 12pt; }
 .copier-mot-pointille { line-height: 1.3 !important; }
 .copier-ligne-inline { min-height: 44px !important; padding-bottom: 10px !important; }
 
-.copier-fleche-apres, .copier-texte-arabe, .copier-texte-arabe-pointille { background: #fefcf8 !important; }
+.copier-fleche-apres, .copier-texte-arabe, .copier-texte-arabe-pointille { background: #ffffff !important; }
 
 /* Bas de feuille : commentaire sur une ligne + total */
 .note-bas {
