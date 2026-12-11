@@ -433,12 +433,12 @@ function majPremiereLettre(s) {
 // (mêmes couleurs que le site). Numéro de page en bas à gauche.
 // ============================================================
 // Filigrane discret en bas à gauche de chaque page : « Asso Va.& Vi.e » en quart de cercle
-// (centre = coin du papier), vert-gris très pâle, dans la case de coin de la marge.
+// (centre = coin bas gauche du contenu, rayon ~4,5 cm), bleu-gris pâle, élément fixe répété sur chaque page.
 var FILIGRANE_ASSO = '"data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 150">'
   + '<path id="a" d="M 0 38 A 112 112 0 0 1 112 150" fill="none"/>'
-  + '<path d="M 0 60 A 90 90 0 0 1 90 150" fill="none" stroke="#c9d6cc" stroke-width=".8"/>'
-  + '<text font-family="Georgia, serif" font-style="italic" font-size="19" letter-spacing="1" fill="#c9d6cc">'
+  + '<path d="M 0 60 A 90 90 0 0 1 90 150" fill="none" stroke="#b9c8da" stroke-width=".8"/>'
+  + '<text font-family="Georgia, serif" font-style="italic" font-size="19" letter-spacing="1" fill="#b9c8da">'
   + '<textPath href="#a" startOffset="50%" text-anchor="middle">Asso Va.&amp; Vi.e</textPath></text></svg>') + '"';
 
 function ajouterBandeEtNumeros(printHtml, texte) {
@@ -458,12 +458,14 @@ function ajouterBandeEtNumeros(printHtml, texte) {
   var styleNum = 'content: counter(page); vertical-align: bottom; padding-bottom: 0.45cm;'
     + ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1.5px; color: #7a705f;';
   var css = '<style>'
-    + '@page { margin-bottom: 1.5cm; @bottom-left-corner { content: ""; background: url(' + FILIGRANE_ASSO + ') no-repeat left bottom / 100% 100%; } }'
+    + '@page { margin-bottom: 1.5cm; }'
+    + '.filigrane-asso { position: fixed; left: 0; bottom: 0; width: 6.8cm; height: 6cm; z-index: 0; pointer-events: none;'
+    + ' background: url(' + FILIGRANE_ASSO + ') no-repeat left bottom / 100% 100%; print-color-adjust: exact; -webkit-print-color-adjust: exact; }'
     // Même place qu'avant : la bande à environ 1,1 cm du bord du papier
     + '@page :right { @right-bottom { ' + styleBande + ' padding-right: 0.95cm; } @bottom-left { ' + styleNum + ' text-align: left; } }'
     + '@page :left { @left-bottom { ' + styleBande + ' padding-right: 0.25cm; } @bottom-right { ' + styleNum + ' text-align: right; } }'
     + '</style>';
-  return printHtml.replace('</head>', css + '</head>');
+  return printHtml.replace('</head>', css + '</head>').replace(/<\/body>(?![\s\S]*<\/body>)/, '<div class="filigrane-asso"></div></body>');
 }
 
 // ============================================================
@@ -2495,7 +2497,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
     printHtml = qcfConvertir(printHtml);
     // Texte qui cite le Coran : l'arabe écrit en police KFGQPC (comme html.avec-coran sur le site)
     var cssCoran = printHtml.indexOf('class="qcf') !== -1
-      ? "html body .arabe,html body [lang=\"ar\"],html body .titre-arabe{font-family:'kwh-hafs','Janna LT Bold',serif !important;font-weight:normal !important}.paragraphe .arabe{line-height:1.6}.titre-arabe{font-size:19.2pt !important}.qcf-verset .qcf{font-size:16.9pt !important}html body .copier-texte-arabe,html body .copier-cases{font-family:'kwh-hafs','Janna LT Bold',serif !important;font-size:2.2em !important;-webkit-text-stroke:0 !important;text-shadow:none !important;line-height:1.5 !important}html body .copier-cases{height:1.6em !important}"
+      ? "html body .arabe,html body [lang=\"ar\"],html body .titre-arabe{font-family:'kwh-hafs','Janna LT Bold',serif !important;font-weight:normal !important}.paragraphe .arabe{line-height:1.6}.titre-arabe{font-size:19.2pt !important}.qcf-verset .qcf{font-size:16.9pt !important}html body .copier-texte-arabe,html body .copier-cases{font-family:'Playpen Sans Arabic','Janna LT Bold',serif !important}html body .copier-texte-arabe .arabe,html body .copier-cases .arabe{font-family:inherit !important}html body .copier-texte-arabe,html body .copier-cases{font-size:2.2em !important;-webkit-text-stroke:0 !important;text-shadow:none !important;line-height:1.5 !important}html body .copier-cases{height:1.6em !important}"
       : '';
     printHtml = printHtml.replace('<style>', '<style>' + qcfCss(printHtml) + QCF_STYLE + '.tab-lecture td .qcf{font-size:1.3em}.tab-bloc{padding:0 2px}' + cssCoran);
   }

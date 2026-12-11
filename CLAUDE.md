@@ -53,7 +53,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   (`.titre-arabe`, doré #9a7b3c, plus petit ; police KFGQPC si le texte cite le Coran). Pareil à l'impression (impression.js).
 - « Chapitre N » au-dessus du titre ; exercices toujours affichés sous le texte.
 - Ctrl+P = « Imprimer le texte avec des exercices », directement en feuille vierge (aucune question, `_impressionDirecte`) ; Ctrl+S = idem pour PDF.
-- Bouton en haut à droite « ⎙ Imprimer pour un élève ou une classe » (`.btn-imp-dest`, `ouvrirImpressionDestinataire`) : fenêtre centrée,
+- Bouton en haut à droite ⎙ (sans texte, info-bulle « Imprimer pour un élève ou une classe ») (`.btn-imp-dest`, `ouvrirImpressionDestinataire`) : fenêtre centrée,
   « Un élève » (prénom avec suggestions, élèves de getEleves) ou « Une classe » (numéro) → copies nominatives (`imprimerCopiesEleves`).
 - Lignes `colonne:N` et `texte:serré` : commandes d'impression, masquées à
   l'écran, visibles dans le bouton ⓘ.
@@ -74,8 +74,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Numéro de page en bas, côté intérieur (gauche au recto, droite au verso) ; pour les copies
   d'une classe, le nom de l'élève prend cette place (`ajouterBandeEtNumeros`, `dupliquerPourCopies`).
   Pas ajouté au livret ni aux miniatures (`retournerHtml`).
-  Filigrane « Asso Va.& Vi.e » en quart de cercle, vert-gris très pâle (#c9d6cc), dans le coin bas gauche de chaque page
-  (`@bottom-left-corner`, image SVG `FILIGRANE_ASSO`).
+  Filigrane « Asso Va.& Vi.e » en quart de cercle, bleu-gris pâle (#b9c8da), rayon ~4,5 cm, coin bas gauche de chaque page
+  (élément fixe `.filigrane-asso`, peut passer sur le contenu, image SVG `FILIGRANE_ASSO`).
+- Recopier (`c:`) garde sa police d'écriture (pas KFGQPC), seulement agrandie (2,2em) dans un texte qui cite le Coran.
 - Livret (`creer-livret.html` → `livret.html`, lien « Obtenir un livret » dans
   le menu) : couvertures (1re et 4e) au vert du thème (`couleur` du Sheet),
   texte crème et doré, bande verticale comme sur le site.
