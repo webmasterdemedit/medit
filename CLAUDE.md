@@ -43,6 +43,11 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 
 ## Page texte
 
+- **Menu du haut** (toutes les pages sauf Suivi/Courriers, `.menu-haut` dans header.html) : « Thèmes » → `thèmes.html`,
+  « Textes » → `textes.html` (tous les textes, du plus récent au plus ancien, cartes `CartesTextes`).
+- **Menu gauche sur un texte** : seulement `#Thème` (lien vers la page du thème) + les textes de ce thème dans l'ordre des
+  chapitres, puis « Tous les textes → » ; les flèches ← → suivent aussi l'ordre du thème. Hors texte : liste complète comme avant.
+
 - On ne voit que le texte. Souris au bord **gauche** : menu (Thèmes, Mots-clés,
   Carnet, Obtenir un livret, Mes tentatives, puis liste des textes avec **recherche** (titre, thème, mots-clés,
   sans accents) tout en haut, filtre **niveau** au-dessus et

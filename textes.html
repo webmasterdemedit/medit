@@ -1,0 +1,58 @@
+<!-- textes.html -->
+<!DOCTYPE html>
+<html lang="fr" data-page="textes">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2d6a4f" />
+  <title>Les derniers textes - Qiraat</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>◆</text></svg>" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Georgia:wght@400;700&display=swap" rel="stylesheet" />
+
+
+  <script>
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/medit/header.html?v=202612120856', false);
+    xhr.send();
+    if (xhr.status === 200) {
+      document.write(xhr.responseText);
+    }
+  </script>
+</head>
+<body>
+
+  <div class="page page-blog">
+    <h1 class="k-titre">Les derniers textes</h1>
+    <p class="sous-titre-page k-sous-titre">Du plus récent au plus ancien. Cliquez sur un texte pour le lire.</p>
+    <div id="contenu">
+      <div class="loader" id="loader"><div class="spinner"></div><p>Chargement des textes...</p></div>
+    </div>
+  </div>
+
+  <script src="/medit/config.js?v=202612120856"></script>
+  <script src="/medit/data-manager.js?v=202612120856"></script>
+  <script src="/medit/qcf.js?v=202612120856"></script>
+  <script src="/medit/impression.js?v=202612120856"></script>
+  <script src="/medit/cartes-textes.js?v=202612120856"></script>
+
+  <script>
+    function chargerDerniers() {
+      DataManager.charger().then(function(data) {
+        var textes = ((data && (data.textes || data.tousLesTextes)) || []).slice();
+        textes.sort(function(a, b) {
+          var da = a.date ? new Date(a.date).getTime() : 0, db = b.date ? new Date(b.date).getTime() : 0;
+          return db - da;
+        });
+        var c = document.getElementById('contenu');
+        if (!textes.length) { c.innerHTML = '<div class="k-vide"><h2>Aucun texte pour le moment</h2></div>'; return; }
+        c.innerHTML = '<div class="liste-textes-commune">' + textes.map(function(t) { return CartesTextes.carte(t, {}); }).join('') + '</div>';
+        CartesTextes.remplirVignettes(textes, c);
+      }).catch(function() {
+        document.getElementById('contenu').innerHTML = '<div class="k-vide"><h2>Chargement impossible</h2><p><a href="">Réessayer</a></p></div>';
+      });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', chargerDerniers); else chargerDerniers();
+  </script>
+
+</body>
+</html>

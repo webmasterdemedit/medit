@@ -1,5 +1,5 @@
 <!-- header.html -->
-<link rel="stylesheet" href="/medit/site.css?v=202612120600" />
+<link rel="stylesheet" href="/medit/site.css?v=202612120856" />
 
 <script>
   // Élève connecté à son espace (espace.html) sur cet appareil : le site lui reste fermé,
@@ -72,8 +72,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612120600'))
-    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612120600'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612120856'))
+    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612120856'); });
 }
 
 function allerAuDernierTexte(essai) {
@@ -193,7 +193,7 @@ function calculerNav() {
   textes.forEach(function(t) { if (String(t.id) === id) actuel = t; });
   navGlobale.precedent = navGlobale.suivant = null;
   if (!actuel) { majFleches(); return; }
-  var mode = localStorage.getItem('lecture_sommaire') || 'chrono';
+  var mode = 'theme';   // sur un texte : on navigue dans son thème
   var niv = localStorage.getItem('lecture_niveau') || '';
   var liste = textes;
   if (niv && niveauDe(actuel) === niv) liste = liste.filter(function(t) { return niveauDe(t) === niv; });
@@ -231,7 +231,6 @@ function htmlNavSite() {
     return '<a href="' + href + '"' + (ici === href ? ' class="actuel"' : '') + '>' + txt + '</a>';
   }
   var html = '<div class="som-nav">'
-    + l('/medit/thèmes.html', 'Thèmes')
     + l('/medit/mots-cles.html', 'Mots-clés')
     + l('/medit/carnet.html', 'Carnet')
     + l('/medit/creer-livret.html', 'Obtenir un livret')
@@ -256,7 +255,16 @@ function afficherSommaire(mode) {
       + (String(t.id) === String(idActuel) ? ' class="actuel"' : '') + '>' + echapSom(String(t.titre || '').replace(/^\s*(\d+)\s+/, '$1. ')) + '</a>';
   }
   var html = htmlNavSite();
-  if (textes.length) {
+  // Sur un texte : le menu ne montre que les textes de son thème (navigation dans le thème)
+  var actuelT = null;
+  if (idActuel) textes.forEach(function(t) { if (String(t.id) === String(idActuel)) actuelT = t; });
+  if (actuelT) {
+    var catA = actuelT.categorie || '';
+    html += '<div class="som-liste som-theme"><a class="som-cat" href="/medit/thème.html?cat=' + encodeURIComponent(catA) + '">'
+      + '<span class="d">#</span>' + echapSom(catA || 'Sans thème') + '</a>';
+    trierDansCategorie(textes.filter(function(t) { return (t.categorie || '') === catA; })).forEach(function(t) { html += lien(t); });
+    html += '<a class="som-tous" href="/medit/textes.html">Tous les textes →</a></div>';
+  } else if (textes.length) {
     // Recherche d'un texte (titre, thème, mots-clés), tout en haut
     html += '<div class="som-recherche"><input type="search" id="somRecherche" placeholder="Rechercher un texte…" '
       + 'autocomplete="off" oninput="filtrerSommaire(this.value)" value="' + echapSom(window._rechSom || '') + '"></div>';
@@ -438,6 +446,16 @@ document.addEventListener('DOMContentLoaded', function() {
   if (h.classList.contains('redirection-accueil')) { allerAuDernierTexte(); return; }
 
   synchroniserTextes();
+
+  // Menu du haut : Thèmes · Textes
+  if (!/^(registre|courriers)$/.test(h.getAttribute('data-page') || '')) {
+    var ici = decodeURIComponent(location.pathname), mh = document.createElement('nav');
+    mh.className = 'menu-haut';
+    mh.innerHTML = [['/medit/thèmes.html', 'Thèmes'], ['/medit/textes.html', 'Textes']].map(function(x) {
+      return '<a href="' + x[0] + '"' + (ici === x[0] ? ' class="actuel"' : '') + '>' + x[1] + '</a>';
+    }).join('<span class="sep">·</span>');
+    document.body.insertBefore(mh, document.body.firstChild);
+  }
 
   // Pied de page (toutes les pages)
   var pied = document.createElement('footer');
