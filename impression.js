@@ -453,6 +453,7 @@ function placerFiligraneAsso(iframe) {
   // Dernière page de chaque élève (chaque copie), ou du document
   var blocs = doc.querySelectorAll('.copie-eleve');
   if (!blocs.length) blocs = [doc.querySelector('.page') || doc.body];
+  doc.body.style.position = 'relative';
   Array.prototype.forEach.call(blocs, function(bloc) {
     if (bloc !== doc.body) bloc.style.position = 'relative';
     else doc.body.style.position = 'relative';
@@ -476,14 +477,26 @@ function placerFiligraneAsso(iframe) {
     var derniere = Math.max(0, Math.ceil(total / pageH - 0.001) - 1) * pageH;
     var tmp = doc.createElement('div'); tmp.innerHTML = FILIGRANE_SVG;
     var svg = tmp.firstChild;
-    // SVG ajouté dans le flux, à la fin du bloc, remonté ou descendu (marge) jusqu'en bas de la dernière page ;
-    // à gauche, il touche le bord du papier (marge 1,7 cm). Positions en coordonnées du flux (sans les sauts).
-    var finFlux = derniere + pageH - decalage - 6 * mm;   // 6 mm de marge de sécurité (dessin prolongé d'autant)
-    svg.style.display = 'block'; svg.style.position = 'relative';
-    svg.style.marginLeft = (-17 * mm) + 'px';
-    svg.style.marginTop = (finFlux - 1 * mm - finContenu) + 'px';
-    svg.style.marginBottom = (-1 * mm) + 'px';
-    bloc.appendChild(svg);
+    // Posé hors du flux (position absolue sur <body>) : il ne pousse rien, donc jamais de page vide,
+    // même si on change l'échelle ou le zoom. Repère : bas de la dernière page du bloc, 6 mm de sécurité.
+    var rb = doc.body.getBoundingClientRect();
+    var gauche = (r0.left - rb.left - 17 * mm) + 'px';
+    var bas = (r0.top - rb.top) + total;   // fin du contenu
+    var haut = Math.max(bas, (r0.top - rb.top) + derniere + pageH - 6 * mm - 1 * mm);
+    svg.style.cssText += ';display:block;position:absolute;left:' + gauche + ';top:' + haut + 'px;margin:0;pointer-events:none';
+    // Autre échelle que 100 % (largeur de page différente de 176 mm) : la place du bas de page n'est plus
+    // la bonne ; on montre alors une copie posée juste sous la fin du texte (jamais de page en plus).
+    var svg2 = svg.cloneNode(true);
+    svg.classList.add('fa-100'); svg2.classList.add('fa-autre');
+    svg2.style.top = Math.max(0, bas - 1 * mm) + 'px';
+    doc.body.appendChild(svg2);
+    if (!doc.getElementById('fa-echelle')) {
+      var st = doc.createElement('style'); st.id = 'fa-echelle';
+      st.textContent = '.filigrane-asso.fa-autre{display:none!important}'
+        + '@media print and (max-width:174mm),print and (min-width:178mm){.filigrane-asso.fa-100{display:none!important}.filigrane-asso.fa-autre{display:block!important}}';
+      doc.head.appendChild(st);
+    }
+    doc.body.appendChild(svg);
   });
   iframe.style.width = w0; iframe.style.height = h0;
 }
@@ -1308,7 +1321,7 @@ body {
 .copier-cases { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: row-reverse; flex-wrap: wrap;
   align-items: flex-end; justify-content: flex-start; overflow: hidden;
   font-family: 'Playpen Sans Arabic', 'Janna LT Bold', 'Traditional Arabic', 'Amiri', serif;
-  font-size: 1.3em; line-height: 1.15; height: 1.35em; position: relative; z-index: 2; }
+  font-size: 1.1em; line-height: 1.15; height: 1.35em; position: relative; z-index: 2; }
 .copier-case { display: inline-flex; align-items: flex-end; flex: 0 0 auto; margin-left: .35em; direction: rtl; }
 /* Exercices en arabe (c:, pnt:) : numéro à droite, en chiffres arabes */
 .exo-ligne.exo-ligne-ar { flex-direction: row-reverse; }
@@ -1651,7 +1664,7 @@ body { font-size: 12pt; }
 .bandeau-titre .meta-niveau .meta-sep { color:#9a7b3c; margin:0 4px; }
 
 /* Relier : plus serré, mêmes espacements à gauche et à droite */
-.relier-lignes-grid { align-items:flex-start !important; }
+.relier-lignes-grid { align-items:center !important; }
 .relier-col-lignes { gap:2px !important; justify-content:flex-start !important; }
 .relier-ligne-item { padding:0 !important; min-height:0 !important; line-height:1.35; }
 
@@ -1704,7 +1717,7 @@ body { font-size: 12pt; }
 /* Recopier : le modèle utilise la même police pointillée et la même taille que la copie */
 .copier-texte-arabe {
   font-family: 'KFGQPC Alphabet Dotted', 'Janna LT Bold', 'Traditional Arabic', serif !important;
-  font-size: 1.3em !important;
+  font-size: 1.1em !important;
   line-height: 1.3 !important;
   color: #000 !important;
   -webkit-text-stroke: 2px #000;
@@ -2475,7 +2488,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
     printHtml = qcfConvertir(printHtml);
     // Texte qui cite le Coran : l'arabe écrit en police KFGQPC (comme html.avec-coran sur le site)
     var cssCoran = printHtml.indexOf('class="qcf') !== -1
-      ? "html body .arabe,html body [lang=\"ar\"],html body .titre-arabe{font-family:'kwh-hafs','Janna LT Bold',serif !important;font-weight:normal !important}.paragraphe .arabe{line-height:1.6}.titre-arabe{font-size:19.2pt !important}.qcf-verset .qcf{font-size:16.9pt !important}html body .exo-num-inline,html body .exo-num-inline .arabe,html body .copier-case-num,html body .copier-case-num .arabe{font-family:'Janna LT Bold',serif !important;font-weight:bold !important}html body .copier-texte-arabe,html body .copier-cases{font-family:'Playpen Sans Arabic','Janna LT Bold',serif !important}html body .copier-texte-arabe .arabe,html body .copier-cases .arabe{font-family:inherit !important}html body .copier-texte-arabe,html body .copier-cases{font-size:1.54em !important;-webkit-text-stroke:0 !important;text-shadow:none !important;line-height:1.5 !important}html body .copier-cases{height:1.6em !important}"
+      ? "html body .arabe,html body [lang=\"ar\"],html body .titre-arabe{font-family:'kwh-hafs','Janna LT Bold',serif !important;font-weight:normal !important}.paragraphe .arabe{line-height:1.6}.titre-arabe{font-size:19.2pt !important}.qcf-verset .qcf{font-size:16.9pt !important}html body .exo-num-inline,html body .exo-num-inline .arabe,html body .copier-case-num,html body .copier-case-num .arabe{font-family:'Janna LT Bold',serif !important;font-weight:bold !important}html body .copier-texte-arabe,html body .copier-cases{font-family:'Playpen Sans Arabic','Janna LT Bold',serif !important}html body .copier-texte-arabe .arabe,html body .copier-cases .arabe{font-family:inherit !important}html body .copier-texte-arabe,html body .copier-cases{font-size:1.3em !important;-webkit-text-stroke:0 !important;text-shadow:none !important;line-height:1.5 !important}html body .copier-cases{height:1.6em !important}"
       : '';
     printHtml = printHtml.replace('<style>', '<style>' + qcfCss(printHtml) + QCF_STYLE + '.tab-lecture td .qcf{font-size:1.3em}.tab-bloc{padding:0 2px}' + cssCoran);
   }
