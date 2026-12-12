@@ -107,6 +107,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Mots français d'une ligne `c:` (traduction) reconnus tout seuls : police du texte, italique, un peu plus petits, sans le gras
   de l'arabe (`copier-fr`) ; les cases laissent la place de l'arabe ET du français (le français y est en transparent).
 - Les mots arabes de `i:` et des cases `c:` ne reçoivent pas le ×1,5 de l'arabe à l'impression (même taille qu'à l'écran).
+- Arabe dans toutes les questions (`.exo .arabe`) : même taille que Recopier (1,3em ; 1,54em dans un texte qui cite le Coran) ; numéros d'exercice inchangés (1,9em).
 - Bouton **✎** (outils à droite, mode enseignant) : ouvre le fichier texte sur le PC via le lien `kwh-ouvrir:Thème/fichier.txt`
   (`ouvrirFichierPC`, champ `fichier` = colonne AD NomFichier, renvoyé par Code.gs). Windows le reconnaît après avoir lancé une fois
   `installer-bouton-ouvrir.cmd` + `ouvrir-kwh.ps1` (hors dépôt, envoyés à l'enseignant) : dossier `G:\Mon Drive\MES LIVRETS`,

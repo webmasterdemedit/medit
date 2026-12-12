@@ -1596,10 +1596,11 @@ body { font-size: 12pt; }
   color:#7a705f; border-top:0.6px solid #1a1712;
 }
 
-/* Arabe un peu plus grand dans les exercices */
+/* Arabe des exercices : même taille que les mots de « Recopier » (numéros d'exercice inchangés) */
 .exo .arabe, .exo [lang="ar"], .memo-item .arabe {
-  font-size: 1.9em !important; line-height: 1.2;
+  font-size: 1.3em !important; line-height: 1.2;
 }
+.exo .exo-num-inline .arabe { font-size: 1.9em !important; }
 
 /* Tableaux Ncol : peuvent se couper entre deux pages, ligne par ligne */
 .exo.exo-col { break-inside: auto !important; page-break-inside: auto !important; }
@@ -2488,7 +2489,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
     printHtml = qcfConvertir(printHtml);
     // Texte qui cite le Coran : l'arabe écrit en police KFGQPC (comme html.avec-coran sur le site)
     var cssCoran = printHtml.indexOf('class="qcf') !== -1
-      ? "html body .arabe,html body [lang=\"ar\"],html body .titre-arabe{font-family:'kwh-hafs','Janna LT Bold',serif !important;font-weight:normal !important}.paragraphe .arabe{line-height:1.6}.titre-arabe{font-size:19.2pt !important}.qcf-verset .qcf{font-size:16.9pt !important}html body .exo-num-inline,html body .exo-num-inline .arabe,html body .copier-case-num,html body .copier-case-num .arabe{font-family:'Janna LT Bold',serif !important;font-weight:bold !important}html body .copier-texte-arabe,html body .copier-cases{font-family:'Playpen Sans Arabic','Janna LT Bold',serif !important}html body .copier-texte-arabe .arabe,html body .copier-cases .arabe{font-family:inherit !important}html body .copier-texte-arabe,html body .copier-cases{font-size:1.54em !important;-webkit-text-stroke:0 !important;text-shadow:none !important;line-height:1.5 !important}html body .copier-cases{height:1.6em !important}"
+      ? "html body .arabe,html body [lang=\"ar\"],html body .titre-arabe{font-family:'kwh-hafs','Janna LT Bold',serif !important;font-weight:normal !important}.paragraphe .arabe{line-height:1.6}.titre-arabe{font-size:19.2pt !important}.qcf-verset .qcf{font-size:16.9pt !important}html body .exo-num-inline,html body .exo-num-inline .arabe,html body .copier-case-num,html body .copier-case-num .arabe{font-family:'Janna LT Bold',serif !important;font-weight:bold !important}html body .copier-texte-arabe,html body .copier-cases{font-family:'Playpen Sans Arabic','Janna LT Bold',serif !important}html body .copier-texte-arabe .arabe,html body .copier-cases .arabe{font-family:inherit !important}html body .copier-texte-arabe,html body .copier-cases{font-size:1.54em !important;-webkit-text-stroke:0 !important;text-shadow:none !important;line-height:1.5 !important}html body .copier-cases{height:1.6em !important}html body .exo .arabe,html body .memo-item .arabe{font-size:1.54em !important}html body .exo .exo-num-inline .arabe{font-size:1.9em !important}"
       : '';
     printHtml = printHtml.replace('<style>', '<style>' + qcfCss(printHtml) + QCF_STYLE + '.tab-lecture td .qcf{font-size:1.3em}.tab-bloc{padding:0 2px}' + cssCoran);
   }
