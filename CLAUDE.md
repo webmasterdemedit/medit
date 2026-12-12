@@ -231,6 +231,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
     Nom du fichier PDF : « Prénom NOM - Nom du bouton » (ou « Classe 17 - … ») : le titre
     de la page est changé le temps de l'impression (Chrome nomme le PDF d'après lui).
 - `courriers.html` = **Courriers aux parents** (absente des menus, lien depuis le Suivi) :
+  Lien « ? rappel des raisons » (étape 1) → `aide-courriers.html` : feuille imprimable, chaque courrier (code data-m) et ses raisons possibles, en tirets.
   formulaire → lettre A4 (en-tête Association Va & Vie, 145 rue Gabriel Péri 93200 Saint-Denis,
   assvavie@gmail.com, tél. de l'enseignant 06 66 26 20 59 ; pied de page identique), aperçu en direct,
   PDF avec une lettre par élève (prénom NOM, code requis), pour **un seul élève** (liste « Élève ») ou une lettre sans nom.
