@@ -83,7 +83,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Filigrane « Asso Va.& Vi.e » en quart de cercle (rayon ~4,8 cm, Cormorant SC, bleu-gris à peine visible #eef2f6),
   centré sur le coin bas gauche du papier, **sur la dernière page de chaque élève** (chaque copie ; sinon du document), arc en quart de cercle parfait (rayon 5 cm) posé sur la marge du bas (Chrome coupe ce qui dépasse dans la marge), texte juste au-dessus (`placerFiligraneAsso`,
   appelée juste avant print : pagination simulée, SVG `FILIGRANE_SVG` posé en position absolue sur body, hors du flux → jamais de page vide ; à une autre échelle que 100 % (media query sur la largeur de page), une copie `.fa-autre` posée juste sous la fin du texte le remplace ; marqueur meta posé par ajouterBandeEtNumeros).
-- Recopier (`c:`) garde sa police d'écriture (pas KFGQPC) ; modèle et cases à 1,3em, 1,54em dans un texte qui cite le Coran ; modèle à trait fin (contour 0,6 px, sans ombre).
+- Recopier (`c:`) garde sa police d'écriture (pas KFGQPC) ; modèle et cases à 1,3em, 1,54em dans un texte qui cite le Coran ; modèle à trait fin (contour 0,6 px, sans ombre) ; cases deux fois plus longues que le mot (mot écrit deux fois en transparent).
 - Relier (`l:`) : la colonne de droite est centrée verticalement sur celle de gauche.
 - Copies d'une classe : en bas, « Prénom · classe · n° de page ».
 - Bouton « Imprimer sans en-tête » (outils à droite, remplace « Imprimer le texte avec des exercices », gardé caché pour Ctrl+P) :

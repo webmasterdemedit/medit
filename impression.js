@@ -2199,7 +2199,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       // Cases numérotées à gauche de la flèche : 1 [place du mot] 2 [place du mot]… autant qu'il en tient
       printHtml += '    <span class="copier-cases">';
       for (var cc = 1; cc <= 16; cc++) {
-        printHtml += '<span class="copier-case"><span class="copier-case-num">' + chiffresArabes(cc) + '</span><span class="copier-case-mot">' + (motFr ? '<span class="copier-fr">' + motFr + '</span>' : '') + motArabe + '</span></span>';
+        printHtml += '<span class="copier-case"><span class="copier-case-num">' + chiffresArabes(cc) + '</span><span class="copier-case-mot">' + (motFr ? '<span class="copier-fr">' + motFr + '</span>' : '') + motArabe + motArabe + '</span></span>';   // mot deux fois (transparent) : case deux fois plus longue
       }
       printHtml += '    </span>';
       printHtml += '    <span class="copier-fleche-apres">';
