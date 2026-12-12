@@ -203,7 +203,11 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
     textes cochés par thème avec recherche, « déjà distribué » signalé ; une fiche par élève et par texte,
     une minute d'écart par texte dans l'ordre coché), tableau en PDF ;
     classe choisie : Tableau des notes (PDF, paysage), Bilan de classe (PDF) ;
-    élève choisi : Relevé de notes, Bulletin de suivi, Progression par thème (PDF + aperçu).
+    élève choisi : Relevé de notes (chaque fiche), Bulletin de suivi (par thème : barre de progression + appréciations ;
+    l'ancien « Progression par thème » y est fusionné, aperçu gardé), **Fiches non reçues** (`fichesManquantes` : fiches
+    distribuées à sa classe qu'il n'a pas eues — pas de ligne, Abs ou sans note —, « reçue par N/M » élèves, comparaison
+    avec la moyenne de la classe). Raccourci **Ctrl+Maj++ ou Alt++** = « Ajouter pour un élève ». Formulaires d'ajout :
+    date vide par défaut (vide = aujourd'hui), plus de case lecture pratique (réservée au bouton Leçon Madaniyya).
     Barre : piste = textes du thème, remplie jusqu'aux distribués ; vert = points acquis
     (moyenne des évaluations /20), rouge pâle = non atteints, gris = sans évaluation.
     Toujours des PDF, jamais de tableur ; pas de vocabulaire dans le suivi.

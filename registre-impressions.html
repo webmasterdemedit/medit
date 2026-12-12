@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612112020', false);
+    xhr.open('GET', '/medit/header.html?v=202612120536', false);
     xhr.send();
     if (xhr.status === 200) { document.write(xhr.responseText); }
   </script>
@@ -45,7 +45,7 @@
         <!-- Boutons à droite, au besoin -->
         <aside class="suivi-outils">
           <button class="k-btn msg-btn" onclick="ouvrirMessages()">Messages <span class="msg-badge" id="msgBadge" hidden></span></button>
-          <button class="k-btn" onclick="ouvrirAjout()">＋ Ajouter pour un élève</button>
+          <button class="k-btn" onclick="ouvrirAjout()" title="Raccourci : Ctrl + Maj + +  (ou Alt + +)">＋ Ajouter pour un élève</button>
           <button class="k-btn" onclick="ouvrirAjoutClasse()">＋ Ajouter pour une classe</button>
           <div id="outilsClasse" class="suivi-outils-eleve">
             <div class="suivi-outils-titre" id="titreClasse"></div>
@@ -57,7 +57,7 @@
             <div class="suivi-outils-titre" id="titreEleve"></div>
             <button class="k-btn" onclick="releveDeNotes()">Relevé de notes (PDF)</button>
             <button class="k-btn" onclick="bulletinEleve()">Bulletin de suivi (PDF)</button>
-            <button class="k-btn" onclick="progressionPdf()">Progression par thème (PDF)</button>
+            <button class="k-btn" onclick="fichesManquantes()">Fiches non reçues (PDF)</button>
             <button class="k-btn" onclick="ouvrirMessages(fEleve.value)">Message à la famille</button>
             <button class="k-btn" onclick="ouvrirLeconLivret()">＋ Leçon Madaniyya finie</button>
             <button class="k-btn" onclick="livretElevePdf()">Méthode Madaniyya de l'élève (PDF)</button>
@@ -77,8 +77,8 @@
     </div>
   </div>
 
-  <script src="/medit/config.js?v=202612112020"></script>
-  <script src="/medit/data-manager.js?v=202612112020"></script>
+  <script src="/medit/config.js?v=202612120536"></script>
+  <script src="/medit/data-manager.js?v=202612120536"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -666,16 +666,14 @@
         .map(function(e) {
           return '<option value="' + esc(e.nomComplet) + '"' + (e.nomComplet === el ? ' selected' : '') + '>' + esc(affNom(e.nomComplet)) + ' · ' + esc(libClasse(e.classe)) + '</option>';
         }).join('');
-      var aujourd = new Date().toISOString().slice(0, 10);
       encart.innerHTML = '<div class="suivi-encart">'
         + '<div class="suivi-encart-titre">ajouter une impression pour un élève<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
         + '<div class="suivi-form">'
         +   '<label>Élève <select id="aEleve"><option value="">—</option>' + optEleves + '</select></label>'
-        +   '<label>Date <input id="aDate" type="date" value="' + aujourd + '"></label>'
+        +   '<label>Date <input id="aDate" type="date" value=""></label>'
         +   '<label class="large">Texte <select id="aTexte" onchange="majAjoutLivret()"><option value="">—</option>' + optTextes + '</select></label>'
         +   '<label>Impression <select id="aMode">' + OPT_MODES + '</select></label>'
         +   '<label><span id="aNoteLib">Note</span> <input id="aNote" placeholder="15, TB, A, Abs…"></label>'
-        +   '<label id="aLectureLbl" hidden>Lecture pratique (page-lignes) <input id="aLecture" placeholder="43-5"></label>'
         +   '<label class="large">Appréciation <input id="aAppr"></label>'
         + '</div>'
         + '<div class="suivi-encart-actions"><button class="k-btn bi-ok" onclick="enregistrerAjout()">Enregistrer</button></div>'
@@ -684,7 +682,6 @@
 
     function majAjoutLivret() {
       var livret = aTexte.value === ID_LIVRET;
-      aLectureLbl.hidden = !livret;
       aNoteLib.textContent = livret ? 'Dernier chapitre réussi' : 'Note';
       aNote.placeholder = livret ? '1 à ' + CHAPITRES_LIVRET.length : '15, TB, A, Abs…';
     }
@@ -698,7 +695,7 @@
       ajouterLignes([{
         id: 'imp_' + Date.now(), date: d.toISOString(), compte: 'enseignant', eleve: nom, classe: classeDe(nom),
         texteId: tid, titre: t.titre || '', theme: t.categorie || '', niveau: String(t.niveau == null ? '' : t.niveau),
-        mode: aMode.value, note: tid === ID_LIVRET ? ecrireLivret(aNote.value, aLecture.value) : normaliserNote(aNote.value), appreciation: (aAppr.value || '').trim()
+        mode: aMode.value, note: tid === ID_LIVRET ? ecrireLivret(aNote.value, '') : normaliserNote(aNote.value), appreciation: (aAppr.value || '').trim()
       }]);
       afficherAvis('Impression ajoutée pour ' + affNom(nom, ' ') + '.');
     }
@@ -711,12 +708,11 @@
       var optClasses = classesDisponibles().map(function(c) {
         return '<option value="' + esc(c) + '"' + (c === cl ? ' selected' : '') + '>' + esc(libClasse(c)) + ' (' + elevesDeClasse(c).length + ' élèves)</option>';
       }).join('');
-      var aujourd = new Date().toISOString().slice(0, 10);
       encart.innerHTML = '<div class="suivi-encart">'
         + '<div class="suivi-encart-titre">ajouter pour une classe<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
         + '<div class="suivi-form">'
         +   '<label>Classe <select id="cClasse" onchange="majListeTextesClasse()"><option value="">—</option>' + optClasses + '</select></label>'
-        +   '<label>Date <input id="cDate" type="date" value="' + aujourd + '"></label>'
+        +   '<label>Date <input id="cDate" type="date" value=""></label>'
         +   '<label>Impression <select id="cMode">' + OPT_MODES + '</select></label>'
         +   '<label class="large">Textes distribués <input id="cRecherche" type="search" placeholder="Rechercher un texte…" oninput="majListeTextesClasse()"></label>'
         + '</div>'
@@ -894,19 +890,16 @@
     function bulletinEleve() {
       var el = fEleve.value, lignes = lignesEleve();
       if (!lignes.length) { alert('Aucune impression pour cet élève.'); return; }
-      var parTheme = {};
-      lignes.forEach(function(e) { var k = e.theme || 'Sans thème'; (parTheme[k] = parTheme[k] || []).push(e); });
-      var totalParTheme = {}; textes.forEach(function(t) { var k = t.categorie || 'Sans thème'; totalParTheme[k] = (totalParTheme[k] || 0) + 1; });
-      var corps = Object.keys(parTheme).sort(function(a, b) { return a.localeCompare(b, 'fr'); }).map(function(k) {
-        var l = parTheme[k], faits = {}; l.forEach(function(e) { faits[e.texteId] = true; });
-        var nb = Object.keys(faits).length, tot = Math.max(totalParTheme[k] || 0, nb);
+      var corps = progressionParTheme(lignes).map(function(p) {
+        var l = p.lignes, bl = bilanLettres(l);
         var appr = l.filter(function(e) { return e.appreciation; }).map(function(e) { return e.appreciation; }).slice(-2).join(' · ');
-        return '<tr><td class="th">' + esc(k) + '</td><td class="n">' + nb + ' / ' + tot + '</td><td class="n">' + fmtMoyenne(moyenne(l)) + '</td>'
-          + '<td class="n">' + mentionHtml(l) + '</td><td class="n petit">' + esc(resumeCompetences(l).texte || '—') + '</td><td class="a">' + esc(appr) + '</td></tr>';
+        return '<tr><td class="th">' + esc(p.theme) + '</td><td class="cbarre">' + barreProgression(p) + '</td><td class="n">' + p.faits + ' / ' + p.total + '</td>'
+          + '<td class="n">' + fmtMoyenne(p.moyenne) + '</td><td class="n">' + (bl.mention ? mentionHtml(l) : '—') + '</td>'
+          + '<td class="n petit">' + esc(resumeCompetences(l).texte || '—') + '</td><td class="a">' + esc(appr) + '</td></tr>';
       }).join('');
       documentPdf('Bulletin de suivi', affNom(el, ' ') + ' - Bulletin de suivi', ficheEleve(el, periodeDe(lignes)),
-        '<th>Thème</th><th>Textes</th><th>Évaluations</th><th>Exercices</th><th>Lectures</th><th>Appréciations récentes</th>', corps,
-        blocMoyenne(lignes, el) + LEGENDE_NOTES + SIGNATURES_ELEVE);
+        '<th>Thème</th><th>Progression</th><th>Textes</th><th>Évaluations</th><th>Exercices</th><th>Lectures</th><th>Appréciations récentes</th>', corps,
+        LEGENDE_BARRE + blocMoyenne(lignes, el) + LEGENDE_NOTES + SIGNATURES_ELEVE, { paysage: true });
     }
 
     // ---------------- Outils de l'élève choisi ----------------
@@ -960,19 +953,39 @@
         + (lignesHtml ? lignesHtml + LEGENDE_BARRE : '<p class="suivi-vide">Aucun texte pour cet élève.</p>') + '</div>';
     }
 
-    function progressionPdf() {
-      var el = fEleve.value, lignes = lignesEleve(), prog = progressionParTheme(lignes);
-      if (!prog.length) { alert('Aucun texte pour cet élève.'); return; }
-      var corps = prog.map(function(p) {
-        var bl = bilanLettres(p.lignes), rc = resumeCompetences(p.lignes).texte;
-        return '<tr><td class="th">' + esc(p.theme) + '</td><td class="cbarre">' + barreProgression(p) + '</td>'
-          + '<td class="n">' + p.faits + ' / ' + p.total + '</td><td class="n">' + fmtMoyenne(p.moyenne) + '</td>'
-          + '<td class="n">' + (bl.mention ? mentionHtml(p.lignes) : '—') + '</td><td class="n petit">' + esc(rc || '—') + '</td></tr>';
-      }).join('');
-      documentPdf('Progression par thème', affNom(el, ' ') + ' - Progression par thème', ficheEleve(el, periodeDe(lignes)),
-        '<th>Thème</th><th>Progression</th><th>Textes</th><th>Évaluations</th><th>Exercices</th><th>Lectures</th>', corps,
-        LEGENDE_BARRE + blocMoyenne(lignes, el) + LEGENDE_NOTES + SIGNATURES_ELEVE, { paysage: true });
+    // Fiches non reçues : textes distribués à sa classe que l'élève n'a pas eus (pas de fiche, ou Absent)
+    function fichesManquantes() {
+      var el = fEleve.value, c = classeDe(el), noms = elevesDeClasse(c), toutesC = lignesClasse(c), tx = textesDeLaClasse(c);
+      if (!tx.length) { alert('Aucune fiche distribuée à la classe ' + libClasse(c) + '.'); return; }
+      function recue(nom, tid) {
+        return toutesC.some(function(e) { return e.eleve === nom && e.texteId === tid && ['vide', 'abs'].indexOf(typeNote(normaliserNote(e.note))) === -1; });
+      }
+      var carte = carteTypes(), manq = [], parEleve = {};
+      noms.forEach(function(n) { parEleve[n] = tx.filter(function(t) { return !recue(n, t.texteId); }).length; });
+      tx.forEach(function(t) {
+        if (recue(el, t.texteId)) return;
+        var nb = noms.filter(function(n) { return recue(n, t.texteId); }).length;
+        manq.push('<tr><td class="tf">' + esc(TYPES[carte[c + '|' + t.texteId] || carte[t.texteId]] || '—') + '</td><td class="d">' + esc(dateFr(t.date, true)) + '</td>'
+          + '<td class="th">' + esc(t.theme || '') + '</td><td><b>' + esc(sansNum(t.titre)) + '</b></td><td class="c">' + esc(t.niveau) + '</td>'
+          + '<td class="n">' + nb + ' / ' + noms.length + '</td></tr>');
+      });
+      var moi = parEleve[el] || 0;
+      var vals = noms.map(function(n) { return parEleve[n]; }), moy = vals.reduce(function(a, b) { return a + b; }, 0) / (vals.length || 1);
+      var moins = vals.filter(function(v) { return v < moi; }).length;
+      var synth = '<table class="synthese"><thead><tr><th>Fiches distribuées à la classe</th><th>Reçues par l\'élève</th><th>Non reçues</th><th>Non reçues, moyenne de la classe</th></tr></thead>'
+        + '<tbody><tr><td>' + tx.length + '</td><td>' + (tx.length - moi) + '</td><td><b>' + moi + '</b></td><td>' + moy.toFixed(1).replace('.', ',')
+        + '<div class="t">' + moins + ' élève' + (moins > 1 ? 's' : '') + ' sur ' + noms.length + ' en ont manqué moins</div></td></tr></tbody></table>';
+      documentPdf('Fiches non reçues', affNom(el, ' ') + ' - Fiches non reçues', ficheEleve(el, periodeDe(toutesC)),
+        '<th>Type</th><th>Date</th><th>Thème</th><th>Texte</th><th>Niv.</th><th>Reçue par</th>',
+        manq.length ? manq.join('') : '<tr><td colspan="6" class="c">Toutes les fiches distribuées à la classe ont été reçues.</td></tr>',
+        synth + '<p class="t">Non reçue = pas de fiche pour l\'élève, ou fiche notée Absent (Abs ou sans note). « Reçue par » = élèves de la classe qui l\'ont eue.</p>' + SIGNATURES_ELEVE);
     }
+
+    // Raccourci : Ctrl + Maj + +  (ou Alt + +) = Ajouter pour un élève
+    document.addEventListener('keydown', function(e) {
+      var plus = e.key === '+' || e.key === '=' || e.code === 'NumpadAdd' || e.code === 'Equal';
+      if (plus && ((e.ctrlKey && e.shiftKey) || (e.altKey && !e.ctrlKey))) { e.preventDefault(); ouvrirAjout(); }
+    });
 
     // Relevé de notes : document au style de l'impression, à enregistrer en PDF
     function releveDeNotes() {
