@@ -164,6 +164,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 ## Page thème
 
 - Sommaire divisé par niveau, comme le sommaire des livrets (`livret.html`).
+- `thèmes.html` (« Thèmes » du menu du haut) : seulement les #thèmes à la suite (`.nuage-themes`, Cormorant SC vert, # doré).
 
 ## Synchronisation avec le Drive
 
