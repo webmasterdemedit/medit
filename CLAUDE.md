@@ -114,8 +114,10 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   texte crème et doré, bande verticale comme sur le site.
 - **Commander le livret** (livret.html, bouton vert « Commander · prix » à côté d'Imprimer, une fois le livret prêt) : fenêtre façon
   boutique (couverture, prix à l'exemplaire, leçons/pages, format), quantité, retrait à un point de `CONFIG.COMMANDE.retraits` (pour l'instant l'association Va & Vie) ou envoi (+5 €), nom, tél., e-mail,
-  adresse, message → e-mail tout rédigé (mailto) vers `CONFIG.COMMANDE.email` (adresse de l'auteur) avec le lien du livret ; paiement à la réception.
-  Prix = base + parPage × pages, arrondi à x,90 € (`CONFIG.COMMANDE` dans config.js). Pas encore d'Amazon.
+  adresse, message → `SCRIPT_URL?action=commande&d=JSON` (Code.gs `actionCommande` : onglet « Commandes » créé tout seul, n° C-AAMMJJ-HHMMSS,
+  statut « À payer », e-mail à l'auteur + confirmation au client). Puis « Payer maintenant » vers paypal.me/<CONFIG.COMMANDE.paypal>/<total>EUR
+  (vide = paiement à la réception). Si le script ne répond pas : secours mailto vers `CONFIG.COMMANDE.email`. Impression et envoi faits par l'auteur.
+  Prix = base + parPage × pages, arrondi à x,90 € (`CONFIG.COMMANDE`).
 
 - **Fond de la feuille** : blanc pur (#ffffff), plus de teinte beige.
 - Arabe à l’impression : même police que le site (fichier `fonts/Janna LT Bold.ttf`, déclaré par @font-face dans impression.js ; sans lui l’imprimante prenait une police de remplacement). Le reste de l’impression garde sa police (Georgia).

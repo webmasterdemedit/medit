@@ -16,7 +16,7 @@
        Le livret est découpé en vraies pages A4 par le script :
        chaque page porte son en-tête et son numéro.
        ============================================================ -->
-  <link rel="stylesheet" href="/medit/page-livret.css?v=202612131553" />
+  <link rel="stylesheet" href="/medit/page-livret.css?v=202612131559" />
 </head>
 <body>
 
@@ -36,10 +36,10 @@
   </div>
   <div id="mesure"></div>
 
-  <script src="/medit/config.js?v=202612131553"></script>
-  <script src="/medit/data-manager.js?v=202612131553"></script>
-  <script src="/medit/qcf.js?v=202612131553"></script>
-  <script src="/medit/impression.js?v=202612131553"></script>
+  <script src="/medit/config.js?v=202612131559"></script>
+  <script src="/medit/data-manager.js?v=202612131559"></script>
+  <script src="/medit/qcf.js?v=202612131559"></script>
+  <script src="/medit/impression.js?v=202612131559"></script>
 
   <script>
     // ============================================================
@@ -687,7 +687,7 @@
         +   '<label id="fcAdrBloc" hidden>Adresse de livraison<textarea id="fcAdr" rows="2" autocomplete="street-address"></textarea></label>'
         +   '<label>Message (facultatif)<textarea id="fcMsg" rows="2"></textarea></label>'
         +   '<button class="fc-valider" type="submit">Valider la commande · <span id="fcTotal"></span></button>'
-        +   '<p class="fc-note">Paiement à la réception du livret. Vous recevrez une confirmation par e-mail.</p>'
+        +   '<p class="fc-note">' + (c.paypal ? 'Paiement en ligne juste après la commande.' : 'Paiement à la réception du livret.') + ' Vous recevrez une confirmation par e-mail.</p>'
         + '</form></div>';
       f.onclick = function(e) { if (e.target === f) fermerCommande(); };
       majPrixCommande();
@@ -711,18 +711,33 @@
       var c = (window.CONFIG && CONFIG.COMMANDE) || {}, t = totalCommande();
       var v = function(id) { return document.getElementById(id).value.trim(); };
       var titre = document.getElementById('barreTitre').textContent;
-      var corps = 'Bonjour,\n\nJe souhaite commander le livret suivant :\n\n'
-        + 'Livret : ' + titre + ' (' + COMMANDE.lecons + ' leçons, ' + COMMANDE.pages + ' pages)\n'
-        + 'Quantité : ' + t.q + ' × ' + euros(COMMANDE.prix) + '\n'
-        + 'Réception : ' + document.getElementById('fcMode').selectedOptions[0].text + '\n'
-        + 'Total : ' + euros(t.total) + '\n\n'
-        + 'Nom : ' + v('fcNom') + '\nTéléphone : ' + v('fcTel') + '\nE-mail : ' + v('fcMail') + '\n'
-        + (t.envoi ? 'Adresse : ' + v('fcAdr') + '\n' : '')
-        + (v('fcMsg') ? '\nMessage : ' + v('fcMsg') + '\n' : '')
-        + '\nLien du livret : ' + location.href + '\n';
-      location.href = 'mailto:' + (c.email || '') + '?subject=' + encodeURIComponent('Commande de livret : ' + titre) + '&body=' + encodeURIComponent(corps);
-      document.querySelector('#fenCommande .fc-form').innerHTML = '<div class="fc-merci"><b>Merci !</b><p>Votre messagerie s\'ouvre avec la commande déjà rédigée : il ne reste qu\'à l\'envoyer.</p>'
-        + '<p>Si rien ne s\'ouvre, écrivez à <a href="mailto:' + esc(c.email || '') + '">' + esc(c.email || '') + '</a>.</p></div>';
+      var d = { livret: titre, lecons: COMMANDE.lecons, pages: COMMANDE.pages, quantite: t.q,
+        prix: COMMANDE.prix.toFixed(2), total: t.total.toFixed(2),
+        reception: document.getElementById('fcMode').selectedOptions[0].text,
+        nom: v('fcNom'), tel: v('fcTel'), email: v('fcMail'), adresse: t.envoi ? v('fcAdr') : '', message: v('fcMsg'), lien: location.href };
+      var form = document.querySelector('#fenCommande .fc-form');
+      var btn = form.querySelector('.fc-valider'); btn.disabled = true; btn.textContent = 'Enregistrement de la commande…';
+      fetch(CONFIG.SCRIPT_URL + '?action=commande&d=' + encodeURIComponent(JSON.stringify(d)))
+        .then(function(r) { return r.json(); })
+        .then(function(rep) {
+          if (!rep || !rep.success) throw new Error((rep && rep.error) || 'refus');
+          var payer = c.paypal
+            ? '<a class="fc-valider fc-payer" href="https://www.paypal.me/' + encodeURIComponent(c.paypal) + '/' + t.total.toFixed(2) + 'EUR" target="_blank" rel="noopener">Payer maintenant · ' + euros(t.total) + '</a>'
+              + '<p class="fc-note">Paiement sécurisé par PayPal (carte bancaire acceptée). Indiquez le n° ' + esc(rep.numero) + ' en message.</p>'
+            : '<p>Le paiement se fait à la réception du livret.</p>';
+          form.innerHTML = '<div class="fc-merci"><b>Commande enregistrée</b><div class="fc-num">n° ' + esc(rep.numero) + '</div>'
+            + '<p>Merci ' + esc(d.nom) + ' ! Un e-mail de confirmation vous est envoyé à ' + esc(d.email) + '.</p>' + payer + '</div>';
+        })
+        .catch(function() {
+          // Secours : la commande part par e-mail, déjà rédigée
+          var corps = 'Bonjour,\n\nJe souhaite commander :\n\nLivret : ' + d.livret + ' (' + d.lecons + ' leçons, ' + d.pages + ' pages)\n'
+            + 'Quantité : ' + d.quantite + ' × ' + euros(COMMANDE.prix) + '\nRéception : ' + d.reception + '\nTotal : ' + euros(t.total) + '\n\n'
+            + 'Nom : ' + d.nom + '\nTéléphone : ' + d.tel + '\nE-mail : ' + d.email + '\n' + (d.adresse ? 'Adresse : ' + d.adresse + '\n' : '')
+            + (d.message ? '\nMessage : ' + d.message + '\n' : '') + '\nLien du livret : ' + d.lien + '\n';
+          location.href = 'mailto:' + (c.email || '') + '?subject=' + encodeURIComponent('Commande de livret : ' + titre) + '&body=' + encodeURIComponent(corps);
+          form.innerHTML = '<div class="fc-merci"><b>Presque fini</b><p>Votre messagerie s\'ouvre avec la commande déjà rédigée : il ne reste qu\'à l\'envoyer.</p>'
+            + '<p>Si rien ne s\'ouvre, écrivez à <a href="mailto:' + esc(c.email || '') + '">' + esc(c.email || '') + '</a>.</p></div>';
+        });
     }
     document.addEventListener('keydown', function(e) { if (e.key === 'Escape') fermerCommande(); });
 
