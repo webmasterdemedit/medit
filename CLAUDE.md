@@ -60,7 +60,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   **Par date / Par thème**) ; en « Par thème », le nom du thème est un lien vers `thème.html?cat=…`). Souris au bord **droit** : outils (☾ fond, ⎙ imprimer,
   ✍ note, ↗ partager, i informations : date de création en premier, puis colonnes et texte serré). Sur téléphone : boutons ☰ et ⋯ (un toucher).
 - **Bande verticale** à gauche du texte : `Kitab wa Hikmah · thème · niveau · #tags`
-  (ordre de l'en-tête d'impression) ; en fenêtre réduite (< 1000 px) elle passe
+  (ordre de l'en-tête d'impression) ; en fenêtre réduite (< 860 px, pour rester verticale avec le zoom du navigateur) elle passe
   en haut, à l'horizontale. Pas d'en-tête au survol sur grand écran.
 - Navigation ← → (flèches, clavier, articles en bas du texte) : chronologique en
   « Par date », ordre des chapitres de la catégorie en « Par thème » (arrêt au
