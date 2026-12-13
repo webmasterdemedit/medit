@@ -5,9 +5,9 @@
 <link rel="apple-touch-icon" href="/medit/icones/icone-192.png" />
 <script>
   // Application installable (Chrome / Edge : « Installer Kitab wa Hikmah ») + pages consultables sans internet
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612131749', { scope: '/medit/' }).catch(function() {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612131750', { scope: '/medit/' }).catch(function() {});
 </script>
-<link rel="stylesheet" href="/medit/site.css?v=202612131749" />
+<link rel="stylesheet" href="/medit/site.css?v=202612131750" />
 
 <script>
   // Élève connecté à son espace (espace.html) sur cet appareil : le site lui reste fermé,
@@ -80,8 +80,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612131749'))
-    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612131749'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612131750'))
+    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612131750'); });
 }
 
 
@@ -892,14 +892,18 @@ function htmlCouv(o) {
     + (o.bas ? '<span class="ca-bas">' + echapSom(o.bas) + '</span>' : '')
     + '<span class="ca-pied">W. Khan</span></span>';
 }
-// Les 4 premières images du thème (ordre des chapitres)
+// Images de la couverture : la 1re image des premiers posts du thème (ordre des chapitres)
 function imagesCouverture(cat) {
   return assurerDataManager().then(function() { return DataManager.charger(); }).then(function(d) {
     var textes = trierDansCategorie(((d && (d.tousLesTextes || d.textes)) || []).filter(function(t) { return t.categorie === cat; }));
-    var noms = [];
+    // La 1re image de chaque post (dans l'ordre des chapitres), puis les autres images s'il en manque
+    var premieres = [], autres = [];
     textes.forEach(function(t) {
-      String(t.contenu || '').replace(/(?:^|[\s|])img:([^:\s|]+)/gim, function(m, n) { if (noms.indexOf(n) === -1) noms.push(n); return m; });
+      var k = 0;
+      String(t.contenu || '').replace(/(?:^|[\s|])img:([^:\s|]+)/gim, function(m, n) { (k++ ? autres : premieres).push(n); return m; });
     });
+    var noms = [];
+    premieres.concat(autres).forEach(function(n) { if (noms.indexOf(n) === -1) noms.push(n); });
     if (!noms.length || typeof chargerImagesTheme !== 'function') return [];
     return chargerImagesTheme(cat).then(function(map) {
       var urls = [];
