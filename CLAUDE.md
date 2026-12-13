@@ -309,19 +309,21 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - `espace.html` = **espace élève** (abonnés, lien à partager par l'enseignant) : page autonome, sans header.html ni
   lien vers le site ; fenêtre de connexion (prénom + mot de passe de la colonne « mot de passe » du Sheet Élèves)
   sur fond flou ; action `espaceEleve` (Code.gs) qui ne renvoie que les fiches de cet élève (+ `rythme` Madaniyya).
-  Contenu : tuiles (textes travaillés, réussis, moyenne, thèmes, leçons Madaniyya), graphique par mois (SVG :
-  réussi vert / en cours doré / à revoir rose / absent gris ; réussi = note ≥ 10, TB/B/C, Acquis), thèmes en
-  barres, Méthode Madaniyya (30 pastilles, lecture pratique), liste des fiches. Style enfantin (Nunito, cartes
-  arrondies, mêmes couleurs). Connexion gardée (localStorage `espace_eleve`) ; header.html renvoie alors toute
+  **Même style que l'accueil** (bande verte fixe à gauche « Kitab wa Hikmah · Mon espace · date », cadres à filet fin,
+  titres Cormorant SC + ❧, EB Garamond, zoom 1,05 ; plus de Nunito ni d'emoji). Cadres : **Mon relevé de notes** (synthèse en
+  4 encadrés Évaluations/Exercices/Lectures/Absences comme le PDF, tableau Type numéroté · date · thème · texte · résultat ·
+  appréciation, défile), En chiffres, Méthode Madaniyya (30 cases, lecture pratique), Messages, **Mon bulletin de suivi**
+  (par thème : barre, textes faits / total, moyenne, 3 dernières appréciations), Mes textes au fil du temps (graphique par mois :
+  réussi vert / en cours doré / à revoir rose / absent gris ; réussi = note ≥ 10, TB/B/C, Acquis). Connexion gardée (localStorage `espace_eleve`) ; header.html renvoie alors toute
   page du site vers espace.html, sauf si le code enseignant est présent.
-  Bouton « 👤 Mon profil » : fiche avec Ma formule (colonnes formule/année du parcours/école si présentes, sinon
+  Lien « Mon profil » : fiche avec Ma formule (colonnes formule/année du parcours/école si présentes, sinon
   école partenaire Va & Vie + ce qui est compris), Ma classe (Structure), Mes informations = toutes les colonnes
   de la ligne Élèves renvoyées dans `profil`, sauf mot de passe et argent (regex `CACHER`). La formule affiche le tarif
   du suivi (école partenaire 8/14/14/39/39/39 selon l'année du parcours, « au lieu de 39 € » en ligne), la formation
   (colonne « formation ») et la date d'inscription (colonne contenant « inscri »).
-  Salutation « Assalamou alaykoum Prénom ! » ; juste dessous, encadré « ✨ Rien que pour toi » = colonne S
+  Salutation « Assalamou alaykoum Prénom ! » ; juste dessous, encadré « Rien que pour toi » = colonne S
   « personnelles » du Sheet Élèves (adaptations prévues pour l'élève), masqué si vide.
-  En bas : gros bouton « Tout enregistrer en PDF » (français, anglais, arabe + icônes) → impression de toute
+  En bas : bouton « Tout enregistrer en PDF » (+ anglais, arabe) → impression de toute
   la page avec le profil (`toutExporter`, styles @media print, nom de fichier « Prénom NOM - Mon espace… »).
 - **Messages famille ↔ enseignant** (sans e-mail) : onglet « Messages » du Sheet (créé par Code.gs : Id, Date,
   Élève, Auteur famille/enseignant, Texte, Lu). Espace élève : carte « Messages avec l'enseignant » (fil + écrire ;
