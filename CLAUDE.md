@@ -21,6 +21,11 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Exception : `page-livret.css` (mise en page d'impression du livret).
 - `header.html` : chargé par toutes les pages (dans `<head>`). Contient le
   « site simple » : menus au survol des bords, bande, pied de page, navigation.
+- **Application installable** (Chrome/Edge « Installer Kitab wa Hikmah », le site reste consultable dans tout navigateur) :
+  `manifest.webmanifest` (départ textes.html, fenêtre seule, vert), icônes `icones/icone-192.png` / `-512.png` (ك crème sur vert, cadre doré ;
+  plus d'icône propre à chaque page), `sw.js` (enregistré dans header.html) : fichiers du site d'abord par internet puis copie gardée,
+  polices Google en copie, script Google jamais touché. Hors ligne : chaque page garde une copie de header.html
+  (localStorage `kwh_header`, l'appel XHR synchrone n'est pas servi par sw.js) ; les textes viennent du cache de data-manager.
 - `cartes-textes.js` : LA carte de texte commune (thème, tag, accueil).
 - `texte.html` : page d'un texte (mode lecture permanent).
 - `aide.html` : **aide-mémoire des codes** à écrire dans les fichiers (texte, exercices, Coran, nom de fichier, raccourcis),
