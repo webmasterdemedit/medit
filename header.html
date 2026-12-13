@@ -1,5 +1,5 @@
 <!-- header.html -->
-<link rel="stylesheet" href="/medit/site.css?v=202612130943" />
+<link rel="stylesheet" href="/medit/site.css?v=202612131246" />
 
 <script>
   // Élève connecté à son espace (espace.html) sur cet appareil : le site lui reste fermé,
@@ -72,8 +72,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612130943'))
-    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612130943'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612131246'))
+    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612131246'); });
 }
 
 function allerAuDernierTexte(essai) {
@@ -141,6 +141,43 @@ function synchroniserTextes() {
     setTimeout(function() { location.reload(); }, 600);
   }).catch(function() { /* script ancien ou hors ligne : on ne bloque rien */ });
 }
+
+// Recherche (loupe) : titre, thème, mots-clés, sans accents
+function ouvrirRecherche() {
+  var f = document.getElementById('rechercheBoite');
+  if (f) { f.remove(); return; }
+  f = document.createElement('div'); f.id = 'rechercheBoite'; f.className = 'recherche-boite';
+  f.innerHTML = '<div class="recherche-cadre"><input type="search" id="rechercheChamp" placeholder="Rechercher un texte, un thème, un mot-clé…" autocomplete="off">'
+    + '<div class="recherche-res" id="rechercheRes"></div></div>';
+  f.addEventListener('click', function(e) { if (e.target === f) f.remove(); });
+  document.body.appendChild(f);
+  var champ = document.getElementById('rechercheChamp');
+  function majRes() {
+    var mots = sansAccentsSom(champ.value).split(/\s+/).filter(Boolean), res = document.getElementById('rechercheRes');
+    var textes = (window._textesChrono || []).slice().reverse();
+    if (!mots.length) { res.innerHTML = ''; return; }
+    var trouves = textes.filter(function(t) {
+      var cle = sansAccentsSom([t.titre, t.categorie, [].concat(t.tags || []).join(' ')].join(' '));
+      return mots.every(function(m) { return cle.indexOf(m) !== -1; });
+    }).slice(0, 30);
+    res.innerHTML = trouves.length ? trouves.map(function(t) {
+      return '<a href="/medit/texte.html?id=' + encodeURIComponent(t.id) + '"><span class="r-th">#' + echapSom(t.categorie || '') + '</span>'
+        + echapSom(String(t.titre || '').replace(/^\s*(\d+)\s+/, '$1. ')) + '</a>';
+    }).join('') : '<div class="r-vide">Aucun texte trouvé.</div>';
+  }
+  champ.addEventListener('input', majRes);
+  champ.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') f.remove();
+    if (e.key === 'Enter') { var a = f.querySelector('.recherche-res a'); if (a) location.href = a.href; }
+  });
+  if (!window._textesChrono || !window._textesChrono.length) {
+    assurerDataManager().then(function() { return DataManager.charger(); }).then(function(data) {
+      window._textesChrono = trierParDate((data && (data.tousLesTextes || data.textes)) || []); majRes();
+    }).catch(function() {});
+  }
+  champ.focus();
+}
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') { var f = document.getElementById('rechercheBoite'); if (f) f.remove(); } });
 
 function bandeauSynchro(texte, duree) {
   var b = document.getElementById('bandeauSynchro');
@@ -446,6 +483,15 @@ document.addEventListener('DOMContentLoaded', function() {
   if (h.classList.contains('redirection-accueil')) { allerAuDernierTexte(); return; }
 
   synchroniserTextes();
+
+  // Loupe en haut à droite : recherche dans tous les textes
+  if (!/^(registre|courriers)$/.test(h.getAttribute('data-page') || '')) {
+    var lp = document.createElement('button');
+    lp.className = 'btn-loupe' + (estSurUnTexte() ? ' avec-imp' : ''); lp.title = 'Rechercher un texte'; lp.setAttribute('aria-label', 'Rechercher un texte');
+    lp.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>';
+    lp.onclick = ouvrirRecherche;
+    document.body.appendChild(lp);
+  }
 
   // Menu du haut : Thèmes · Textes
   if (!/^(registre|courriers)$/.test(h.getAttribute('data-page') || '')) {

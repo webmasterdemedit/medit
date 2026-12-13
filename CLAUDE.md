@@ -43,6 +43,11 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 
 ## Page texte
 
+- **Loupe** en haut à droite (toutes les pages sauf Suivi/Courriers, `ouvrirRecherche`) : recherche dans tous les textes
+  (titre, thème, mots-clés, sans accents), Entrée = premier résultat, Échap ferme. Fenêtre < 1000 px : menu du haut sous la bande.
+- **Images rognées** : Code.gs (`getImagesPourTheme`) doit ajouter `'?v=' + f.getLastUpdated().getTime()` à l'adresse lh3,
+  sinon le navigateur garde l'ancienne image (même adresse).
+
 - **Menu du haut** (toutes les pages sauf Suivi/Courriers, `.menu-haut` dans header.html) : « Thèmes » → `thèmes.html`,
   « Textes » → `textes.html` (tous les textes, du plus récent au plus ancien, cartes `CartesTextes`).
 - **Menu gauche sur un texte** : seulement `#Thème` (lien vers la page du thème) + les textes de ce thème dans l'ordre des
@@ -85,9 +90,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Numéro de page en bas, côté intérieur (gauche au recto, droite au verso) ; pour les copies
   d'une classe, le nom de l'élève prend cette place (`ajouterBandeEtNumeros`, `dupliquerPourCopies`).
   La bande finit par le numéro « page/total » (counter(pages)). Pas ajouté au livret ni aux miniatures (`retournerHtml`).
-  Filigrane « Asso Va.& Vi.e » en quart de cercle (rayon ~4,8 cm, Cormorant SC, bleu-gris à peine visible #eef2f6),
-  centré sur le coin bas gauche du papier, **sur la dernière page de chaque élève** (chaque copie ; sinon du document), arc en quart de cercle parfait (rayon 5 cm) posé sur la marge du bas (Chrome coupe ce qui dépasse dans la marge), texte juste au-dessus (`placerFiligraneAsso`,
-  appelée juste avant print : pagination simulée, SVG `FILIGRANE_SVG` posé en position absolue sur body, hors du flux → jamais de page vide ; à une autre échelle que 100 % (media query sur la largeur de page), une copie `.fa-autre` posée juste sous la fin du texte le remplace ; marqueur meta posé par ajouterBandeEtNumeros).
+  Signature « Association Va & Vie » (filet doré · petites capitales dorées · filet) juste sous la fin du texte,
+  **à la fin de chaque élève** (chaque copie ; sinon du document), dans le flux : ne recouvre rien (`placerFiligraneAsso`,
+  `SIGNATURE_ASSO`, appelée avant print ; marqueur meta posé par ajouterBandeEtNumeros). Plus d'arc ni de filigrane gris.
 - Recopier (`c:`) garde sa police d'écriture (pas KFGQPC) ; modèle et cases à 1,3em, 1,54em dans un texte qui cite le Coran ; modèle à trait fin (contour 0,6 px, sans ombre) ; cases deux fois plus longues que le mot (mot écrit deux fois en transparent).
 - Relier (`l:`) : la colonne de droite est centrée verticalement sur celle de gauche.
 - Copies d'une classe : en bas, « Prénom · classe · n° de page ».

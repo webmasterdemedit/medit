@@ -437,68 +437,27 @@ function majPremiereLettre(s) {
 // Chrome ne sait pas viser la dernière page en CSS : la pagination est simulée juste avant
 // l'impression (placerFiligraneAsso). L'image déborde sans agrandir la page (débordement d'encre du SVG) ;
 // arc en quart de cercle parfait, texte juste au-dessus.
-var FILIGRANE_SVG = '<svg class="filigrane-asso" xmlns="http://www.w3.org/2000/svg" viewBox="0 64 100 1" overflow="visible">'
-  + '<path id="fa-arc" d="M 4.6 18.2 A 53 53 0 0 1 52.8 66.4" fill="none"/>'
-  + '<path d="M 0 21 A 50 50 0 0 1 50 71" fill="none" stroke="#eef2f6" stroke-width="1.6"/>'
-  + '<text font-family="Cormorant SC, EB Garamond, Georgia, serif" font-weight="700" font-size="6" letter-spacing=".3" fill="#eef2f6">'
-  + '<textPath href="#fa-arc" startOffset="50%" text-anchor="middle">Asso Va.&amp; Vi.e</textPath></text></svg>';
+// Signature « Association Va & Vie » : à la fin de chaque élève (chaque copie ; sinon du document),
+// juste sous le texte, dans le flux (ne recouvre rien, aucune page en plus) : filet doré, petites capitales.
+var SIGNATURE_ASSO = '<div class="signature-asso"><span class="sa-filet"></span>'
+  + '<span class="sa-texte">Association Va &amp; Vie</span><span class="sa-filet"></span></div>';
+var SIGNATURE_ASSO_CSS = '.signature-asso{display:flex;align-items:center;justify-content:center;gap:4mm;margin:7mm auto 0;'
+  + 'break-inside:avoid;break-before:avoid;page-break-inside:avoid;page-break-before:avoid}'
+  + '.signature-asso .sa-filet{width:18mm;border-top:.3pt solid #c9b88f}'
+  + '.signature-asso .sa-texte{font-family:"Cormorant SC","EB Garamond",serif;font-weight:600;font-size:9pt;letter-spacing:3px;color:#a8925f}';
 
 function placerFiligraneAsso(iframe) {
   var doc = iframe.contentWindow.document;
   if (!doc.querySelector('meta[name="filigrane-asso"]')) return;
-  var w0 = iframe.style.width, h0 = iframe.style.height;
-  iframe.style.width = '176mm'; iframe.style.height = '10px'; iframe.style.opacity = '0';
-  var mm = doc.body.getBoundingClientRect().width / 176 || 3.78;
-  var pageH = 266 * mm;   // A4 297 mm − marges 1,6 cm en haut, 1,5 cm en bas
-  // Dernière page de chaque élève (chaque copie), ou du document
+  if (!doc.getElementById('signature-asso-css')) {
+    var st = doc.createElement('style'); st.id = 'signature-asso-css'; st.textContent = SIGNATURE_ASSO_CSS; doc.head.appendChild(st);
+  }
   var blocs = doc.querySelectorAll('.copie-eleve');
   if (!blocs.length) blocs = [doc.querySelector('.page') || doc.body];
-  doc.body.style.position = 'relative';
   Array.prototype.forEach.call(blocs, function(bloc) {
-    if (bloc !== doc.body) bloc.style.position = 'relative';
-    else doc.body.style.position = 'relative';
-    var r0 = bloc.getBoundingClientRect(), decalage = 0;
-    // Blocs insécables poussés à la page suivante
-    var vus = [];
-    Array.prototype.forEach.call(bloc.querySelectorAll('*'), function(el) {
-      var cs = doc.defaultView.getComputedStyle(el);
-      if (cs.breakInside !== 'avoid' && cs.pageBreakInside !== 'avoid') return;
-      if (vus.some(function(v) { return v.contains(el); })) return;
-      vus.push(el);
-      var r = el.getBoundingClientRect(), t = r.top - r0.top + decalage, h = r.height;
-      if (h >= pageH) return;
-      var debut = Math.floor(t / pageH) * pageH;
-      if (t + h > debut + pageH) decalage += debut + pageH - t;
-    });
-    // Fin réelle du contenu : repère ajouté au bout du bloc
-    var repere = doc.createElement('div'); bloc.appendChild(repere);
-    var finContenu = repere.getBoundingClientRect().top - r0.top; bloc.removeChild(repere);
-    var total = finContenu + decalage;
-    var derniere = Math.max(0, Math.ceil(total / pageH - 0.001) - 1) * pageH;
-    var tmp = doc.createElement('div'); tmp.innerHTML = FILIGRANE_SVG;
-    var svg = tmp.firstChild;
-    // Posé hors du flux (position absolue sur <body>) : il ne pousse rien, donc jamais de page vide,
-    // même si on change l'échelle ou le zoom. Repère : bas de la dernière page du bloc, 6 mm de sécurité.
-    var rb = doc.body.getBoundingClientRect();
-    var gauche = (r0.left - rb.left - 17 * mm) + 'px';
-    var bas = (r0.top - rb.top) + total;   // fin du contenu
-    var haut = Math.max(bas, (r0.top - rb.top) + derniere + pageH - 6 * mm - 1 * mm);
-    svg.style.cssText += ';display:block;position:absolute;left:' + gauche + ';top:' + haut + 'px;margin:0;pointer-events:none';
-    // Autre échelle que 100 % (largeur de page différente de 176 mm) : la place du bas de page n'est plus
-    // la bonne ; on montre alors une copie posée juste sous la fin du texte (jamais de page en plus).
-    var svg2 = svg.cloneNode(true);
-    svg.classList.add('fa-100'); svg2.classList.add('fa-autre');
-    svg2.style.top = Math.max(0, bas - 1 * mm) + 'px';
-    doc.body.appendChild(svg2);
-    if (!doc.getElementById('fa-echelle')) {
-      var st = doc.createElement('style'); st.id = 'fa-echelle';
-      st.textContent = '.filigrane-asso.fa-autre{display:none!important}'
-        + '@media print and (max-width:174mm),print and (min-width:178mm){.filigrane-asso.fa-100{display:none!important}.filigrane-asso.fa-autre{display:block!important}}';
-      doc.head.appendChild(st);
-    }
-    doc.body.appendChild(svg);
+    var tmp = doc.createElement('div'); tmp.innerHTML = SIGNATURE_ASSO;
+    bloc.appendChild(tmp.firstChild);
   });
-  iframe.style.width = w0; iframe.style.height = h0;
 }
 
 function ajouterBandeEtNumeros(printHtml, texte) {
@@ -519,7 +478,6 @@ function ajouterBandeEtNumeros(printHtml, texte) {
     + ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1.5px; color: #7a705f;';
   var css = '<style>'
     + '@page { margin-bottom: 1.5cm; }'
-    + '.filigrane-asso { width: 100mm; height: 1mm; overflow: visible; z-index: 0; pointer-events: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }'
     // Même place qu'avant : la bande à environ 1,1 cm du bord du papier
     + '@page :right { @right-bottom { ' + styleBande + ' padding-right: 0.95cm; } @bottom-left { ' + styleNum + ' text-align: left; } }'
     + '@page :left { @left-bottom { ' + styleBande + ' padding-right: 0.25cm; } @bottom-right { ' + styleNum + ' text-align: right; } }'
