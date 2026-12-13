@@ -50,7 +50,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 
 - **Loupe** en haut à droite (toutes les pages sauf Suivi/Courriers, `ouvrirRecherche`) : recherche dans tous les textes
   (titre, thème, mots-clés, sans accents ni apostrophes/ponctuation — ’ et ' équivalents ; niveau affiché à droite de chaque résultat), Entrée = premier résultat, Échap ferme.
-  Loupe et ⎙ sans cadre. Outils de droite (☾ ⎙ ✍ ↗ i) au-dessus de la flèche →, sous la loupe. Fenêtre < 1000 px : menu du haut sous la bande.
+  Loupe et ⎙ sans cadre. Outils de droite (☾ ⎙ ✍ ↗ i) au-dessus de la flèche →, sous la loupe. Fenêtre réduite : menu du haut au-dessus de la bande.
 - **Images rognées** : Code.gs (`getImagesPourTheme`) doit ajouter `'?v=' + f.getLastUpdated().getTime()` à l'adresse lh3,
   sinon le navigateur garde l'ancienne image (même adresse).
 
@@ -64,7 +64,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   ✍ note, ↗ partager, i informations : date de création en premier, puis colonnes et texte serré). Sur téléphone : boutons ☰ et ⋯ (un toucher).
 - **Bande verticale** à gauche du texte : `Kitab wa Hikmah · thème · niveau · #tags`
   (ordre de l'en-tête d'impression) ; en fenêtre réduite (< 860 px, pour rester verticale avec le zoom du navigateur) elle passe
-  en haut, à l'horizontale. Pas d'en-tête au survol sur grand écran.
+  en haut, à l'horizontale, **sous le menu du haut** et juste au-dessus du titre (insérée après `.menu-haut`) ; téléphone (< 600 px) : menu sous les boutons ☰ / loupe / ⋯. Pas d'en-tête au survol sur grand écran.
 - Navigation ← → (flèches, clavier, articles en bas du texte) : chronologique en
   « Par date », ordre des chapitres de la catégorie en « Par thème » (arrêt au
   premier et au dernier), en respectant le filtre de niveau.

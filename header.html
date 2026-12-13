@@ -5,9 +5,9 @@
 <link rel="apple-touch-icon" href="/medit/icones/icone-192.png" />
 <script>
   // Application installable (Chrome / Edge : « Installer Kitab wa Hikmah ») + pages consultables sans internet
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612131757', { scope: '/medit/' }).catch(function() {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612132008', { scope: '/medit/' }).catch(function() {});
 </script>
-<link rel="stylesheet" href="/medit/site.css?v=202612131757" />
+<link rel="stylesheet" href="/medit/site.css?v=202612132008" />
 
 <script>
   // Élève connecté à son espace (espace.html) sur cet appareil : le site lui reste fermé,
@@ -80,8 +80,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612131757'))
-    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612131757'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612132008'))
+    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612132008'); });
 }
 
 
@@ -974,7 +974,12 @@ function afficherBandeTexte() {
   afficherBlocLivret();
   var b = document.getElementById('bandeTexte');
   // Placée en tête de page : à gauche (verticale) sur grand écran, en haut (horizontale) en fenêtre réduite
-  if (!b) { b = document.createElement('aside'); b.id = 'bandeTexte'; b.className = 'bande-texte'; document.body.insertBefore(b, document.body.firstChild); }
+  if (!b) {
+    b = document.createElement('aside'); b.id = 'bandeTexte'; b.className = 'bande-texte';
+    // En fenêtre réduite (bande horizontale) : sous le menu du haut, juste au-dessus du titre
+    var mh = document.querySelector('.menu-haut');
+    document.body.insertBefore(b, mh ? mh.nextSibling : document.body.firstChild);
+  }
   var tags = (t.tags || []).map(function(x) { return String(x).trim(); }).filter(Boolean);
   var niv = String(t.niveau == null ? '' : t.niveau).trim();
   // Même ordre et mêmes couleurs que l'en-tête d'impression : thème · niveau, puis les tags
