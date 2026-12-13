@@ -82,6 +82,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   (Amazon) par thème dans `config.js` → `LIVRETS_COMMANDE` ; sans lien :
   « Feuilleter le livret » (`livret.html?cat=…`).
 - **Accueil = `textes.html`** (`index.html` y renvoie) : bande verte fixe à gauche (« Kitab wa Hikmah · Programme d'études · date »),
+  Deux cadres d'images en fondu (#accDiapo1 colonne droite, #accDiapo2 rangée du bas) : images tirées des lignes `img:` des textes via chargerImagesTheme, changent toutes les ~2 s ; clic = ouvre le texte ; cadres masqués s'il n'y a aucune image.
   en-tête avec date grégorienne + hégirienne ; à gauche « Les derniers textes » (filtre par #thème, défile dans son cadre, cadre
   collant en grand écran) ; à droite : Ces 7 derniers jours (nombre, proportion par thème, liste), En chiffres (textes, thèmes,
   mots, questions, jours d'écriture, mois), Éphéméride (date + citation du jour, Coran/hadiths, liste `CITATIONS`),
