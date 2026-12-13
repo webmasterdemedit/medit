@@ -1,5 +1,5 @@
 <!-- header.html -->
-<link rel="stylesheet" href="/medit/site.css?v=202612121442" />
+<link rel="stylesheet" href="/medit/site.css?v=202612130943" />
 
 <script>
   // Élève connecté à son espace (espace.html) sur cet appareil : le site lui reste fermé,
@@ -72,8 +72,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612121442'))
-    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612121442'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612130943'))
+    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612130943'); });
 }
 
 function allerAuDernierTexte(essai) {
@@ -893,8 +893,6 @@ function ouvrirMenuImpression() {
   var src = document.querySelector('#colonneLaterale .bloc-actions-texte') || document.querySelector('.bloc-actions-texte');
   menu.innerHTML = src ? src.innerHTML : '<em>Impression pas encore prête…</em>';
   menu.dataset.contenu = 'impr';
-  // « Imprimer le texte avec des exercices » = Ctrl+P : pas dans le menu
-  menu.querySelectorAll('button[onclick$="\'complet\')"]').forEach(function(b) { b.remove(); });
   menu.querySelectorAll('.btn-imprimer-alternative').forEach(function(b) {
     var orig = src.querySelector('.btn-imprimer-alternative');
     if (orig && orig.style.display === 'none') b.style.setProperty('display', 'none', 'important');
@@ -933,7 +931,7 @@ function imprimerTexteComplet(pourPdf) {
   var b = document.querySelector('#colonneLaterale .bloc-actions-texte button[onclick*="complet"]')
        || document.querySelector('.bloc-actions-texte button[onclick*="complet"]');
   var lienPdf = document.querySelector('#colonneLaterale .bloc-actions-texte a.btn-imprimer');
-  if (b) { window._impressionDirecte = true; b.click(); window._impressionDirecte = false; }
+  if (b) { window._impressionDirecte = true; b.click(); setTimeout(function() { window._impressionDirecte = false; }, 4000); }
   else if (lienPdf) { window.open(lienPdf.href, '_blank'); return; }
   else { alert('Impression pas encore prête, réessayez dans un instant.'); return; }
   if (pourPdf) afficherAvis('Dans la fenêtre d\'impression, choisissez « Enregistrer au format PDF ».');

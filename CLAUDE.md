@@ -24,7 +24,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - `cartes-textes.js` : LA carte de texte commune (thème, tag, accueil).
 - `texte.html` : page d'un texte (mode lecture permanent).
 - `aide.html` : **aide-mémoire des codes** à écrire dans les fichiers (texte, exercices, Coran, nom de fichier, raccourcis),
-  imprimable ; lien « ? Aide-mémoire des codes » dans le menu ⎙ de la page texte. À tenir à jour à chaque nouveau code.
+  imprimable (adresse directe, plus de lien dans le menu ⎙). À tenir à jour à chaque nouveau code.
 - impression.js : déclarations CSS mortes retirées (même sélecteur redéfini plus loin) ; vérifié par empreinte des styles
   calculés de 162 impressions (identiques avant/après).
 
@@ -91,7 +91,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Recopier (`c:`) garde sa police d'écriture (pas KFGQPC) ; modèle et cases à 1,3em, 1,54em dans un texte qui cite le Coran ; modèle à trait fin (contour 0,6 px, sans ombre) ; cases deux fois plus longues que le mot (mot écrit deux fois en transparent).
 - Relier (`l:`) : la colonne de droite est centrée verticalement sur celle de gauche.
 - Copies d'une classe : en bas, « Prénom · classe · n° de page ».
-- Bouton « Imprimer sans en-tête » (outils à droite, remplace « Imprimer le texte avec des exercices », gardé caché pour Ctrl+P) :
+- Menu ⎙ à droite : « Imprimer tout » (texte + exercices = Ctrl+P), « Imprimer sans en-tête », « Imprimer les exercices », « Imprimer le texte ».
+- Bouton « Imprimer sans en-tête » :
   option `sansEntete` de genererImpression : ni ligne Nom/Classe/Date, ni temps, ni note ; thème · niveau · n° · titre sur une ligne.
 - Échap ferme les fenêtres d'impression (`#boiteImpression`).
 - Livret (`creer-livret.html` → `livret.html`, lien « Obtenir un livret » dans
