@@ -51,13 +51,11 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 
 - **Menu du haut** (toutes les pages sauf Suivi/Courriers, `.menu-haut` dans header.html) : « Thèmes » → `thèmes.html`,
   « Textes » → `textes.html` (l'accueil).
+- **Sous chaque article** (`LIENS_AUTEUR`) : Carnet de l'auteur · Mots-clés · Composer un livret · Exercices faits en ligne (pas d'espace lecteur : formulations neutres).
 - **Menu gauche sur un texte** : seulement `#Thème` (lien vers la page du thème) + les textes de ce thème dans l'ordre des
-  chapitres, puis « Tous les textes → » ; les flèches ← → suivent aussi l'ordre du thème. Hors texte : liste complète comme avant.
+  chapitres, puis « Tous les textes → » ; les flèches ← → suivent aussi l'ordre du thème. 
 
-- On ne voit que le texte. Souris au bord **gauche** : menu (Thèmes, Mots-clés,
-  Carnet, Obtenir un livret, Mes tentatives, puis liste des textes avec **recherche** (titre, thème, mots-clés,
-  sans accents) tout en haut, filtre **niveau** au-dessus et
-  **Par date / Par thème**) ; en « Par thème », le nom du thème est un lien vers `thème.html?cat=…`). Souris au bord **droit** : outils (☾ fond, ⎙ imprimer,
+- On ne voit que le texte. **Volet gauche seulement sur un texte** (ni ailleurs, ni bouton ☰) : « Table des chapitres », #Thème centré, chapitres du thème, « Tous les textes → », offre. Souris au bord **droit** : outils (☾ fond, ⎙ imprimer,
   ✍ note, ↗ partager, i informations : date de création en premier, puis colonnes et texte serré). Sur téléphone : boutons ☰ et ⋯ (un toucher).
 - **Bande verticale** à gauche du texte : `Kitab wa Hikmah · thème · niveau · #tags`
   (ordre de l'en-tête d'impression) ; en fenêtre réduite (< 860 px, pour rester verticale avec le zoom du navigateur) elle passe
@@ -87,6 +85,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   collant en grand écran) ; à droite : Ces 7 derniers jours (nombre, proportion par thème, liste), En chiffres (textes, thèmes,
   mots, questions, jours d'écriture, mois), Éphéméride (date + citation du jour, Coran/hadiths, liste `CITATIONS`),
   Vocable du jour (`VOCABLES`), Par niveau ; en bas : Le chemin d'écriture (16 semaines + repères), Mois par mois, À la une,
+  **Les livrets** (une couverture par thème → Feuilleter, ou Commander si `LIVRETS_COMMANDE` ; puis `CONFIG.LIVRETS_PUBLIES` = livrets publiés ailleurs {titre, sous, lien, couleur}),
   Les thèmes (nombre, niveaux, dernier texte). Styles `.acc-*` dans site.css.
 
 ## Impression (impression.js)
@@ -110,8 +109,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Bouton « Imprimer sans en-tête » :
   option `sansEntete` de genererImpression : ni ligne Nom/Classe/Date, ni temps, ni note ; thème · niveau · n° · titre sur une ligne.
 - Échap ferme les fenêtres d'impression (`#boiteImpression`).
-- Livret (`creer-livret.html` → `livret.html`, lien « Obtenir un livret » dans
-  le menu) : couvertures (1re et 4e) au vert du thème (`couleur` du Sheet),
+- Livret (`creer-livret.html` → `livret.html`, lien « Composer un livret » sous les articles) : couvertures (1re et 4e) au vert du thème (`couleur` du Sheet),
   texte crème et doré, bande verticale comme sur le site.
 
 - **Fond de la feuille** : blanc pur (#ffffff), plus de teinte beige.
@@ -213,7 +211,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Plus de comptes lecteur (connexion, Mon espace, validation supprimés).
   `data-manager.js` : mêmes données pour tous (getTextesTous + getThemes, cache).
 - Visiteurs : quiz en ligne, résultats dans le navigateur (`MesTentatives`,
-  localStorage `mes_tentatives`) → page `mes-tentatives.html` (menu « Mes tentatives »).
+  localStorage `mes_tentatives`) → page `mes-tentatives.html` (lien « Exercices faits en ligne » sous les articles).
   « Ma note sur ce texte » : localStorage `note_texte_<id>`.
 - Mode enseignant = code secret (`localStorage.code_classes`, `estEnseignant()`),
   vérifié par le script (`CODE_CLASSES`). Il débloque :

@@ -1,5 +1,5 @@
 <!-- header.html -->
-<link rel="stylesheet" href="/medit/site.css?v=202612131352" />
+<link rel="stylesheet" href="/medit/site.css?v=202612131540" />
 
 <script>
   // Élève connecté à son espace (espace.html) sur cet appareil : le site lui reste fermé,
@@ -72,8 +72,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612131352'))
-    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612131352'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612131540'))
+    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612131540'); });
 }
 
 
@@ -188,7 +188,6 @@ function trierDansCategorie(liste) {
 // - Par date  : tous les textes du plus ancien au plus récent
 // - Par thème : les textes de la catégorie, dans l'ordre des chapitres
 // Le filtre de niveau s'applique aussi. On s'arrête au premier et au dernier.
-function niveauDe(t) { return String(t.niveau == null ? '' : t.niveau).trim(); }
 function calculerNav() {
   var textes = window._textesChrono || [];
   var id = String(new URLSearchParams(location.search).get('id'));
@@ -197,9 +196,7 @@ function calculerNav() {
   navGlobale.precedent = navGlobale.suivant = null;
   if (!actuel) { majFleches(); return; }
   var mode = 'theme';   // sur un texte : on navigue dans son thème
-  var niv = localStorage.getItem('lecture_niveau') || '';
   var liste = textes;
-  if (niv && niveauDe(actuel) === niv) liste = liste.filter(function(t) { return niveauDe(t) === niv; });
   if (mode === 'theme') {
     var cat = actuel.categorie || '';
     liste = trierDansCategorie(liste.filter(function(t) { return (t.categorie || '') === cat; }));
@@ -228,124 +225,47 @@ function echapSom(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</
 var LIEN_OFFRE = '<a class="lien-offre" href="/medit/offre.html"><span class="lien-offre-titre">Suivi en ligne</span>'
   + '<span class="lien-offre-txt">Un enseignant, des corrections et la progression de l\'élève, dès 8 € par mois</span></a>';
 
-function htmlNavSite() {
-  var ici = decodeURIComponent(location.pathname);
-  function l(href, txt) {
-    return '<a href="' + href + '"' + (ici === href ? ' class="actuel"' : '') + '>' + txt + '</a>';
-  }
-  var html = '<div class="som-nav">'
-    + l('/medit/mots-cles.html', 'Mots-clés')
-    + l('/medit/carnet.html', 'Carnet')
-    + l('/medit/creer-livret.html', 'Obtenir un livret')
-    + l('/medit/mes-tentatives.html', 'Mes tentatives');
-  return html + '</div>';
-}
+// Liens de l'auteur, sous chaque article
+var LIENS_AUTEUR = '<div class="liens-auteur">'
+  + '<a href="/medit/carnet.html">Carnet de l\'auteur</a>'
+  + '<a href="/medit/mots-cles.html">Mots-clés</a>'
+  + '<a href="/medit/creer-livret.html">Composer un livret</a>'
+  + '<a href="/medit/mes-tentatives.html">Exercices faits en ligne</a></div>';
 
-function afficherSommaire(mode) {
+function afficherSommaire() {
   var box = document.getElementById('lectureSommaire');
+  // Le volet gauche n'existe que sur un texte : la table des chapitres du thème
+  if (!estSurUnTexte()) { if (box) box.remove(); return; }
   if (!box) {
     box = document.createElement('nav');
     box.id = 'lectureSommaire'; box.className = 'lecture-sommaire';
     document.body.appendChild(box);
   }
   var textes = window._textesChrono || [];
-  if (mode) localStorage.setItem('lecture_sommaire', mode);
-  mode = localStorage.getItem('lecture_sommaire') || 'chrono';
   var idActuel = estSurUnTexte() ? new URLSearchParams(location.search).get('id') : null;
   function lien(t) {
     var cle = [t.titre, t.categorie, [].concat(t.tags || []).join(' ')].join(' ');
     return '<a data-rech="' + echapSom(sansAccentsSom(cle)) + '" href="/medit/texte.html?id=' + encodeURIComponent(t.id) + '"'
       + (String(t.id) === String(idActuel) ? ' class="actuel"' : '') + '>' + echapSom(String(t.titre || '').replace(/^\s*(\d+)\s+/, '$1. ')) + '</a>';
   }
-  var html = htmlNavSite();
+  var html = '';
   // Sur un texte : le menu ne montre que les textes de son thème (navigation dans le thème)
   var actuelT = null;
   if (idActuel) textes.forEach(function(t) { if (String(t.id) === String(idActuel)) actuelT = t; });
   if (actuelT) {
     var catA = actuelT.categorie || '';
-    html += '<div class="som-liste som-theme"><a class="som-cat" href="/medit/thème.html?cat=' + encodeURIComponent(catA) + '">'
+    html += '<div class="som-entete">Table des chapitres</div><div class="som-liste som-theme"><a class="som-cat" href="/medit/thème.html?cat=' + encodeURIComponent(catA) + '">'
       + '<span class="d">#</span>' + echapSom(catA || 'Sans thème') + '</a>';
     trierDansCategorie(textes.filter(function(t) { return (t.categorie || '') === catA; })).forEach(function(t) { html += lien(t); });
     html += '<a class="som-tous" href="/medit/textes.html">Tous les textes →</a></div>';
-  } else if (textes.length) {
-    // Recherche d'un texte (titre, thème, mots-clés), tout en haut
-    html += '<div class="som-recherche"><input type="search" id="somRecherche" placeholder="Rechercher un texte…" '
-      + 'autocomplete="off" oninput="filtrerSommaire(this.value)" value="' + echapSom(window._rechSom || '') + '"></div>';
-    // Filtre par niveau (au-dessus) : « Tous » par défaut, puis le tri date / thème s'applique
-    var niveaux = [];
-    textes.forEach(function(t) {
-      var n = String(t.niveau == null ? '' : t.niveau).trim();
-      if (n !== '' && niveaux.indexOf(n) === -1) niveaux.push(n);
-    });
-    niveaux.sort(function(a, b) { return (parseFloat(a) - parseFloat(b)) || a.localeCompare(b); });
-    var niv = localStorage.getItem('lecture_niveau') || '';
-    if (niv && niveaux.indexOf(niv) === -1) niv = '';
-    if (niveaux.length > 1) {
-      html += '<div class="som-niveaux"><span class="som-niveaux-label">niveau</span>'
-        + '<button class="' + (niv === '' ? 'actif' : '') + '" onclick="choisirNiveauSommaire(\'\')">Tous</button>';
-      niveaux.forEach(function(n) {
-        html += '<button class="' + (niv === n ? 'actif' : '') + '" onclick="choisirNiveauSommaire(\'' + echapSom(n) + '\')">' + echapSom(n) + '</button>';
-      });
-      html += '</div>';
-    }
-    if (niv) textes = textes.filter(function(t) { return String(t.niveau == null ? '' : t.niveau).trim() === niv; });
-    html += '<div class="som-choix">'
-      + '<button class="' + (mode === 'chrono' ? 'actif' : '') + '" onclick="afficherSommaire(\'chrono\')">Par date</button>'
-      + '<button class="' + (mode === 'theme' ? 'actif' : '') + '" onclick="afficherSommaire(\'theme\')">Par thème</button>'
-      + '</div><div class="som-liste">';
-    if (mode === 'theme') {
-      var cats = {}, ordre = [];
-      textes.forEach(function(t) {
-        var c = t.categorie || 'Sans thème';
-        if (!cats[c]) { cats[c] = []; ordre.push(c); }
-        cats[c].push(t);
-      });
-      ordre.sort(function(a, b) { return a.localeCompare(b, 'fr', { sensitivity: 'base' }); });
-      ordre.forEach(function(c) {
-        html += '<a class="som-cat" href="/medit/thème.html?cat=' + encodeURIComponent(c) + '">' + echapSom(c) + '</a>';
-        trierDansCategorie(cats[c]).forEach(function(t) { html += lien(t); });
-      });
-    } else {
-      // Le plus récent en haut
-      textes.slice().reverse().forEach(function(t) { html += lien(t); });
-    }
-    if (!textes.length) html += '<div class="som-vide">Aucun texte à ce niveau.</div>';
-    html += '</div>';
   }
   box.innerHTML = html + '<div class="som-offre-pied">' + LIEN_OFFRE + '</div>';
-  if (window._rechSom) filtrerSommaire(window._rechSom);
   if (estSurUnTexte()) calculerNav();
   var act = box.querySelector('.som-liste a.actuel');
   if (act) box.scrollTop = act.offsetTop - box.clientHeight / 2;
 }
 
 function sansAccentsSom(x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘'`´ʼ\-–—_.,;:!?«»"()]/g, ' ').toLowerCase(); }
-// Filtre la liste sans la reconstruire (le champ garde le curseur)
-function filtrerSommaire(q) {
-  window._rechSom = q;
-  var box = document.getElementById('lectureSommaire'); if (!box) return;
-  var mots = sansAccentsSom(q).split(/\s+/).filter(Boolean), nb = 0;
-  box.querySelectorAll('.som-liste a:not(.som-cat)').forEach(function(a) {
-    var cle = a.getAttribute('data-rech') || '';
-    var ok = mots.every(function(m) { return cle.indexOf(m) !== -1; });
-    a.style.display = ok ? '' : 'none'; if (ok) nb++;
-  });
-  // En « Par thème » : on cache les thèmes sans résultat
-  box.querySelectorAll('.som-liste .som-cat').forEach(function(c) {
-    var n = c.nextElementSibling, visible = false;
-    while (n && !n.classList.contains('som-cat')) { if (n.tagName === 'A' && n.style.display !== 'none') visible = true; n = n.nextElementSibling; }
-    c.style.display = visible ? '' : 'none';
-  });
-  var vide = box.querySelector('.som-rech-vide');
-  if (!vide) { vide = document.createElement('div'); vide.className = 'som-vide som-rech-vide'; vide.textContent = 'Aucun texte trouvé.'; var l = box.querySelector('.som-liste'); if (l) l.appendChild(vide); }
-  vide.style.display = (mots.length && !nb) ? '' : 'none';
-}
-
-function choisirNiveauSommaire(n) {
-  localStorage.setItem('lecture_niveau', n);
-  afficherSommaire();
-}
-
 // En bas du texte : deux « articles » précédent / suivant
 function titreSansNum(t) { return String(t || '').replace(/^\s*\d+\s+/, '').trim(); }
 function afficherNavArticles(tPrec, tSuiv, mode, actuel) {
@@ -375,7 +295,7 @@ function afficherNavArticles(tPrec, tSuiv, mode, actuel) {
   }
   nav.innerHTML = ((tPrec || tSuiv)
     ? '<div class="nav-articles-orn">❧</div><div class="nav-articles-ligne">' + carte(tPrec, 'prec') + carte(tSuiv, 'suiv') + '</div>'
-    : '') + LIEN_OFFRE;
+    : '') + LIENS_AUTEUR + LIEN_OFFRE;
 }
 
 function lienNav(sens) {
@@ -415,7 +335,7 @@ function installerBords() {
     if (e.clientY <= 30 && x > BORD && x < w - BORD && !cotes) h.classList.add('voir-haut');
     else if (!(t.closest && t.closest('.entete-sobre'))) h.classList.remove('voir-haut');
     // Gauche
-    if (x <= BORD) { h.classList.add('voir-gauche'); h.classList.remove('voir-haut'); }
+    if (x <= BORD && document.getElementById('lectureSommaire')) { h.classList.add('voir-gauche'); h.classList.remove('voir-haut'); }
     else if (!(t.closest && t.closest('.lecture-sommaire, .simple-fleche.gauche'))) h.classList.remove('voir-gauche');
     // Droite (on garde ouvert tant que le menu d'impression est ouvert et survolé)
     if (x >= w - BORD) { h.classList.add('voir-droite'); h.classList.remove('voir-haut'); }
@@ -435,7 +355,7 @@ function installerBords() {
   var td = document.createElement('button');
   td.className = 'bord-toucher droite'; td.textContent = '⋯'; td.title = 'Outils';
   td.onclick = function() { h.classList.remove('voir-gauche'); h.classList.toggle('voir-droite'); };
-  document.body.appendChild(tg);
+  if (estSurUnTexte()) document.body.appendChild(tg);
   document.body.appendChild(td);
   document.addEventListener('click', function(e) {
     if (e.target.closest('.lecture-sommaire, .lecture-outils, .lecture-menu-impr, .bord-toucher, .simple-fleche, .lune-sortie')) return;
@@ -486,14 +406,7 @@ document.addEventListener('DOMContentLoaded', function() {
   s.onclick = changerFondLecture;
   document.body.appendChild(s);
 
-  if (!estSurUnTexte()) {
-    // Pages hors texte : on charge quand même la liste des textes pour le menu
-    assurerDataManager().then(function() { return DataManager.charger(); }).then(function(data) {
-      window._textesChrono = trierParDate((data && (data.tousLesTextes || data.textes)) || []);
-      afficherSommaire();
-    }).catch(function() {});
-    return;
-  }
+  if (!estSurUnTexte()) return;
 
   var g = document.createElement('button');
   g.id = 'simpleFlecheGauche'; g.className = 'simple-fleche gauche';

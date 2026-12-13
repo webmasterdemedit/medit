@@ -13,5 +13,10 @@ var CONFIG = {
   // Exemple : 'Mushaf Madaniya': 'https://www.amazon.fr/dp/XXXXXXXX',
   // Sans lien, le bouton propose de feuilleter le livret.
   LIVRETS_COMMANDE: {
-  }
+  },
+
+  // Livrets publiés ailleurs (hors thèmes du site), montrés sur l'accueil.
+  // Exemple : { titre: 'Méthode Madaniyya', sous: 'Lecture du Coran', lien: 'https://…', couleur: '#2d6a4f' },
+  LIVRETS_PUBLIES: [
+  ]
 };
