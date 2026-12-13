@@ -32,8 +32,9 @@
   .classeur { font-family: "Cormorant SC", serif; font-weight: 600; font-size: 30pt; margin: 0 0 8mm; }
   .eleve { font-size: 26pt; font-weight: 600; min-height: 14mm; border-bottom: .3mm dotted #9a7b3c; width: 130mm; padding-bottom: 1mm; }
   .eleve.vide { font-weight: 400; }
-  .lignes { display: flex; gap: 14mm; margin-top: 7mm; font-size: 14pt; }
+  .lignes { display: flex; gap: 10mm; margin-top: 7mm; font-size: 14pt; }
   .lignes span b { font-family: "Cormorant SC", serif; font-weight: 500; color: #7a705f; letter-spacing: .06em; margin-right: 2mm; }
+  .lignes span i.niv { min-width: 12mm; }
   .lignes span i { font-style: normal; display: inline-block; min-width: 38mm; border-bottom: .3mm dotted #9a7b3c; }
   .themes { margin-top: auto; width: 100%; }
   .themes h3 { font-family: "Cormorant SC", serif; font-weight: 500; letter-spacing: .15em; color: #9a7b3c; font-size: 11pt; margin: 0 0 3mm; }
@@ -54,6 +55,7 @@
     <label>Nom de l'élève<input id="gNom" list="gListe" placeholder="laisser vide = à remplir à la main" autocomplete="off"></label>
     <datalist id="gListe"></datalist>
     <label>Classe<input id="gClasse" placeholder="ex. 17"></label>
+    <label>Niveau<input id="gNiveau" value="1" style="min-width:60px;width:60px"></label>
     <label>Année<input id="gAnnee"></label>
     <button onclick="window.print()">Imprimer</button>
     <span id="gClasseBloc" hidden>
@@ -63,14 +65,14 @@
   </div>
   <div id="pages"></div>
 
-  <script src="/medit/config.js?v=202612131651"></script>
-  <script src="/medit/data-manager.js?v=202612131651"></script>
+  <script src="/medit/config.js?v=202612131657"></script>
+  <script src="/medit/data-manager.js?v=202612131657"></script>
   <script>
     var THEMES = [], ELEVES = [], CLASSES = {};
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
     function anneeScolaire() { var d = new Date(), a = d.getFullYear(); if (d.getMonth() < 7) a--; return a + ' – ' + (a + 1); }
     function nomClasse(id) { var c = CLASSES[id]; return (c && c.nom) || (id ? 'Classe ' + id : ''); }
-    function page(nom, classe, annee) {
+    function page(nom, classe, niveau, annee) {
       return '<section class="garde"><div class="cadre">'
         + '<div class="sur">Programme d\'études</div><div class="nomsite">Kitab wa Hikmah</div><div class="orn">❦</div>'
         + '<div class="verset"><span class="ar">وَيُعَلِّمُهُمُ الْكِتَابَ وَالْحِكْمَةَ</span>'
@@ -78,7 +80,7 @@
         + '<div class="filet"></div>'
         + '<div class="mon">mon</div><div class="classeur">Classeur de fiches</div>'
         + '<div class="eleve' + (nom ? '' : ' vide') + '">' + esc(nom) + '</div>'
-        + '<div class="lignes"><span><b>Classe</b><i>' + esc(classe) + '</i></span><span><b>Année</b><i>' + esc(annee) + '</i></span></div>'
+        + '<div class="lignes"><span><b>Classe</b><i>' + esc(classe) + '</i></span><span><b>Niveau</b><i class="niv">' + esc(niveau) + '</i></span><span><b>Année</b><i>' + esc(annee) + '</i></span></div>'
         + (THEMES.length ? '<div class="themes"><h3>Les thèmes étudiés</h3><ul>' + THEMES.map(function(t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>' : '<div class="themes"></div>')
         + '<div class="pied">W. Khan · Kitab wa Hikmah</div>'
         + '</div></section>';
@@ -88,20 +90,22 @@
       var html;
       if (toute) {
         var liste = ELEVES.filter(function(e) { return e.classe === toute; });
-        html = liste.map(function(e) { return page(e.prenom ? e.prenom + ' ' + e.nom : e.nomComplet, nomClasse(toute), annee); }).join('');
+        html = liste.map(function(e) { return page(e.prenom ? e.prenom + ' ' + e.nom : e.nomComplet, nomClasse(toute), e.niveau || '1', annee); }).join('');
         document.getElementById('gInfo').textContent = liste.length + ' pages de garde : une par élève de ' + nomClasse(toute) + '.';
       } else {
         var nom = document.getElementById('gNom').value.trim();
         var e = ELEVES.filter(function(x) { return (x.prenom + ' ' + x.nom).trim() === nom || x.nomComplet === nom; })[0];
         var cl = document.getElementById('gClasse');
-        if (e && !cl.value) cl.value = nomClasse(e.classe);
-        html = page(nom, cl.value, annee);
+        var nv = document.getElementById('gNiveau');
+        if (e && e !== dessiner.dernier) { cl.value = nomClasse(e.classe); nv.value = e.niveau || '1'; }
+        dessiner.dernier = e;
+        html = page(nom, cl.value, nv.value, annee);
         document.getElementById('gInfo').textContent = 'Tapez un nom pour l\'élève, ou laissez vide pour une page à remplir.';
       }
       document.getElementById('pages').innerHTML = html;
     }
     document.getElementById('gAnnee').value = anneeScolaire();
-    ['gNom', 'gClasse', 'gAnnee'].forEach(function(id) { document.getElementById(id).addEventListener('input', dessiner); });
+    ['gNom', 'gClasse', 'gNiveau', 'gAnnee'].forEach(function(id) { document.getElementById(id).addEventListener('input', dessiner); });
     document.getElementById('gToute').addEventListener('change', dessiner);
     dessiner();
 
