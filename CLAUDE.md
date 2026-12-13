@@ -92,6 +92,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 
 - Ligne du bas : « Auteur : W. Khan. Écrit [date et heure de création du fichier], imprimé [date] à [heure]. n°post_… ».
 - Le nom du site est « Kitab wa Hikmah » partout (titres d'onglet, pied de page, partage) ; plus de « Qiraat ».
+- **Site d'auteur** : aucune mention de Va & Vie sur les pages publiques (accueil, offre, livret : éditeur = Kitab wa Hikmah), sauf la signature sous les impressions et le point de retrait des commandes. Restent internes : Suivi, Courriers, presentation.html.
 
 - Impression directe d'un texte : la bande (Kitab wa Hikmah · thème · niveau · #tags) est dans
   la marge **extérieure**, calée vers le bas : à droite au recto (pages impaires), à gauche au
@@ -112,8 +113,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Livret (`creer-livret.html` → `livret.html`, lien « Composer un livret » sous les articles) : couvertures (1re et 4e) au vert du thème (`couleur` du Sheet),
   texte crème et doré, bande verticale comme sur le site.
 - **Commander le livret** (livret.html, bouton vert « Commander · prix » à côté d'Imprimer, une fois le livret prêt) : fenêtre façon
-  boutique (couverture, prix à l'exemplaire, leçons/pages, format), quantité, retrait à la madrasa ou envoi (+5 €), nom, tél., e-mail,
-  adresse, message → e-mail tout rédigé (mailto) vers `CONFIG.COMMANDE.email` avec le lien du livret ; paiement à la réception.
+  boutique (couverture, prix à l'exemplaire, leçons/pages, format), quantité, retrait à un point de `CONFIG.COMMANDE.retraits` (pour l'instant l'association Va & Vie) ou envoi (+5 €), nom, tél., e-mail,
+  adresse, message → e-mail tout rédigé (mailto) vers `CONFIG.COMMANDE.email` (adresse de l'auteur) avec le lien du livret ; paiement à la réception.
   Prix = base + parPage × pages, arrondi à x,90 € (`CONFIG.COMMANDE` dans config.js). Pas encore d'Amazon.
 
 - **Fond de la feuille** : blanc pur (#ffffff), plus de teinte beige.

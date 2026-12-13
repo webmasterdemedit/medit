@@ -24,7 +24,10 @@ var CONFIG = {
   COMMANDE: {
     base: 4, parPage: 0.06, envoi: 5,
     format: '19 × 25 cm, broché, couverture couleur, intérieur noir et blanc',
-    email: 'assvavie@gmail.com',
-    adresse: 'Association Va & Vie — 145 rue Gabriel Péri, 93200 Saint-Denis'
+    email: 'was16e@gmail.com',
+    // Points de retrait proposés (on pourra en ajouter)
+    retraits: [
+      { nom: 'Association Va & Vie', ville: 'Saint-Denis', adresse: '145 rue Gabriel Péri, 93200 Saint-Denis' }
+    ]
   }
 };

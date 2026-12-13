@@ -16,7 +16,7 @@
        Le livret est découpé en vraies pages A4 par le script :
        chaque page porte son en-tête et son numéro.
        ============================================================ -->
-  <link rel="stylesheet" href="/medit/page-livret.css?v=202612131550" />
+  <link rel="stylesheet" href="/medit/page-livret.css?v=202612131553" />
 </head>
 <body>
 
@@ -36,10 +36,10 @@
   </div>
   <div id="mesure"></div>
 
-  <script src="/medit/config.js?v=202612131550"></script>
-  <script src="/medit/data-manager.js?v=202612131550"></script>
-  <script src="/medit/qcf.js?v=202612131550"></script>
-  <script src="/medit/impression.js?v=202612131550"></script>
+  <script src="/medit/config.js?v=202612131553"></script>
+  <script src="/medit/data-manager.js?v=202612131553"></script>
+  <script src="/medit/qcf.js?v=202612131553"></script>
+  <script src="/medit/impression.js?v=202612131553"></script>
 
   <script>
     // ============================================================
@@ -47,7 +47,7 @@
     // ============================================================
     var AUTEUR = 'W. KHAN';
     var COLLECTION = 'Programme Kitab-wa-hikmat';
-    var EDITEUR = 'Association Va & Vie';
+    var EDITEUR = 'Kitab wa Hikmah';
     var DEVISE = '« Ne méditent-ils donc pas sur le Coran ? Ou bien se trouve-t-il des cadenas sur leurs cœurs ? »<br>— Coran 47:24';
 
     // ============================================================
@@ -678,7 +678,8 @@
         + '<form class="fc-form" onsubmit="envoyerCommande(event)">'
         +   '<div class="fc-ligne"><label>Quantité<select id="fcQte" onchange="majPrixCommande()">'
         +     [1,2,3,4,5,10,15,20,25,30].map(function(n) { return '<option>' + n + '</option>'; }).join('') + '</select></label>'
-        +   '<label>Réception<select id="fcMode" onchange="majPrixCommande()"><option value="retrait">Retrait à la madrasa (gratuit)</option>'
+        +   '<label>Réception<select id="fcMode" onchange="majPrixCommande()">'
+        +     (c.retraits || []).map(function(r) { return '<option value="retrait">Retrait : ' + esc(r.nom) + ', ' + esc(r.ville) + ' (gratuit)</option>'; }).join('')
         +     '<option value="envoi">Envoi par la poste (+ ' + euros(c.envoi || 5) + ')</option></select></label></div>'
         +   '<div class="fc-ligne"><label>Nom et prénom<input id="fcNom" required autocomplete="name"></label>'
         +   '<label>Téléphone<input id="fcTel" required type="tel" autocomplete="tel"></label></div>'
@@ -686,7 +687,7 @@
         +   '<label id="fcAdrBloc" hidden>Adresse de livraison<textarea id="fcAdr" rows="2" autocomplete="street-address"></textarea></label>'
         +   '<label>Message (facultatif)<textarea id="fcMsg" rows="2"></textarea></label>'
         +   '<button class="fc-valider" type="submit">Valider la commande · <span id="fcTotal"></span></button>'
-        +   '<p class="fc-note">Paiement à la réception du livret. Vous recevrez une confirmation par e-mail.<br>' + esc(c.adresse || '') + '</p>'
+        +   '<p class="fc-note">Paiement à la réception du livret. Vous recevrez une confirmation par e-mail.</p>'
         + '</form></div>';
       f.onclick = function(e) { if (e.target === f) fermerCommande(); };
       majPrixCommande();
@@ -713,7 +714,7 @@
       var corps = 'Bonjour,\n\nJe souhaite commander le livret suivant :\n\n'
         + 'Livret : ' + titre + ' (' + COMMANDE.lecons + ' leçons, ' + COMMANDE.pages + ' pages)\n'
         + 'Quantité : ' + t.q + ' × ' + euros(COMMANDE.prix) + '\n'
-        + 'Réception : ' + (t.envoi ? 'envoi par la poste' : 'retrait à la madrasa') + '\n'
+        + 'Réception : ' + document.getElementById('fcMode').selectedOptions[0].text + '\n'
         + 'Total : ' + euros(t.total) + '\n\n'
         + 'Nom : ' + v('fcNom') + '\nTéléphone : ' + v('fcTel') + '\nE-mail : ' + v('fcMail') + '\n'
         + (t.envoi ? 'Adresse : ' + v('fcAdr') + '\n' : '')
@@ -721,7 +722,7 @@
         + '\nLien du livret : ' + location.href + '\n';
       location.href = 'mailto:' + (c.email || '') + '?subject=' + encodeURIComponent('Commande de livret : ' + titre) + '&body=' + encodeURIComponent(corps);
       document.querySelector('#fenCommande .fc-form').innerHTML = '<div class="fc-merci"><b>Merci !</b><p>Votre messagerie s\'ouvre avec la commande déjà rédigée : il ne reste qu\'à l\'envoyer.</p>'
-        + '<p>Si rien ne s\'ouvre, écrivez à <a href="mailto:' + esc(c.email || '') + '">' + esc(c.email || '') + '</a>.</p><p class="fc-note">' + esc(c.adresse || '') + '</p></div>';
+        + '<p>Si rien ne s\'ouvre, écrivez à <a href="mailto:' + esc(c.email || '') + '">' + esc(c.email || '') + '</a>.</p></div>';
     }
     document.addEventListener('keydown', function(e) { if (e.key === 'Escape') fermerCommande(); });
 
