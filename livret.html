@@ -16,7 +16,7 @@
        Le livret est découpé en vraies pages A4 par le script :
        chaque page porte son en-tête et son numéro.
        ============================================================ -->
-  <link rel="stylesheet" href="/medit/page-livret.css?v=202612131540" />
+  <link rel="stylesheet" href="/medit/page-livret.css?v=202612131550" />
 </head>
 <body>
 
@@ -25,7 +25,10 @@
       <div class="barre-titre" id="barreTitre">Livret</div>
       <div class="barre-statut" id="barreStatut">Préparation du livret…</div>
     </div>
-    <button id="btnImprimer" onclick="window.print()" disabled>Imprimer le livret</button>
+    <div class="barre-actions">
+      <button id="btnImprimer" class="secondaire" onclick="window.print()" disabled>Imprimer le livret</button>
+      <button id="btnCommander" class="commander" onclick="ouvrirCommande()" hidden>Commander · <span id="prixBarre"></span></button>
+    </div>
   </div>
 
   <div class="livret" id="livret">
@@ -33,10 +36,10 @@
   </div>
   <div id="mesure"></div>
 
-  <script src="/medit/config.js?v=202612131540"></script>
-  <script src="/medit/data-manager.js?v=202612131540"></script>
-  <script src="/medit/qcf.js?v=202612131540"></script>
-  <script src="/medit/impression.js?v=202612131540"></script>
+  <script src="/medit/config.js?v=202612131550"></script>
+  <script src="/medit/data-manager.js?v=202612131550"></script>
+  <script src="/medit/qcf.js?v=202612131550"></script>
+  <script src="/medit/impression.js?v=202612131550"></script>
 
   <script>
     // ============================================================
@@ -642,7 +645,85 @@
       mesure.innerHTML = '';
       statut('Livret prêt : ' + textes.length + ' leçon' + (textes.length > 1 ? 's' : '') + ', ' + pages.length + ' pages.');
       document.getElementById('btnImprimer').disabled = false;
+      preparerCommande(pages.length, textes.length);
     }
+
+    // ---------- Commande du livret imprimé ----------
+    var COMMANDE = { pages: 0, lecons: 0, prix: 0 };
+    function euros(x) { return x.toFixed(2).replace('.', ',') + ' €'; }
+    function preparerCommande(nbPages, nbLecons) {
+      var c = (window.CONFIG && CONFIG.COMMANDE) || {};
+      var brut = (c.base || 4) + (c.parPage || 0.06) * nbPages;
+      COMMANDE = { pages: nbPages, lecons: nbLecons, prix: Math.ceil(brut - 0.9) + 0.9 };
+      document.getElementById('prixBarre').textContent = euros(COMMANDE.prix);
+      document.getElementById('btnCommander').hidden = false;
+    }
+    function ouvrirCommande() {
+      var c = (window.CONFIG && CONFIG.COMMANDE) || {};
+      var titre = document.getElementById('barreTitre').textContent;
+      var f = document.getElementById('fenCommande');
+      if (!f) { f = document.createElement('div'); f.id = 'fenCommande'; f.className = 'fen-commande'; document.body.appendChild(f); }
+      f.innerHTML = '<div class="fc-boite" role="dialog" aria-label="Commander le livret">'
+        + '<button class="fc-fermer" onclick="fermerCommande()" title="Fermer">×</button>'
+        + '<div class="fc-produit">'
+        +   '<div class="fc-couv"><small>Kitab wa Hikmah</small><i>❦</i><b>' + esc(titre) + '</b><small>W. Khan</small></div>'
+        +   '<div class="fc-infos">'
+        +     '<div class="fc-sur">Livret imprimé</div><h2>' + esc(titre) + '</h2>'
+        +     '<div class="fc-auteur">par W. Khan · Kitab wa Hikmah</div>'
+        +     '<div class="fc-prix" id="fcPrix"></div>'
+        +     '<ul class="fc-details"><li>' + COMMANDE.lecons + ' leçon' + (COMMANDE.lecons > 1 ? 's' : '') + ' · ' + COMMANDE.pages + ' pages</li>'
+        +       '<li>' + esc(c.format || '') + '</li><li>Textes et exercices, prêt à l\'emploi en classe ou à la maison</li></ul>'
+        +   '</div>'
+        + '</div>'
+        + '<form class="fc-form" onsubmit="envoyerCommande(event)">'
+        +   '<div class="fc-ligne"><label>Quantité<select id="fcQte" onchange="majPrixCommande()">'
+        +     [1,2,3,4,5,10,15,20,25,30].map(function(n) { return '<option>' + n + '</option>'; }).join('') + '</select></label>'
+        +   '<label>Réception<select id="fcMode" onchange="majPrixCommande()"><option value="retrait">Retrait à la madrasa (gratuit)</option>'
+        +     '<option value="envoi">Envoi par la poste (+ ' + euros(c.envoi || 5) + ')</option></select></label></div>'
+        +   '<div class="fc-ligne"><label>Nom et prénom<input id="fcNom" required autocomplete="name"></label>'
+        +   '<label>Téléphone<input id="fcTel" required type="tel" autocomplete="tel"></label></div>'
+        +   '<label>E-mail<input id="fcMail" required type="email" autocomplete="email"></label>'
+        +   '<label id="fcAdrBloc" hidden>Adresse de livraison<textarea id="fcAdr" rows="2" autocomplete="street-address"></textarea></label>'
+        +   '<label>Message (facultatif)<textarea id="fcMsg" rows="2"></textarea></label>'
+        +   '<button class="fc-valider" type="submit">Valider la commande · <span id="fcTotal"></span></button>'
+        +   '<p class="fc-note">Paiement à la réception du livret. Vous recevrez une confirmation par e-mail.<br>' + esc(c.adresse || '') + '</p>'
+        + '</form></div>';
+      f.onclick = function(e) { if (e.target === f) fermerCommande(); };
+      majPrixCommande();
+      f.classList.add('ouverte');
+    }
+    function fermerCommande() { var f = document.getElementById('fenCommande'); if (f) f.classList.remove('ouverte'); }
+    function totalCommande() {
+      var c = (window.CONFIG && CONFIG.COMMANDE) || {};
+      var q = +document.getElementById('fcQte').value, envoi = document.getElementById('fcMode').value === 'envoi';
+      return { q: q, envoi: envoi, total: COMMANDE.prix * q + (envoi ? (c.envoi || 5) : 0) };
+    }
+    function majPrixCommande() {
+      var t = totalCommande();
+      document.getElementById('fcPrix').innerHTML = euros(COMMANDE.prix) + ' <small>l\'exemplaire</small>';
+      document.getElementById('fcTotal').textContent = euros(t.total);
+      document.getElementById('fcAdrBloc').hidden = !t.envoi;
+      document.getElementById('fcAdr').required = t.envoi;
+    }
+    function envoyerCommande(e) {
+      e.preventDefault();
+      var c = (window.CONFIG && CONFIG.COMMANDE) || {}, t = totalCommande();
+      var v = function(id) { return document.getElementById(id).value.trim(); };
+      var titre = document.getElementById('barreTitre').textContent;
+      var corps = 'Bonjour,\n\nJe souhaite commander le livret suivant :\n\n'
+        + 'Livret : ' + titre + ' (' + COMMANDE.lecons + ' leçons, ' + COMMANDE.pages + ' pages)\n'
+        + 'Quantité : ' + t.q + ' × ' + euros(COMMANDE.prix) + '\n'
+        + 'Réception : ' + (t.envoi ? 'envoi par la poste' : 'retrait à la madrasa') + '\n'
+        + 'Total : ' + euros(t.total) + '\n\n'
+        + 'Nom : ' + v('fcNom') + '\nTéléphone : ' + v('fcTel') + '\nE-mail : ' + v('fcMail') + '\n'
+        + (t.envoi ? 'Adresse : ' + v('fcAdr') + '\n' : '')
+        + (v('fcMsg') ? '\nMessage : ' + v('fcMsg') + '\n' : '')
+        + '\nLien du livret : ' + location.href + '\n';
+      location.href = 'mailto:' + (c.email || '') + '?subject=' + encodeURIComponent('Commande de livret : ' + titre) + '&body=' + encodeURIComponent(corps);
+      document.querySelector('#fenCommande .fc-form').innerHTML = '<div class="fc-merci"><b>Merci !</b><p>Votre messagerie s\'ouvre avec la commande déjà rédigée : il ne reste qu\'à l\'envoyer.</p>'
+        + '<p>Si rien ne s\'ouvre, écrivez à <a href="mailto:' + esc(c.email || '') + '">' + esc(c.email || '') + '</a>.</p><p class="fc-note">' + esc(c.adresse || '') + '</p></div>';
+    }
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') fermerCommande(); });
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', construireLivret);
     else construireLivret();

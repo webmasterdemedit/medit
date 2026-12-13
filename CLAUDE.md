@@ -111,6 +111,10 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Échap ferme les fenêtres d'impression (`#boiteImpression`).
 - Livret (`creer-livret.html` → `livret.html`, lien « Composer un livret » sous les articles) : couvertures (1re et 4e) au vert du thème (`couleur` du Sheet),
   texte crème et doré, bande verticale comme sur le site.
+- **Commander le livret** (livret.html, bouton vert « Commander · prix » à côté d'Imprimer, une fois le livret prêt) : fenêtre façon
+  boutique (couverture, prix à l'exemplaire, leçons/pages, format), quantité, retrait à la madrasa ou envoi (+5 €), nom, tél., e-mail,
+  adresse, message → e-mail tout rédigé (mailto) vers `CONFIG.COMMANDE.email` avec le lien du livret ; paiement à la réception.
+  Prix = base + parPage × pages, arrondi à x,90 € (`CONFIG.COMMANDE` dans config.js). Pas encore d'Amazon.
 
 - **Fond de la feuille** : blanc pur (#ffffff), plus de teinte beige.
 - Arabe à l’impression : même police que le site (fichier `fonts/Janna LT Bold.ttf`, déclaré par @font-face dans impression.js ; sans lui l’imprimante prenait une police de remplacement). Le reste de l’impression garde sa police (Georgia).

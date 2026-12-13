@@ -18,5 +18,13 @@ var CONFIG = {
   // Livrets publiés ailleurs (hors thèmes du site), montrés sur l'accueil.
   // Exemple : { titre: 'Méthode Madaniyya', sous: 'Lecture du Coran', lien: 'https://…', couleur: '#2d6a4f' },
   LIVRETS_PUBLIES: [
-  ]
+  ],
+
+  // Commande d'un livret imprimé (page livret.html) : prix = base + prix par page, arrondi à x,90 €
+  COMMANDE: {
+    base: 4, parPage: 0.06, envoi: 5,
+    format: '19 × 25 cm, broché, couverture couleur, intérieur noir et blanc',
+    email: 'assvavie@gmail.com',
+    adresse: 'Association Va & Vie — 145 rue Gabriel Péri, 93200 Saint-Denis'
+  }
 };
