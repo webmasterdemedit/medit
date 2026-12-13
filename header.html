@@ -1,5 +1,5 @@
 <!-- header.html -->
-<link rel="stylesheet" href="/medit/site.css?v=202612131337" />
+<link rel="stylesheet" href="/medit/site.css?v=202612131346" />
 
 <script>
   // Élève connecté à son espace (espace.html) sur cet appareil : le site lui reste fermé,
@@ -72,45 +72,10 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612131337'))
-    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612131337'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612131346'))
+    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612131346'); });
 }
 
-function allerAuDernierTexte(essai) {
-  essai = essai || 1;
-  assurerDataManager()
-    .then(function() { return DataManager.charger(essai > 1); })
-    .then(function(data) {
-      var textes = trierParDate((data && (data.tousLesTextes || data.textes)) || []);
-      if (!textes.length) throw new Error('aucun texte reçu');
-      window.location.replace('/medit/texte.html?id=' + encodeURIComponent(textes[textes.length - 1].id));
-    })
-    .catch(function(err) {
-      console.error('Chargement des textes :', err);
-      // On réessaie automatiquement une fois (connexion lente, premier appel au Sheet)
-      if (essai < 2) { setTimeout(function() { allerAuDernierTexte(essai + 1); }, 1500); return; }
-      afficherEchecChargement(err);
-    });
-}
-
-// Message sur la page (au lieu d'une alerte), avec le détail et un bouton Réessayer
-function afficherEchecChargement(err) {
-  var h = document.documentElement;
-  h.classList.remove('redirection-accueil');
-  h.classList.add('echec-chargement');
-  var box = document.getElementById('echecChargement');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'echecChargement'; box.className = 'echec-chargement-boite';
-    document.body.appendChild(box);
-  }
-  var detail = (err && (err.message || String(err))) || 'erreur inconnue';
-  box.innerHTML = '<h1 class="k-titre">Kitab wa Hikmah</h1>'
-    + '<p>Les textes n\'ont pas pu être chargés.</p>'
-    + '<p class="echec-detail">Détail : ' + echapSom(detail)
-    + (window._stockageBloque ? ' — le stockage du navigateur est bloqué' : '') + '</p>'
-    + '<button class="k-btn" onclick="location.reload()">Réessayer</button>';
-}
 
 // ============================================================
 // SYNCHRONISATION AVEC LE DRIVE (à chaque F5)
@@ -481,7 +446,7 @@ function installerBords() {
 document.addEventListener('DOMContentLoaded', function() {
   var h = document.documentElement;
 
-  if (h.classList.contains('redirection-accueil')) { allerAuDernierTexte(); return; }
+  if (h.classList.contains('redirection-accueil')) { location.replace('/medit/textes.html'); return; }
 
   synchroniserTextes();
 

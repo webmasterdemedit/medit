@@ -50,7 +50,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   sinon le navigateur garde l'ancienne image (même adresse).
 
 - **Menu du haut** (toutes les pages sauf Suivi/Courriers, `.menu-haut` dans header.html) : « Thèmes » → `thèmes.html`,
-  « Textes » → `textes.html` (tous les textes, du plus récent au plus ancien, cartes `CartesTextes`).
+  « Textes » → `textes.html` (l'accueil).
 - **Menu gauche sur un texte** : seulement `#Thème` (lien vers la page du thème) + les textes de ce thème dans l'ordre des
   chapitres, puis « Tous les textes → » ; les flèches ← → suivent aussi l'ordre du thème. Hors texte : liste complète comme avant.
 
@@ -81,7 +81,12 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   couverture verte, description, chapitres/niveaux, bouton). Liens de commande
   (Amazon) par thème dans `config.js` → `LIVRETS_COMMANDE` ; sans lien :
   « Feuilleter le livret » (`livret.html?cat=…`).
-- L'accueil (`index.html`, page minimale) ouvre directement le dernier texte.
+- **Accueil = `textes.html`** (`index.html` y renvoie) : bande verte fixe à gauche (« Kitab wa Hikmah · Programme d'études · date »),
+  en-tête avec date grégorienne + hégirienne ; à gauche « Les derniers textes » (filtre par #thème, défile dans son cadre, cadre
+  collant en grand écran) ; à droite : Ces 7 derniers jours (nombre, proportion par thème, liste), En chiffres (textes, thèmes,
+  mots, questions, jours d'écriture, mois), Éphéméride (date + citation du jour, Coran/hadiths, liste `CITATIONS`),
+  Vocable du jour (`VOCABLES`), Par niveau ; en bas : Le chemin d'écriture (16 semaines + repères), Mois par mois, À la une,
+  Les thèmes (nombre, niveaux, dernier texte). Styles `.acc-*` dans site.css.
 
 ## Impression (impression.js)
 
