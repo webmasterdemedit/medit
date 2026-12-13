@@ -68,6 +68,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Navigation ← → (flèches, clavier, articles en bas du texte) : chronologique en
   « Par date », ordre des chapitres de la catégorie en « Par thème » (arrêt au
   premier et au dernier), en respectant le filtre de niveau.
+- **Tailles** (fin de site.css) : `.acc-page` zoom 1,05 (accueil un peu plus grand), `html.mode-simple .page-texte` zoom 0,9 (texte, arabe, exercices réduits ensemble).
 - Texte français à l’écran = format de l’impression : EB Garamond 13,5 pt, interligne 1,55, alinéa 1,5em, justifié, paragraphes serrés (site.css, `html.mode-simple .feuille-texte .paragraphe p`).
 - Partie arabe à la fin d'un titre (« Le Petit Alif الألف الصغير ») : retirée du h1 et affichée dessous en sous-titre
   (`.titre-arabe`, doré #9a7b3c, plus petit ; police KFGQPC si le texte cite le Coran). Pareil à l'impression (impression.js).
