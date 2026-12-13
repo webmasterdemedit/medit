@@ -1,5 +1,5 @@
 // ============================================================
-// IMPRESSION - Qiraat
+// IMPRESSION - Kitab wa Hikmah
 // Fichier autonome : génère une page imprimable pour un texte
 // Dépend de : DataManager (data-manager.js)
 // + V21 : support "zoom:" (colonne Z de la feuille Textes)
@@ -848,6 +848,7 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
     var d = new Date(dateCreation);
     if (!isNaN(d.getTime())) {
       dateCreationStr = d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+      dateCreationStr += ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     }
   }
 
@@ -2436,7 +2437,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
 
   printHtml += `
     <div class="pied-page">
-      Association Va.& Vi.e - W. Khan. Écrit ${dateCreationStr || '—'}, imprimé ${dateImpressionStr} à ${heureImpressionStr}. n°${idPost}
+      Auteur : W. Khan. Écrit ${dateCreationStr || '—'}, imprimé ${dateImpressionStr} à ${heureImpressionStr}. n°${idPost}
     </div>
   </div>
 </body>

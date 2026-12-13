@@ -85,6 +85,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 
 ## Impression (impression.js)
 
+- Ligne du bas : « Auteur : W. Khan. Écrit [date et heure de création du fichier], imprimé [date] à [heure]. n°post_… ».
+- Le nom du site est « Kitab wa Hikmah » partout (titres d'onglet, pied de page, partage) ; plus de « Qiraat ».
+
 - Impression directe d'un texte : la bande (Kitab wa Hikmah · thème · niveau · #tags) est dans
   la marge **extérieure**, calée vers le bas : à droite au recto (pages impaires), à gauche au
   verso (pages paires), via `@page :right / :left`, à la même place qu'avant (~1,1 cm du bord du papier, même police et taille) ; marges de page : une seule couleur ; style « filigrane » : très clair (#d9d2c3), grand (15 pt), gras.
