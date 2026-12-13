@@ -96,7 +96,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   mots, questions, jours d'écriture, mois), Éphéméride (date + citation du jour, Coran/hadiths, liste `CITATIONS`),
   Vocable du jour (`VOCABLES`), Par niveau ; en bas : Le chemin d'écriture (16 semaines + repères), Mois par mois, À la une,
   **Les livrets** (une couverture par thème → Feuilleter, ou Commander si `LIVRETS_COMMANDE` ; puis `CONFIG.LIVRETS_PUBLIES` = livrets publiés ailleurs {titre, sous, lien, couleur}),
-  Les thèmes (nombre, niveaux, dernier texte). Styles `.acc-*` dans site.css.
+  Les thèmes (nombre, niveaux, dernier texte). Styles `.acc-*` dans site.css. **Téléphone / fenêtre < 900 px** (fin de site.css) : une colonne, bande verte en haut à l'horizontale, pas de zoom, `.acc-page` min-width 0 (body en flex : sinon débordement), filtres #thème sur une ligne qui défile, livrets 2 par ligne.
 
 ## Impression (impression.js)
 
