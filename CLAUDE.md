@@ -81,8 +81,12 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Lettrine sauf si le texte commence en arabe ; paragraphe tout en arabe écrit
   de droite à gauche (classe `p-arabe`, **pas** d'attribut `dir`, une règle
   globale `[dir="rtl"]` existe) ; source `[...]` placée en haut du paragraphe.
+- **Couverture de livret commune** (`htmlCouv` + `remplirCouvertures` dans header.html, `.couv-a4` dans site.css) : format A4,
+  papier crème, bandeau « Kitab wa Hikmah » à la couleur du thème + filet doré, liseré à gauche, carré des **4 premières images
+  du thème** (lignes `img:` dans l'ordre des chapitres ; 1 à 3 images : disposition adaptée ; aucune : ornement ❦), #Thème,
+  nombre de chapitres ou niveau, « W. Khan ». Utilisée en fin de texte et dans « Les livrets » de l'accueil.
 - Fin de chaque texte : bloc « ce texte est extrait du livret #Thème » (mini
-  couverture verte, description, chapitres/niveaux, bouton). Liens de commande
+  couverture A4, description, chapitres/niveaux, bouton). Liens de commande
   (Amazon) par thème dans `config.js` → `LIVRETS_COMMANDE` ; sans lien :
   « Feuilleter le livret » (`livret.html?cat=…`).
 - **Accueil = `textes.html`** (`index.html` y renvoie) : bande verte fixe à gauche (« Kitab wa Hikmah · Programme d'études · date »),

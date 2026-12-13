@@ -5,9 +5,9 @@
 <link rel="apple-touch-icon" href="/medit/icones/icone-192.png" />
 <script>
   // Application installable (Chrome / Edge : « Installer Kitab wa Hikmah ») + pages consultables sans internet
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612131737', { scope: '/medit/' }).catch(function() {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612131749', { scope: '/medit/' }).catch(function() {});
 </script>
-<link rel="stylesheet" href="/medit/site.css?v=202612131737" />
+<link rel="stylesheet" href="/medit/site.css?v=202612131749" />
 
 <script>
   // Élève connecté à son espace (espace.html) sur cet appareil : le site lui reste fermé,
@@ -80,8 +80,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612131737'))
-    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612131737'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612131749'))
+    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612131749'); });
 }
 
 
@@ -882,6 +882,44 @@ document.addEventListener('keydown', function(e) {
   else if (k === 's') { e.preventDefault(); imprimerTexteComplet(true); }
 });
 
+// ---- Couverture de livret (format A4) : bandeau couleur du thème, 4 images du thème en carré, titre ----
+// htmlCouv({ titre, couleur, haut, bas, cat }) → <span class="couv-a4"> ; remplirCouvertures() pose ensuite les images.
+function htmlCouv(o) {
+  return '<span class="couv-a4" style="--c:' + (o.couleur || '#2d6a4f') + '"' + (o.cat ? ' data-couv-cat="' + echapSom(o.cat) + '"' : '') + '>'
+    + '<span class="ca-bande">' + echapSom(o.haut || 'Kitab wa Hikmah') + '</span>'
+    + '<span class="ca-mosaique"><span class="ca-orn">❦</span></span>'
+    + '<span class="ca-titre">' + (o.cat ? '<i>#</i>' : '') + echapSom(o.titre || '') + '</span>'
+    + (o.bas ? '<span class="ca-bas">' + echapSom(o.bas) + '</span>' : '')
+    + '<span class="ca-pied">W. Khan</span></span>';
+}
+// Les 4 premières images du thème (ordre des chapitres)
+function imagesCouverture(cat) {
+  return assurerDataManager().then(function() { return DataManager.charger(); }).then(function(d) {
+    var textes = trierDansCategorie(((d && (d.tousLesTextes || d.textes)) || []).filter(function(t) { return t.categorie === cat; }));
+    var noms = [];
+    textes.forEach(function(t) {
+      String(t.contenu || '').replace(/(?:^|[\s|])img:([^:\s|]+)/gim, function(m, n) { if (noms.indexOf(n) === -1) noms.push(n); return m; });
+    });
+    if (!noms.length || typeof chargerImagesTheme !== 'function') return [];
+    return chargerImagesTheme(cat).then(function(map) {
+      var urls = [];
+      noms.forEach(function(n) { var u = map && map[n]; if (u && urls.indexOf(u) === -1 && urls.length < 4) urls.push(u); });
+      return urls;
+    });
+  }).catch(function() { return []; });
+}
+function remplirCouvertures(racine) {
+  (racine || document).querySelectorAll('.couv-a4[data-couv-cat]:not([data-rempli])').forEach(function(c) {
+    c.setAttribute('data-rempli', '1');
+    imagesCouverture(c.getAttribute('data-couv-cat')).then(function(urls) {
+      if (!urls.length) return;
+      var m = c.querySelector('.ca-mosaique');
+      m.className = 'ca-mosaique n' + urls.length;
+      m.innerHTML = urls.map(function(u) { return '<img src="' + u + '" alt="" loading="lazy">'; }).join('');
+    });
+  });
+}
+
 // Fin du texte : « Ce texte est extrait du livret … » + présentation + commander
 function afficherBlocLivret() {
   var t = window.texteActuel, cont = document.getElementById('texteContainer');
@@ -906,9 +944,7 @@ function afficherBlocLivret() {
   bloc.innerHTML = '<div class="bl-entete">ce texte est extrait du livret</div>'
     + '<div class="bl-corps">'
     +   '<a class="bl-couv" href="' + (lien || feuilleter) + '"' + (lien ? ' target="_blank" rel="noopener"' : '') + '>'
-    +     '<span class="blc-haut">Kitab wa Hikmah</span><span class="blc-orn">❦</span>'
-    +     '<span class="blc-titre"><span class="blc-diese">#</span>' + echapSom(cat) + '</span>'
-    +     (txtNiv ? '<span class="blc-niv">' + echapSom(txtNiv) + '</span>' : '')
+    +     htmlCouv({ cat: cat, titre: cat, couleur: info.couleur, bas: txtNiv })
     +   '</a>'
     +   '<div class="bl-texte">'
     +     '<div class="bl-titre"><span class="d">#</span>' + echapSom(cat) + '</div>'
@@ -924,6 +960,7 @@ function afficherBlocLivret() {
     +     '</div>'
     +   '</div>'
     + '</div>';
+  remplirCouvertures(bloc);
 }
 
 // Bande verticale à gauche du texte : signature du site, niveau, tags
