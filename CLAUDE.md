@@ -22,7 +22,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - `header.html` : chargé par toutes les pages (dans `<head>`). Contient le
   « site simple » : menus au survol des bords, bande, pied de page, navigation.
 - **Application installable** (Chrome/Edge « Installer Kitab wa Hikmah », le site reste consultable dans tout navigateur) :
-  `manifest.webmanifest` (départ textes.html, fenêtre seule, vert), icônes `icones/icone-192.png` / `-512.png` (ك crème sur vert, cadre doré ;
+  `manifest.webmanifest` (départ accueil.html, fenêtre seule, vert), icônes `icones/icone-192.png` / `-512.png` (ك crème sur vert, cadre doré ;
   plus d'icône propre à chaque page), `sw.js` (enregistré dans header.html) : fichiers du site d'abord par internet puis copie gardée,
   polices Google en copie, script Google jamais touché. Hors ligne : chaque page garde une copie de header.html
   (localStorage `kwh_header`, l'appel XHR synchrone n'est pas servi par sw.js) ; les textes viennent du cache de data-manager.
@@ -54,8 +54,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - **Images rognées** : Code.gs (`getImagesPourTheme`) doit ajouter `'?v=' + f.getLastUpdated().getTime()` à l'adresse lh3,
   sinon le navigateur garde l'ancienne image (même adresse).
 
-- **Menu du haut** (toutes les pages sauf Suivi/Courriers, `.menu-haut` dans header.html) : « Thèmes » → `thèmes.html`,
-  « Textes » → `textes.html` (l'accueil).
+- **Menu du haut** (toutes les pages sauf Suivi/Courriers, `.menu-haut` dans header.html) : « Accueil » → `accueil.html`,
+  « Thèmes » → `thèmes.html`, « Textes » → `accueil.html#derniers` (cadre « Les derniers textes »).
 - **Sous chaque article** (`LIENS_AUTEUR`) : Carnet de l'auteur · Mots-clés · Composer un livret · Exercices faits en ligne (pas d'espace lecteur : formulations neutres).
 - **Menu gauche sur un texte** : seulement `#Thème` (lien vers la page du thème) + les textes de ce thème dans l'ordre des
   chapitres, puis « Tous les textes → » ; les flèches ← → suivent aussi l'ordre du thème. 
@@ -89,7 +89,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   couverture A4, description, chapitres/niveaux, bouton). Liens de commande
   (Amazon) par thème dans `config.js` → `LIVRETS_COMMANDE` ; sans lien :
   « Feuilleter le livret » (`livret.html?cat=…`).
-- **Accueil = `textes.html`** (`index.html` y renvoie) : bande verte fixe à gauche (« Kitab wa Hikmah · Programme d'études · date »),
+- **Accueil = `accueil.html`** (`index.html` et l'ancienne adresse `textes.html` y renvoient ; `data-page="accueil"`) : bande verte fixe à gauche (« Kitab wa Hikmah · Programme d'études · date »),
   Deux cadres d'images en fondu (#accDiapo1 colonne droite, #accDiapo2 rangée du bas) : images tirées des lignes `img:` des textes via chargerImagesTheme, changent toutes les ~2 s ; clic = ouvre le texte ; cadres masqués s'il n'y a aucune image.
   en-tête avec date grégorienne + hégirienne ; à gauche « Les derniers textes » (filtre par #thème, défile dans son cadre, cadre
   collant en grand écran) ; à droite : Ces 7 derniers jours (nombre, proportion par thème, liste), En chiffres (textes, thèmes,

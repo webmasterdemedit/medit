@@ -4,7 +4,7 @@
 var CACHE = 'kwh-v1';
 self.addEventListener('install', function(e) {
   e.waitUntil(caches.open(CACHE).then(function(c) {
-    return c.addAll(['/medit/textes.html', '/medit/header.html', '/medit/site.css', '/medit/config.js', '/medit/data-manager.js']).catch(function() {});
+    return c.addAll(['/medit/accueil.html', '/medit/header.html', '/medit/site.css', '/medit/config.js', '/medit/data-manager.js']).catch(function() {});
   }));
   self.skipWaiting();
 });
@@ -27,6 +27,6 @@ self.addEventListener('fetch', function(e) {
     if (rep.ok) { var copie = rep.clone(); caches.open(CACHE).then(function(c) { c.put(req, copie); }); }
     return rep;
   }).catch(function() {
-    return caches.match(req, { ignoreSearch: true }).then(function(r) { return r || caches.match('/medit/textes.html'); });
+    return caches.match(req, { ignoreSearch: true }).then(function(r) { return r || caches.match('/medit/accueil.html'); });
   }));
 });
