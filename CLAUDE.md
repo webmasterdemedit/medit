@@ -44,7 +44,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 ## Page texte
 
 - **Loupe** en haut à droite (toutes les pages sauf Suivi/Courriers, `ouvrirRecherche`) : recherche dans tous les textes
-  (titre, thème, mots-clés, sans accents), Entrée = premier résultat, Échap ferme. Fenêtre < 1000 px : menu du haut sous la bande.
+  (titre, thème, mots-clés, sans accents ; niveau affiché à droite de chaque résultat), Entrée = premier résultat, Échap ferme.
+  Loupe et ⎙ sans cadre. Outils de droite (☾ ⎙ ✍ ↗ i) au-dessus de la flèche →, sous la loupe. Fenêtre < 1000 px : menu du haut sous la bande.
 - **Images rognées** : Code.gs (`getImagesPourTheme`) doit ajouter `'?v=' + f.getLastUpdated().getTime()` à l'adresse lh3,
   sinon le navigateur garde l'ancienne image (même adresse).
 
