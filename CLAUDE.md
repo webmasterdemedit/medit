@@ -252,6 +252,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
     Nom du fichier PDF : « Prénom NOM - Nom du bouton » (ou « Classe 17 - … ») : le titre
     de la page est changé le temps de l'impression (Chrome nomme le PDF d'après lui).
 - `fiche-suivi.html` = **Mon suivi des fiches** (feuille élève à imprimer, A4 recto-verso, absente des menus) : nom, classe, année ; tableau N° · Titre · Thème · Reçue · Rendue · Corrigée · Note ; 55 lignes : 26 au recto, 29 au verso (`R`, `V`).
+- `page-de-garde.html` = **page de garde du classeur** (A4, absente des menus) : Kitab wa Hikmah, verset 62,2, « Classeur de fiches », nom de l'élève (tapé, suggestions getEleves en mode enseignant, vide = à remplir), classe, année scolaire, thèmes du site ; « Toute une classe » = une page par élève.
 - `courriers.html` = **Courriers aux parents** (absente des menus, lien depuis le Suivi) :
   Lien « ? rappel des raisons » (étape 1) → `aide-courriers.html` : feuille imprimable, chaque courrier (code data-m) et ses raisons possibles, en tirets.
   formulaire → lettre A4 (en-tête Association Va & Vie, 145 rue Gabriel Péri 93200 Saint-Denis,
