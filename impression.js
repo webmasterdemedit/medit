@@ -91,13 +91,18 @@ function recupererCouvertureTheme(categorie) {
 // Retourne le nom de section (colonne A de la feuille Thèmes) pour une catégorie
 function extraireNumeroTexte(titre) {
   if (!titre) return Infinity;
-  var match = titre.match(/^\s*(\d+)\s+/);
-  return match ? parseInt(match[1], 10) : Infinity;
+  var match = titre.match(/^\s*(\d+)(?:\.(\d+))?\s+/);
+  return match ? parseInt(match[1], 10) + (match[2] ? parseInt(match[2], 10) / 1000 : 0) : Infinity;
+}
+// « 05.1 Titre » = révision après le chapitre 5
+function libelleNumeroTexte(titre) {
+  var m = String(titre || '').match(/^\s*(\d+)(?:\.(\d+))?\s+/);
+  return !m ? '' : m[2] ? 'Révision · après le chapitre ' + parseInt(m[1], 10) : String(parseInt(m[1], 10));
 }
 
 function extraireTitreSansNumero(titre) {
   if (!titre) return '';
-  return titre.replace(/^\s*\d+\s+/, '').trim();
+  return titre.replace(/^\s*\d+(?:\.\d+)?\s+/, '').trim();
 }
 
 function appliquerGrasItalique(texte) {
@@ -866,7 +871,7 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
   // Partie arabe à la fin du titre → sous-titre doré (comme texte.html)
   var titreAr = '', mAr = String(titreAffiche || '').match(/[\u0600-\u06FF][\u0600-\u06FF\s]*$/);
   if (mAr && mAr.index > 0) { titreAr = mAr[0].trim(); titreAffiche = titreAffiche.slice(0, mAr.index).replace(/[\s\-–—:·]+$/, ''); }
-  var numeroHtml = (numeroTexte !== Infinity) ? '<span class="numero-texte">' + numeroTexte + '</span>' : '';
+  var numeroHtml = (numeroTexte !== Infinity) ? '<span class="numero-texte">' + libelleNumeroTexte(texte.titre) + '</span>' : '';
 
  
   var couvertureHtml = '';

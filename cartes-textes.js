@@ -24,7 +24,7 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   function aUnNiveau(n) { return n !== '' && n !== null && n !== undefined; }
-  function numero(t) { var m = String(t || '').match(/^\s*(\d+)(?:\.(\d+))?\s+/); return !m ? null : m[2] ? { mot: 'exercice', n: parseInt(m[2], 10) } : { mot: 'chapitre', n: parseInt(m[1], 10) }; }
+  function numero(t) { var m = String(t || '').match(/^\s*(\d+)(?:\.(\d+))?\s+/); return !m ? null : m[2] ? { mot: 'révision', n: '' } : { mot: 'chapitre', n: parseInt(m[1], 10) }; }
   function sansNumero(t) { return String(t || '').replace(/^\s*\d+(?:\.\d+)?\s+/, '').trim(); }
 
   var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet',

@@ -73,6 +73,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Partie arabe à la fin d'un titre (« Le Petit Alif الألف الصغير ») : retirée du h1 et affichée dessous en sous-titre
   (`.titre-arabe`, doré #9a7b3c, plus petit ; police KFGQPC si le texte cite le Coran). Pareil à l'impression (impression.js).
 - « Chapitre N » au-dessus du titre ; exercices toujours affichés sous le texte.
+- Fichier numéroté `05.1 Titre` = **révision** après le chapitre 5 : rangée juste après lui (thème, menu, flèches), « Révision · après le chapitre 5 »
+  au-dessus du titre (site et impression), « Révision » sur les cartes et le menu, jamais « 05.1 ».
 - Ctrl+P = « Imprimer le texte avec des exercices », directement en feuille vierge (aucune question, `_impressionDirecte`) ; Ctrl+S = idem pour PDF.
 - Bouton en haut à droite ⎙ (sans texte, info-bulle « Imprimer pour un élève ou une classe ») (`.btn-imp-dest`, `ouvrirImpressionDestinataire`) : fenêtre centrée,
   « Un élève » (prénom avec suggestions, élèves de getEleves) ou « Une classe » (numéro) → copies nominatives (`imprimerCopiesEleves`).
