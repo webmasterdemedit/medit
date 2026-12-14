@@ -1736,6 +1736,12 @@ body { font-size: 12pt; }
 }
 .quiz-reponses .quiz-case { flex-shrink: 0; transform: translateY(1px); }
 
+/* Titres dans le texte : « # Titre », « ## Sous-titre » */
+.titre-texte { font-family: 'Cormorant SC', 'EB Garamond', Georgia, serif; color: #1a1712; text-align: left; break-after: avoid; page-break-after: avoid; }
+.titre-texte-1 { font-size: 1.35em; font-weight: 600; margin: 0.9em 0 0.3em; }
+.titre-texte-1::after { content: ' ❧'; color: #9a7b3c; }
+.titre-texte-2 { font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 1.12em; color: #2d6a4f; margin: 0.7em 0 0.2em; }
+
 /* Image pleine largeur : img:nom:plein */
 .print-img-plein { width: 100% !important; max-width: 100% !important; float: none !important; margin: 12px 0 !important; }
 
@@ -2251,6 +2257,9 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
         // Tableau de lecture (lignes « tab: a / b / c », qcf.js)
         if (/^tab\s*:/i.test(trimmed)) { flushParagraphe(); lignesTableau.push(trimmed); return; }
         flushTableau();
+        // Titre « # Titre » et sous-titre « ## Sous-titre » dans le texte
+        var mTitre = trimmed.match(/^(#{1,2})\s+(.+)$/);
+        if (mTitre) { flushParagraphe(); printHtml += '<div class="titre-texte titre-texte-' + mTitre[1].length + '">' + mTitre[2].replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</div>'; return; }
         var imgMatch = trimmed.match(/^img:([^:\s]+)(?::([a-zA-Z]+))?(?::([a-zA-Z]+))?$/i);
         if (imgMatch) {
           flushParagraphe();
