@@ -1737,10 +1737,10 @@ body { font-size: 12pt; }
 .quiz-reponses .quiz-case { flex-shrink: 0; transform: translateY(1px); }
 
 /* Titres dans le texte : « # Titre », « ## Sous-titre » */
-.titre-texte { font-family: 'Cormorant SC', 'EB Garamond', Georgia, serif; color: #1a1712; text-align: left; break-after: avoid; page-break-after: avoid; }
+.titre-texte { font-family: 'Cormorant SC', 'EB Garamond', Georgia, serif; color: #ec8fb2; text-align: left; break-after: avoid; page-break-after: avoid; }
 .titre-texte-1 { font-size: 1.35em; font-weight: 600; margin: 0.9em 0 0.3em; }
 .titre-texte-1::after { content: ' ❧'; color: #9a7b3c; }
-.titre-texte-2 { font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 1.12em; color: #2d6a4f; margin: 0.7em 0 0.2em; }
+.titre-texte-2 { font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 1.12em; color: #ec8fb2; margin: 0.7em 0 0.2em; }
 
 /* Image pleine largeur : img:nom:plein */
 .print-img-plein { width: 100% !important; max-width: 100% !important; float: none !important; margin: 12px 0 !important; }
