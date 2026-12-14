@@ -5,9 +5,9 @@
 <link rel="apple-touch-icon" href="/medit/icones/icone-192.png" />
 <script>
   // Application installable (Chrome / Edge : « Installer Kitab wa Hikmah ») + pages consultables sans internet
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612132130', { scope: '/medit/' }).catch(function() {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612142128', { scope: '/medit/' }).catch(function() {});
 </script>
-<link rel="stylesheet" href="/medit/site.css?v=202612132130" />
+<link rel="stylesheet" href="/medit/site.css?v=202612142128" />
 
 <script>
   // Élève connecté à son espace (espace.html) sur cet appareil : le site lui reste fermé,
@@ -80,8 +80,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612132130'))
-    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612132130'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612142128'))
+    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612142128'); });
 }
 
 
@@ -135,7 +135,7 @@ function ouvrirRecherche() {
     }).slice(0, 30);
     res.innerHTML = trouves.length ? trouves.map(function(t) {
       return '<a href="/medit/texte.html?id=' + encodeURIComponent(t.id) + '"><span class="r-th">#' + echapSom(t.categorie || '') + '</span>'
-        + echapSom(String(t.titre || '').replace(/^\s*(\d+)\s+/, '$1. '))
+        + echapSom(titreMenu(t.titre))
         + (String(t.niveau == null ? '' : t.niveau).trim() ? '<span class="r-niv">niveau ' + echapSom(t.niveau) + '</span>' : '') + '</a>';
     }).join('') : '<div class="r-vide">Aucun texte trouvé.</div>';
   }
@@ -183,7 +183,10 @@ function preparerNavGlobale() {
 }
 
 // Ordre des textes dans une catégorie : comme sur la page du thème (n° puis titre)
-function numeroDuTitre(t) { var m = String(t || '').match(/^\s*(\d+)\s+/); return m ? parseInt(m[1], 10) : Infinity; }
+// « 05.1 Titre » = exercice 1 après le chapitre 5 (rangé juste après lui, affiché « Exercice 1 »)
+function numeroDuTitre(t) { var m = String(t || '').match(/^\s*(\d+)(?:\.(\d+))?\s+/); return m ? parseInt(m[1], 10) + (m[2] ? parseInt(m[2], 10) / 1000 : 0) : Infinity; }
+function etiquetteChapitre(t) { var m = String(t || '').match(/^\s*(\d+)(?:\.(\d+))?\s+/); return !m ? '' : m[2] ? 'Exercice ' + parseInt(m[2], 10) : 'Chapitre ' + parseInt(m[1], 10); }
+function titreMenu(t) { return String(t || '').replace(/^\s*(\d+)(?:\.(\d+))?\s+/, function(x, a, b) { return b ? 'Exercice ' + parseInt(b, 10) + '. ' : a + '. '; }); }
 function trierDansCategorie(liste) {
   return liste.slice().sort(function(a, b) {
     var na = numeroDuTitre(a.titre), nb = numeroDuTitre(b.titre);
@@ -254,7 +257,7 @@ function afficherSommaire() {
   function lien(t) {
     var cle = [t.titre, t.categorie, [].concat(t.tags || []).join(' ')].join(' ');
     return '<a data-rech="' + echapSom(sansAccentsSom(cle)) + '" href="/medit/texte.html?id=' + encodeURIComponent(t.id) + '"'
-      + (String(t.id) === String(idActuel) ? ' class="actuel"' : '') + '>' + echapSom(String(t.titre || '').replace(/^\s*(\d+)\s+/, '$1. ')) + '</a>';
+      + (String(t.id) === String(idActuel) ? ' class="actuel"' : '') + '>' + echapSom(titreMenu(t.titre)) + '</a>';
   }
   var html = '';
   // Sur un texte : le menu ne montre que les textes de son thème (navigation dans le thème)
@@ -275,7 +278,7 @@ function afficherSommaire() {
 
 function sansAccentsSom(x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘'`´ʼ\-–—_.,;:!?«»"()]/g, ' ').toLowerCase(); }
 // En bas du texte : deux « articles » précédent / suivant
-function titreSansNum(t) { return String(t || '').replace(/^\s*\d+\s+/, '').trim(); }
+function titreSansNum(t) { return String(t || '').replace(/^\s*\d+(?:\.\d+)?\s+/, '').trim(); }
 function afficherNavArticles(tPrec, tSuiv, mode, actuel) {
   var cont = document.getElementById('texteContainer');
   if (!cont) return;
@@ -293,7 +296,7 @@ function afficherNavArticles(tPrec, tSuiv, mode, actuel) {
       ? (sens === 'prec' ? '← Chapitre précédent' : 'Chapitre suivant →')
       : (sens === 'prec' ? '← Texte plus ancien' : 'Texte plus récent →');
     var sous = mode === 'theme'
-      ? (n !== Infinity ? 'Chapitre ' + n : (t.categorie || ''))
+      ? (n !== Infinity ? etiquetteChapitre(t.titre) : (t.categorie || ''))
       : (t.categorie ? '#' + t.categorie : '');
     return '<a class="nav-article ' + sens + '" href="/medit/texte.html?id=' + encodeURIComponent(t.id) + '">'
       + '<span class="nav-article-sens">' + etiquette + '</span>'

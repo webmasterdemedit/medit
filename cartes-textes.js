@@ -24,8 +24,8 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   function aUnNiveau(n) { return n !== '' && n !== null && n !== undefined; }
-  function numero(t) { var m = String(t || '').match(/^\s*(\d+)\s+/); return m ? parseInt(m[1], 10) : null; }
-  function sansNumero(t) { return String(t || '').replace(/^\s*\d+\s+/, '').trim(); }
+  function numero(t) { var m = String(t || '').match(/^\s*(\d+)(?:\.(\d+))?\s+/); return !m ? null : m[2] ? { mot: 'exercice', n: parseInt(m[2], 10) } : { mot: 'chapitre', n: parseInt(m[1], 10) }; }
+  function sansNumero(t) { return String(t || '').replace(/^\s*\d+(?:\.\d+)?\s+/, '').trim(); }
 
   var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet',
               'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -72,7 +72,7 @@
     return '<a class="ct-carte" href="/medit/texte.html?id=' + encodeURIComponent(t.id) + '">'
       + '<div class="ct-vignette" data-id="' + esc(t.id) + '"></div>'
       + '<div class="ct-corps">'
-      +   '<div class="ct-num">' + (n !== null ? '<span class="mot-chapitre">chapitre</span>' + n : '❧') + '</div>'
+      +   '<div class="ct-num">' + (n !== null ? '<span class="mot-chapitre">' + n.mot + '</span>' + n.n : '❧') + '</div>'
       +   '<div class="ct-texte">'
       +     ((t.categorie && !options.sansTheme) ? '<div class="ct-theme k-theme"><span class="d">#</span>' + esc(t.categorie) + '</div>' : '')
       +     '<div class="ct-titre">' + esc(sansNumero(t.titre)) + '</div>'
