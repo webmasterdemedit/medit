@@ -2258,7 +2258,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
         if (/^tab\s*:/i.test(trimmed)) { flushParagraphe(); lignesTableau.push(trimmed); return; }
         flushTableau();
         // Titre « # Titre » et sous-titre « ## Sous-titre » dans le texte
-        var mTitre = trimmed.match(/^(#{1,2})\s+(.+)$/);
+        var mTitre = trimmed.match(/^(#{1,2})(?!#)\s*(.+)$/);
         if (mTitre) { flushParagraphe(); printHtml += '<div class="titre-texte titre-texte-' + mTitre[1].length + '">' + mTitre[2].replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</div>'; return; }
         var imgMatch = trimmed.match(/^img:([^:\s]+)(?::([a-zA-Z]+))?(?::([a-zA-Z]+))?$/i);
         if (imgMatch) {
