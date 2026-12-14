@@ -2546,7 +2546,17 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       iframe.contentWindow.document.title = nomFichierPdf;
     } catch (e) {}
     placerFiligraneAsso(iframe);
-    iframe.contentWindow.print();
-    setTimeout(function() { document.body.removeChild(iframe); }, 1000);
+    // Polices du Mushaf (~1 Mo chacune) : attendre qu'elles soient chargées, sinon cases vides (20 s au plus)
+    var imprime = false;
+    function lancerImpression() {
+      if (imprime) return; imprime = true;
+      iframe.contentWindow.print();
+      setTimeout(function() { if (iframe.parentNode) document.body.removeChild(iframe); }, 1000);
+    }
+    var polices = iframeDoc2.fonts;
+    if (polices && polices.ready && iframeDoc2.querySelector('.qcf')) {
+      polices.ready.then(function() { setTimeout(lancerImpression, 200); });
+      setTimeout(lancerImpression, 20000);
+    } else lancerImpression();
   }, 1500);
 }
