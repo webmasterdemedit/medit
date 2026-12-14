@@ -196,8 +196,9 @@ var QCF_STYLE =
   '.tab-rtl{direction:rtl}' +
   '.tab-bloc{margin:.5em 0 .9em}.tab-lecture{page-break-inside:avoid;break-inside:avoid}' +
   '.tab-lecture{border-collapse:collapse;margin:0;width:100%;table-layout:auto}' +
-  '.tab-lecture + .tab-lecture{margin-top:-.5px}' +
+  '.tab-lecture + .tab-lecture td{border-top:0}' +   // jamais de trait double entre deux rangées
+
   '.tab-rtl td{white-space:nowrap}' +
-  '.tab-lecture td{border:.5px solid #6f6655;text-align:center;vertical-align:middle;padding:.3em .3em;font-family:\'kwh-uthman\',\'Janna LT Bold\',serif !important;font-size:1.7em;line-height:1.6;color:#1a1610}' +
+  '.tab-lecture td{border:1px dotted #b8b0a0;text-align:center;vertical-align:middle;padding:.3em .3em;font-family:\'kwh-uthman\',\'Janna LT Bold\',serif !important;font-size:1.7em;line-height:1.6;color:#1a1610}' +
   '.tab-lecture td .qcf{font-size:1.05em;line-height:1.5}' +
   '.tab-lecture:not(.tab-rtl) td{font-family:inherit !important;font-size:1em;line-height:1.4;text-align:left}';
