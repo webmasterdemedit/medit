@@ -62,9 +62,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 
 - On ne voit que le texte. **Volet gauche seulement sur un texte** (ni ailleurs, ni bouton ☰) : « Table des chapitres », #Thème centré, chapitres du thème, « Tous les textes → », offre. Souris au bord **droit** : outils (☾ fond, ⎙ imprimer,
   ✍ note, ↗ partager, i informations : date de création en premier, puis colonnes et texte serré). Sur téléphone : boutons ☰ et ⋯ (un toucher).
-- **Bande verticale** à gauche du texte : `Kitab wa Hikmah · thème · niveau · #tags`
-  (ordre de l'en-tête d'impression) ; en fenêtre réduite (< 860 px, pour rester verticale avec le zoom du navigateur) elle passe
-  en haut, à l'horizontale, **sous le menu du haut** et juste au-dessus du titre (insérée après `.menu-haut`), sans le nom du site : « Kitab wa Hikmah » passe tout en haut, au-dessus du menu (`.nom-site-haut`) ; trait fin entre menu et bande, niveau au-dessus du thème (flex, `order`) ; téléphone (< 600 px) : menu sous les boutons ☰ / loupe / ⋯. Pas d'en-tête au survol sur grand écran.
+- **Bande verticale** à gauche du texte : « Kitab wa Hikmah », saut de ligne (`.bande-br`), puis `thème · niveau · #tags`
+  (ordre de l'en-tête d'impression) ; en fenêtre réduite (< 860 px) **toute la bande passe tout en haut, au-dessus du menu** (insérée avant `.menu-haut`),
+  à l'horizontale : nom du site, niveau, thème · tags (flex, `order`), avec son vert en sépia/sombre ; téléphone (< 600 px) : sous les boutons ☰ / loupe / ⋯. Pas d'en-tête au survol sur grand écran.
 - Navigation ← → (flèches, clavier, articles en bas du texte) : chronologique en
   « Par date », ordre des chapitres de la catégorie en « Par thème » (arrêt au
   premier et au dernier), en respectant le filtre de niveau.
