@@ -84,7 +84,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Lignes `colonne:N` et `texte:serré` : commandes d'impression, masquées à
   l'écran, visibles dans le bouton ⓘ.
 - Lettrine sauf si le texte commence en arabe ; paragraphe tout en arabe écrit
-  de droite à gauche, interligne 2,3 à l'écran (classe `p-arabe`, **pas** d'attribut `dir`, une règle
+  de droite à gauche, interligne 2,3 et espace .7em avant le français, à l'écran et à l'impression (`p-arabe-imp` dans impression.js, accord donné) (classe `p-arabe`, **pas** d'attribut `dir`, une règle
   globale `[dir="rtl"]` existe) ; source `[...]` placée en haut du paragraphe.
 - **Couverture de livret commune** (`htmlCouv` + `remplirCouvertures` dans header.html, `.couv-a4` dans site.css) : format A4,
   papier crème, bandeau « Kitab wa Hikmah » à la couleur du thème + filet doré, liseré à gauche, carré de **la 1re image des 4 premiers posts
