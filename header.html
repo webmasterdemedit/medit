@@ -5,9 +5,9 @@
 <link rel="apple-touch-icon" href="/medit/icones/icone-192.png" />
 <script>
   // Application installable (Chrome / Edge : « Installer Kitab wa Hikmah ») + pages consultables sans internet
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612152217', { scope: '/medit/' }).catch(function() {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612152307', { scope: '/medit/' }).catch(function() {});
 </script>
-<link rel="stylesheet" href="/medit/site.css?v=202612152217" />
+<link rel="stylesheet" href="/medit/site.css?v=202612152307" />
 
 <script>
   // Élève connecté à son espace (espace.html) sur cet appareil : le site lui reste fermé,
@@ -80,8 +80,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612152217'))
-    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612152217'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612152307'))
+    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612152307'); });
 }
 
 
@@ -127,7 +127,7 @@ function ouvrirRecherche() {
   var champ = document.getElementById('rechercheChamp');
   function majRes() {
     var mots = sansAccentsSom(champ.value).split(/\s+/).filter(Boolean), res = document.getElementById('rechercheRes');
-    var textes = (window._textesChrono || []).slice().reverse();
+    var textes = (typeof unSeulParNiveau === 'function' ? unSeulParNiveau(window._textesChrono || []) : (window._textesChrono || [])).slice().reverse();
     if (!mots.length) { res.innerHTML = ''; return; }
     var trouves = textes.filter(function(t) {
       var cle = sansAccentsSom([t.titre, t.categorie, [].concat(t.tags || []).join(' ')].join(' '));
@@ -174,7 +174,7 @@ function trierParDate(textes) {
 function preparerNavGlobale() {
   var id = new URLSearchParams(location.search).get('id');
   assurerDataManager().then(function() { return DataManager.charger(); }).then(function(data) {
-    var textes = trierParDate((data && (data.tousLesTextes || data.textes)) || []);
+    var textes = trierParDate((data && (data.tousNiveaux || data.tousLesTextes || data.textes)) || []);
     window._textesChrono = textes;
     afficherSommaire();
     calculerNav();

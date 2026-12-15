@@ -22,6 +22,29 @@ function estVersionAlternative(titre) {
     return /\s*\((?!\s*\d+\s*\))[^)]*\)\s*$/.test(titre);
 }
 
+// Même texte en plusieurs fichiers (même thème, même titre sans n° de chapitre, niveaux différents) :
+// dans les listes du site, un seul — celui du niveau le plus haut. La liste complète reste dans d.tousNiveaux
+// (page d'un texte, choix du niveau). Propriété non enregistrée dans le cache (non énumérable).
+function cleTexteNiveaux(t) {
+    return (t.categorie || '') + '|' + String(t.titre || '').replace(/^\s*\d+(?:\.\d+)?\s+/, '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘'`´ʼ\-–—_.,;:!?«»"()]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function unSeulParNiveau(liste) {
+    var choix = {};
+    (liste || []).forEach(function(t) {
+        var k = cleTexteNiveaux(t), c = choix[k];
+        if (!c || (parseFloat(t.niveau) || 0) > (parseFloat(c.niveau) || 0)) choix[k] = t;
+    });
+    return (liste || []).filter(function(t) { return choix[cleTexteNiveaux(t)] === t; });
+}
+function appliquerUnSeulNiveau(d) {
+    if (!d || d.tousNiveaux) return d;
+    Object.defineProperty(d, 'tousNiveaux', { value: (d.tousLesTextes || d.textes || []).slice(), enumerable: false, writable: true });
+    d.textes = unSeulParNiveau(d.textes);
+    d.tousLesTextes = unSeulParNiveau(d.tousLesTextes);
+    return d;
+}
+
 // Compatibilité : il n'y a plus de comptes
 function getIdUtilisateur() { return 'visiteur'; }
 function estConnecte() { return false; }
@@ -34,11 +57,11 @@ var DataManager = {
 
     // ---- Textes + thèmes ----
     charger: function(forceRefresh) {
-        if (this._dernierChargement && !forceRefresh) return Promise.resolve(this._dernierChargement);
+        if (this._dernierChargement && !forceRefresh) return Promise.resolve(appliquerUnSeulNiveau(this._dernierChargement));
         if (this._enCours) return this._enCours;
         if (!EST_RELOAD && !forceRefresh) {
             var cache = this._lireCache();
-            if (cache) { this._dernierChargement = cache; return Promise.resolve(cache); }
+            if (cache) { this._dernierChargement = appliquerUnSeulNiveau(cache); return Promise.resolve(cache); }
         }
         var self = this;
         this._enCours = this._fetch().then(function(d) { self._enCours = null; return d; },
@@ -90,8 +113,8 @@ var DataManager = {
                 textesSuivi: suivi,
                 textesComplets: parId
             };
-            self._dernierChargement = data;
             self._ecrireCache(data);
+            self._dernierChargement = appliquerUnSeulNiveau(data);
             return data;
         });
     },
@@ -116,7 +139,8 @@ var DataManager = {
             return (liste || []).map(function(t) { var c = Object.assign({}, t); delete c.contenu; return c; });
         }
         var leger = Object.assign({}, data, {
-            textes: sansContenu(data.textes), tousLesTextes: sansContenu(data.tousLesTextes),
+            // la liste complète (tous les niveaux) : le tri « un seul par niveau » est refait au chargement
+            textes: sansContenu(data.tousNiveaux || data.textes), tousLesTextes: sansContenu(data.tousNiveaux || data.tousLesTextes),
             tousLesTextesComplets: sansContenu(data.tousLesTextesComplets), textesSuivi: sansContenu(data.textesSuivi)
         });
         try { localStorage.setItem(CLE_CACHE, JSON.stringify(leger)); }
@@ -155,7 +179,7 @@ var DataManager = {
         if (!d || !texte || !texte.id) return;
         d.textesComplets = d.textesComplets || {};
         d.textesComplets[texte.id] = texte;
-        ['textes', 'tousLesTextes', 'tousLesTextesComplets', 'textesSuivi'].forEach(function(k) {
+        ['textes', 'tousLesTextes', 'tousNiveaux', 'tousLesTextesComplets', 'textesSuivi'].forEach(function(k) {
             (d[k] || []).forEach(function(t, i) { if (String(t.id) === String(texte.id)) d[k][i] = texte; });
         });
         this._dernierChargement = d;
@@ -214,7 +238,7 @@ var DataManager = {
             }
         } catch (e) {}
     },
-    getCacheForce: function() { return this._dernierChargement || this._lireCache(); }
+    getCacheForce: function() { return appliquerUnSeulNiveau(this._dernierChargement || this._lireCache()); }
 };
 
 function chargerImagesTheme(nomTheme) { return DataManager.chargerImagesTheme(nomTheme); }
