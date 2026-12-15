@@ -5,9 +5,9 @@
 <link rel="apple-touch-icon" href="/medit/icones/icone-192.png" />
 <script>
   // Application installable (Chrome / Edge : « Installer Kitab wa Hikmah ») + pages consultables sans internet
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612152153', { scope: '/medit/' }).catch(function() {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612152156', { scope: '/medit/' }).catch(function() {});
 </script>
-<link rel="stylesheet" href="/medit/site.css?v=202612152153" />
+<link rel="stylesheet" href="/medit/site.css?v=202612152156" />
 
 <script>
   // Élève connecté à son espace (espace.html) sur cet appareil : le site lui reste fermé,
@@ -80,8 +80,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612152153'))
-    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612152153'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612152156'))
+    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612152156'); });
 }
 
 
@@ -199,6 +199,24 @@ function trierDansCategorie(liste) {
 // - Par date  : tous les textes du plus ancien au plus récent
 // - Par thème : les textes de la catégorie, dans l'ordre des chapitres
 // Le filtre de niveau s'applique aussi. On s'arrête au premier et au dernier.
+// Même texte en plusieurs fichiers (même thème, même titre, niveaux différents) : une seule entrée
+function cleVersion(t) { return (t.categorie || '') + '|' + sansAccentsSom(titreSansNum(t.titre)).replace(/\s+/g, ' ').trim(); }
+function versionsDuTexte(t) {
+  var k = cleVersion(t);
+  return (window._textesChrono || []).filter(function(x) { return cleVersion(x) === k; })
+    .sort(function(a, b) { return (parseFloat(a.niveau) || 0) - (parseFloat(b.niveau) || 0); });
+}
+// Garde, pour chaque texte, le texte affiché s'il en fait partie, sinon le niveau le plus haut
+function unParTexte(liste, idActuel) {
+  var choix = {};
+  liste.forEach(function(t) {
+    var k = cleVersion(t), c = choix[k];
+    if (!c || String(t.id) === String(idActuel)
+        || (String(c.id) !== String(idActuel) && (parseFloat(t.niveau) || 0) > (parseFloat(c.niveau) || 0))) choix[k] = t;
+  });
+  return liste.filter(function(t) { return choix[cleVersion(t)] === t; });
+}
+
 function calculerNav() {
   var textes = window._textesChrono || [];
   var id = String(new URLSearchParams(location.search).get('id'));
@@ -210,7 +228,7 @@ function calculerNav() {
   var liste = textes;
   if (mode === 'theme') {
     var cat = actuel.categorie || '';
-    liste = trierDansCategorie(liste.filter(function(t) { return (t.categorie || '') === cat; }));
+    liste = unParTexte(trierDansCategorie(liste.filter(function(t) { return (t.categorie || '') === cat; })), id);
   }
   var tPrec = null, tSuiv = null;
   for (var i = 0; i < liste.length; i++) {
@@ -267,7 +285,7 @@ function afficherSommaire() {
     var catA = actuelT.categorie || '';
     html += '<div class="som-entete">Table des chapitres</div><div class="som-liste som-theme"><a class="som-cat" href="/medit/thème.html?cat=' + encodeURIComponent(catA) + '">'
       + '<span class="d">#</span>' + echapSom(catA || 'Sans thème') + '</a>';
-    trierDansCategorie(textes.filter(function(t) { return (t.categorie || '') === catA; })).forEach(function(t) { html += lien(t); });
+    unParTexte(trierDansCategorie(textes.filter(function(t) { return (t.categorie || '') === catA; })), idActuel).forEach(function(t) { html += lien(t); });
     html += '<a class="som-tous" href="/medit/accueil.html#derniers">Tous les textes →</a></div>';
   }
   box.innerHTML = html + '<div class="som-offre-pied">' + LIEN_OFFRE + '</div>';
@@ -987,9 +1005,17 @@ function afficherBandeTexte() {
   var niv = String(t.niveau == null ? '' : t.niveau).trim();
   // Même ordre et mêmes couleurs que l'en-tête d'impression : thème · niveau, puis les tags
   var sep = ' <span class="bande-sep">·</span> ';
+  // Plusieurs niveaux du même texte : choix des autres niveaux
+  var vers = versionsDuTexte(t), htmlNiv = '';
+  if (vers.length > 1) htmlNiv = '<span class="bande-niveau">niveau ' + vers.map(function(v) {
+      var n = echapSom(String(v.niveau || '1').trim());
+      return String(v.id) === String(t.id) ? '<b class="niv-actuel">' + n + '</b>'
+        : '<a class="niv-choix" title="Voir ce texte au niveau ' + n + '" href="/medit/texte.html?id=' + encodeURIComponent(v.id) + '">' + n + '</a>';
+    }).join(' / ') + '</span>';
+  else if (niv) htmlNiv = '<span class="bande-niveau">niveau ' + echapSom(niv) + '</span>';
   b.innerHTML = '<span class="bande-signature">Kitab wa Hikmah</span><br class="bande-br">'
-    + (t.categorie ? '' + '<a class="bande-theme" href="/medit/thème.html?cat=' + encodeURIComponent(t.categorie) + '">' + echapSom(t.categorie) + '</a>' : '')
-    + (niv ? '<span class="bande-sep2">' + sep + '</span><span class="bande-niveau">niveau ' + echapSom(niv) + '</span>' : '')
+    + (htmlNiv ? htmlNiv + '<span class="bande-sep2">' + sep + '</span>' : '')
+    + (t.categorie ? '<a class="bande-theme" href="/medit/thème.html?cat=' + encodeURIComponent(t.categorie) + '">' + echapSom(t.categorie) + '</a>' : '')
     + (tags.length ? sep + tags.map(function(x) {
         return '<a class="bande-tag" href="/medit/tag.html?tag=' + encodeURIComponent(x) + '">#' + echapSom(x) + '</a>';
       }).join(' ') : '');
