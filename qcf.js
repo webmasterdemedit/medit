@@ -169,7 +169,7 @@ function qcfEstLigneTableau(l) { return /^tab\s*:/i.test(String(l).trim()); }
 function qcfTableau(lignes) {
   // Chaque ligne « tab: » = un petit tableau à part, collé à celui du dessus : elle garde son nombre
   // de cases et chaque case prend la largeur de son contenu (toute la largeur de la page au total).
-  var tout = lignes.join(' ').replace(QCF_RE, 'ا');
+  var tout = lignes.join(' ').replace(/(^|\s)tab\s*:/gi, ' ').replace(QCF_RE, 'ا').replace(/\{[^{}]*\}/g, 'ا');   // versets {2:32}, pages… = arabe
   var nbAr = (tout.match(/[؀-ۿﭐ-﻿]/g) || []).length;
   var nbLat = (tout.match(/[A-Za-zÀ-ÿ]/g) || []).length;
   var rtl = nbAr >= nbLat;
