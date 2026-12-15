@@ -787,17 +787,43 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
   });
 
   // === CALCUL DU TEMPS (texte + exercices) ===
-  var textePourCompter = '';
-  blocsOrdonnes.forEach(function(b) { if (b.type === 'paragraphe') textePourCompter += ' ' + b.data; });
-  var nbMots = textePourCompter.trim().split(/\s+/).filter(function(w) { return w.length > 0; }).length;
+  // Équivalents « mot français lu » (14 par minute). Un mot isolé du Mushaf se lit lentement (×4),
+  // un passage suivi (verset, page) ×2,
+  // un mot arabe écrit ×2 ; les codes ({2:43:6}, tab:, /) ne comptent pas comme des mots.
+  var MOT_MUSHAF = 4, MOT_ARABE = 2;
+  function motsMushaf(ref) {   // {2:43:6} · {2:32:2-8} · {2:32} · {96:4-5} · {page:313} · {cadre:20:17-23} · {293:ﲌ ﲭ}
+    var m, P = MOT_MUSHAF / 2;   // renvoie des équivalents déjà pondérés
+    if ((m = ref.match(/^page:\d+(?::(\d+)-(\d+))?$/))) return (m[1] ? (m[2] - m[1] + 1) * 10 : 150) * P;
+    if ((m = ref.match(/^cadre:\d+:(\d+)-(\d+)$/))) return (m[2] - m[1] + 1) * 12 * P;
+    if ((m = ref.match(/^\d+:(\d+)-(\d+)$/))) return (m[2] - m[1] + 1) * 12 * P;
+    if (/^\d+:\d+$/.test(ref)) return 12 * P;
+    if ((m = ref.match(/^\d+:\d+:(\d+)(?:-(\d+))?$/))) return (m[2] ? m[2] - m[1] + 1 : 1) * MOT_MUSHAF;
+    var t = ref.replace(/^[^:]*:/, '').trim();
+    return (t ? t.split(/\s+/).length : 1) * MOT_MUSHAF;
+  }
+  function equivalentLecture(txt) {
+    var n = 0;
+    txt = String(txt || '').replace(/\{([^}]*)\}/g, function(x, ref) { n += motsMushaf(ref.trim()); return ' '; });
+    txt.replace(/^\s*(tab|img|colonne|texte|colonne-exo)\s*:/gim, ' ').split(/\s+/).forEach(function(w) {
+      if (!w || /^[\/|#·\-–—,.;:!?()\[\]"«»]+$/.test(w)) return;
+      n += /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(w) ? MOT_ARABE : 1;
+    });
+    return n;
+  }
+  var nbMots = 0;
+  // Tout le texte (paragraphesArray : les blocs regroupent parfois plusieurs paragraphes), s'il est imprimé
+  if (blocsOrdonnes.some(function(b) { return b.type === 'paragraphe'; }))
+    paragraphesArray.forEach(function(t) { nbMots += equivalentLecture(t); });
 
   var nbExercices = 0;
   blocsOrdonnes.forEach(function(bloc) {
     if (bloc.type === 'copier') {
+      // Recopier : chaque mot écrit plusieurs fois dans ses cases (≈ 2 min par mot)
       var motsCopier = (bloc.data.mots || []).join(' ').split(/\s+/).filter(function(w) { return w.length > 0; }).length;
-      nbExercices += Math.max(1, motsCopier) * 8;
+      nbExercices += Math.max(1, motsCopier) * 28;
     } else if (bloc.type === 'point') {
-      nbExercices += 6;
+      // Tracer les pointillés : ≈ 1 min par mot
+      nbExercices += Math.max(1, equivalentLecture(bloc.data.mot) / MOT_ARABE) * 14;
     } else if (bloc.type === 'quiz') {
       nbExercices += 9;
     } else if (bloc.type === 'open') {
