@@ -5,9 +5,9 @@
 <link rel="apple-touch-icon" href="/medit/icones/icone-192.png" />
 <script>
   // Application installable (Chrome / Edge : « Installer Kitab wa Hikmah ») + pages consultables sans internet
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612152156', { scope: '/medit/' }).catch(function() {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612152200', { scope: '/medit/' }).catch(function() {});
 </script>
-<link rel="stylesheet" href="/medit/site.css?v=202612152156" />
+<link rel="stylesheet" href="/medit/site.css?v=202612152200" />
 
 <script>
   // Élève connecté à son espace (espace.html) sur cet appareil : le site lui reste fermé,
@@ -80,8 +80,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612152156'))
-    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612152156'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612152200'))
+    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612152200'); });
 }
 
 
@@ -1013,6 +1013,18 @@ function afficherBandeTexte() {
         : '<a class="niv-choix" title="Voir ce texte au niveau ' + n + '" href="/medit/texte.html?id=' + encodeURIComponent(v.id) + '">' + n + '</a>';
     }).join(' / ') + '</span>';
   else if (niv) htmlNiv = '<span class="bande-niveau">niveau ' + echapSom(niv) + '</span>';
+  // Au-dessus du titre : les niveaux dans des carrés (seulement s'il y en a plusieurs)
+  var vieux = document.getElementById('carresNiveau'); if (vieux) vieux.remove();
+  var h1 = document.querySelector('.feuille-texte .bandeau-titre h1');
+  if (vers.length > 1 && h1) {
+    var cn = document.createElement('div'); cn.id = 'carresNiveau'; cn.className = 'carres-niveau';
+    cn.innerHTML = '<span class="cn-lib">Niveau</span>' + vers.map(function(v) {
+      var n = echapSom(String(v.niveau || '1').trim());
+      return String(v.id) === String(t.id) ? '<b class="cn-carre actuel">' + n + '</b>'
+        : '<a class="cn-carre" title="Voir ce texte au niveau ' + n + '" href="/medit/texte.html?id=' + encodeURIComponent(v.id) + '">' + n + '</a>';
+    }).join('');
+    h1.parentNode.insertBefore(cn, h1);
+  }
   b.innerHTML = '<span class="bande-signature">Kitab wa Hikmah</span><br class="bande-br">'
     + (htmlNiv ? htmlNiv + '<span class="bande-sep2">' + sep + '</span>' : '')
     + (t.categorie ? '<a class="bande-theme" href="/medit/thème.html?cat=' + encodeURIComponent(t.categorie) + '">' + echapSom(t.categorie) + '</a>' : '')

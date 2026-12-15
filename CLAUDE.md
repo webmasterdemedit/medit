@@ -66,7 +66,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   (ordre de l'en-tête d'impression) ; en fenêtre réduite (< 860 px) **toute la bande passe tout en haut, au-dessus du menu** (insérée avant `.menu-haut`),
   à l'horizontale : nom du site, niveau, thème · tags (flex, `order`), avec son vert en sépia/sombre ; téléphone (< 600 px) : sous les boutons ☰ / loupe / ⋯. Pas d'en-tête au survol sur grand écran.
 - **Même texte à plusieurs niveaux** (même thème + même titre sans n°, fichiers différents ; `cleVersion`, `versionsDuTexte`, `unParTexte` dans header.html) :
-  menu gauche et flèches n'en gardent qu'un (le texte affiché, sinon le niveau le plus haut) ; la bande montre « niveau 1 / 2 / 3 », le niveau affiché en vert, les autres = liens.
+  menu gauche et flèches n'en gardent qu'un (le texte affiché, sinon le niveau le plus haut) ; la bande montre « niveau 1 / 2 / 3 », le niveau affiché en vert, les autres = liens ; au-dessus du titre, « Niveau » + un carré par niveau (`.carres-niveau`, carré plein vert = niveau affiché, carrés vides = liens ; seulement s'il y a plusieurs niveaux, pas à l'impression).
 - Navigation ← → (flèches, clavier, articles en bas du texte) : chronologique en
   « Par date », ordre des chapitres de la catégorie en « Par thème » (arrêt au
   premier et au dernier), en respectant le filtre de niveau.
