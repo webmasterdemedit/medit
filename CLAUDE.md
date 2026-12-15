@@ -343,7 +343,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   pour qui, note sur la transmission orale. Images `illustrations/madaniyya-couverture.jpg`, `madaniyya-page.jpg`.
 - `presentation-devoirs.html` = feuille de vente **« Récitation quotidienne »** (1 page A4, absente des menus, rien d'interne : ni école,
   ni enseignant, ni WhatsApp) : programme du jour récité et enregistré à la maison, écouté, corrigé et validé ; 6 piliers (lecture d'un rukû',
-  hifz ×20 + validation, révision tournante, du'as, prière avec traduction, kalimas et fiqh), journée type, « pourquoi ça marche »,
+  hifz ×20 + validation, révision tournante, du'as, prière avec traduction, foi-fiqh-sîra) ; encadré « Nos supports » bien visible : Coran indo-pak (tajwîd en couleur) et collection du Centre islamique de la Réunion (Tatyîb oul Fiqh 8 parties, Croyance islamique 3, Siratoun Nabi 3, Livre des Douas), journée type, « pourquoi ça marche »,
   inscriptions (contact was16e@gmail.com). Généralisé à partir des devoirs quotidiens d'une enseignante.
 - `presentation.html` = feuille de présentation du programme (2 pages A4, autonome, bouton « Télécharger en PDF ») :
   verset Al-Jumu'a 62,2 (origine du nom), chiffres, tableau « supports courants / Kitab wa Hikmah »,
