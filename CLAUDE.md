@@ -341,6 +341,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Kitab wa Hikmah) : couverture du livret, tableau « méthode habituelle / Méthode Madaniyya » (d'après la
   présentation du livret), parcours en 3 étapes + lecture pratique, une leçon type (image de la leçon 11),
   pour qui, note sur la transmission orale. Images `illustrations/madaniyya-couverture.jpg`, `madaniyya-page.jpg`.
+- `presentation-devoirs.html` = proposition **« Cahier de récitation »** (2 pages A4, même style, absente des menus) : devoirs du jour
+  d'une classe de Coran (lecture, nouveau ×15, révisions, du'as, examen, rukû'/sourate à valider selon le classement) en fiche dans
+  l'espace élève, un enregistrement par devoir au lieu de WhatsApp, tableau de validation de l'enseignante, suivi gardé. Rien de construit.
 - `presentation.html` = feuille de présentation du programme (2 pages A4, autonome, bouton « Télécharger en PDF ») :
   verset Al-Jumu'a 62,2 (origine du nom), chiffres, tableau « supports courants / Kitab wa Hikmah »,
   compétences avec exemples tirés des leçons, parcours sur six ans, outils, l'auteur. Illustration `illustrations/palmier.jpg`.
