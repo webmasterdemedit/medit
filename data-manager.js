@@ -196,7 +196,7 @@ var DataManager = {
     },
 
     getTextes: function() { return (this._dernierChargement && this._dernierChargement.textes) || []; },
-    getTousLesTextes: function() { return (this._dernierChargement && this._dernierChargement.tousLesTextes) || []; },
+    getTousLesTextes: function() { return (this._dernierChargement && (this._dernierChargement.tousNiveaux || this._dernierChargement.tousLesTextes)) || []; },
     getTousLesTextesComplets: function() { return (this._dernierChargement && this._dernierChargement.tousLesTextesComplets) || []; },
     getThemes: function() { return (this._dernierChargement && this._dernierChargement.themes) || []; },
     getTousLesThemes: function() { return this.getThemes(); },
