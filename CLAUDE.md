@@ -132,6 +132,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Échap ferme les fenêtres d'impression (`#boiteImpression`).
 - Livret (`creer-livret.html` → `livret.html`, lien « Composer un livret » sous les articles) : couvertures (1re et 4e) au vert du thème (`couleur` du Sheet),
   texte crème et doré, bande verticale comme sur le site.
+  Composer : thèmes + niveaux, **Organisation** par niveau (défaut) ou **par thème** (`ordre=theme` : une partie par thème, niveaux dans l'ordre),
+  puis liste des textes à décocher un par un (`sans=id,id`). Les deux pages lisent la liste complète (`tousNiveaux`).
 - **Commander le livret** (livret.html, bouton vert « Commander · prix » à côté d'Imprimer, une fois le livret prêt) : fenêtre façon
   boutique (couverture, prix à l'exemplaire, leçons/pages, format), quantité, retrait à un point de `CONFIG.COMMANDE.retraits` (pour l'instant l'association Va & Vie) ou envoi (+5 €), nom, tél., e-mail,
   adresse, message → `SCRIPT_URL?action=commande&d=JSON` (Code.gs `actionCommande` : onglet « Commandes » créé tout seul, n° C-AAMMJJ-HHMMSS,

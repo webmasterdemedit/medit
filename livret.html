@@ -16,7 +16,7 @@
        Le livret est découpé en vraies pages A4 par le script :
        chaque page porte son en-tête et son numéro.
        ============================================================ -->
-  <link rel="stylesheet" href="/medit/page-livret.css?v=202612160938" />
+  <link rel="stylesheet" href="/medit/page-livret.css?v=202612161857" />
 </head>
 <body>
 
@@ -36,10 +36,10 @@
   </div>
   <div id="mesure"></div>
 
-  <script src="/medit/config.js?v=202612160938"></script>
-  <script src="/medit/data-manager.js?v=202612160938"></script>
-  <script src="/medit/qcf.js?v=202612160938"></script>
-  <script src="/medit/impression.js?v=202612160938"></script>
+  <script src="/medit/config.js?v=202612161857"></script>
+  <script src="/medit/data-manager.js?v=202612161857"></script>
+  <script src="/medit/qcf.js?v=202612161857"></script>
+  <script src="/medit/impression.js?v=202612161857"></script>
 
   <script>
     // ============================================================
@@ -318,6 +318,9 @@
       if (params.get('themes')) themesDemandes = params.get('themes').split('|').map(function(x) { return x.trim(); }).filter(Boolean);
       var niveauxDemandes = (params.get('niveaux') || '').split(',').map(function(x) { return parseInt(x, 10); }).filter(function(x) { return !isNaN(x); });
       var tout = params.get('tout') === '1';
+      // ordre=theme : parties par thème (au lieu de par niveau) ; sans=id1,id2 : textes retirés un par un
+      window.PAR_THEME = params.get('ordre') === 'theme';
+      var sansIds = (params.get('sans') || '').split(',').filter(Boolean);
       if (!tout && themesDemandes.length === 0) { livretEl.innerHTML = '<div class="erreur-livret">Aucun thème choisi.</div>'; statut(''); return; }
 
       // Titre auto : nom du thème s'il n'y en a qu'un, sinon « Kitab wa hikmah »
@@ -329,7 +332,7 @@
 
       DataManager.charger().then(function(data) {
         data = data || {};
-        var tous = data.tousLesTextes || data.textes || [];
+        var tous = data.tousNiveaux || data.tousLesTextes || data.textes || [];
         var infoTheme = {};
         if (themesDemandes.length === 1 && !tout) {
           (data.themes || []).forEach(function(t) { if (t.titre === themesDemandes[0]) infoTheme = t; });
@@ -340,6 +343,7 @@
         var textes = tous.filter(function(t) {
           var c = (t.categorie || '').trim();
           if (/\([^)]*\)\s*$/.test(t.titre || '')) return false;
+          if (sansIds.indexOf(String(t.id)) !== -1) return false;
           if (!tout && themesDemandes.indexOf(c) === -1) return false;
           if (niveauxDemandes.length && niveauxDemandes.indexOf(parseInt(t.niveau, 10) || 1) === -1) return false;
           return true;
@@ -348,6 +352,7 @@
           var ta = ordreThemes[a.categorie] !== undefined ? ordreThemes[a.categorie] : 9999;
           var tb = ordreThemes[b.categorie] !== undefined ? ordreThemes[b.categorie] : 9999;
           return ta - tb
+            || (window.PAR_THEME ? (parseInt(a.niveau, 10) || 1) - (parseInt(b.niveau, 10) || 1) : 0)
             || numeroDe(a.titre) - numeroDe(b.titre)
             || String(a.titre).localeCompare(String(b.titre), 'fr', { sensitivity: 'base' });
         });
@@ -423,13 +428,23 @@
       if (nc.length === 1) mentionNiveau = 'Niveau ' + nc[0];
       else if (nc.length > 1) mentionNiveau = 'Niveaux ' + nc.slice(0, -1).join(', ') + ' et ' + nc[nc.length - 1];
 
-      var parNiveau = {};
-      textes.forEach(function(t) { var n = parseInt(t.niveau, 10) || 1; (parNiveau[n] = parNiveau[n] || []).push(t); });
-      var niveaux = Object.keys(parNiveau).map(Number).sort(function(a, b) { return a - b; });
+      // Parties du livret : par niveau (défaut) ou par thème (ordre=theme)
+      var parNiveau = {}, niveaux = [];
+      var nivDe = function(t) { return parseInt(t.niveau, 10) || 1; };
+      textes.forEach(function(t) {
+        var g = window.PAR_THEME ? t.categorie : nivDe(t);
+        if (!parNiveau[g]) { parNiveau[g] = []; niveaux.push(g); }
+        parNiveau[g].push(t);
+      });
+      if (!window.PAR_THEME) niveaux.sort(function(a, b) { return a - b; });
+      var nomPartie = function(g) { return window.PAR_THEME ? g : 'Niveau ' + g; };
+      var nivListe = [];
+      textes.forEach(function(t) { if (nivListe.indexOf(nivDe(t)) === -1) nivListe.push(nivDe(t)); });
+      nivListe.sort(function(a, b) { return a - b; });
       // Numérotation continue des chapitres, dans l'ordre du livret
       var chap = 0;
       niveaux.forEach(function(n) { parNiveau[n].forEach(function(t) { t._chap = ++chap; }); });
-      var texteNiveaux = niveaux.length === 1 ? 'Niveau ' + niveaux[0] : 'Niveaux ' + niveaux[0] + ' à ' + niveaux[niveaux.length - 1];
+      var texteNiveaux = nivListe.length === 1 ? 'Niveau ' + nivListe[0] : 'Niveaux ' + nivListe[0] + ' à ' + nivListe[nivListe.length - 1];
 
       // ---- 1. Première de couverture (titres générés automatiquement) ----
       // Fond : la couleur du thème (vert de couverture), texte crème et doré,
@@ -471,16 +486,19 @@
 
       // ---- 4. Sommaire (numéros de page remplis à la fin) ----
       var sommaireHtml = '<div data-racine class="s-racine"><div class="s-titre-page">Sommaire</div><div class="s-fleuron">❧</div>';
-      niveaux.forEach(function(n) {
-        sommaireHtml += '<div class="s-partie">Niveau ' + n + '</div>';
+      niveaux.forEach(function(n, gi) {
+        sommaireHtml += '<div class="s-partie">' + esc(nomPartie(n)) + '</div>';
         var themePrec = null;
         var plusieursThemes = textes.some(function(x) { return x.categorie !== textes[0].categorie; });
         parNiveau[n].forEach(function(t, i) {
-          if (plusieursThemes && t.categorie !== themePrec) {
+          if (window.PAR_THEME) {
+            if (nivDe(t) !== themePrec && nivListe.length > 1) sommaireHtml += '<div class="s-theme">Niveau ' + nivDe(t) + '</div>';
+            themePrec = nivDe(t);
+          } else if (plusieursThemes && t.categorie !== themePrec) {
             sommaireHtml += '<div class="s-theme">' + esc(t.categorie) + '</div>';
             themePrec = t.categorie;
           }
-          t._ancre = 'lecon-' + n + '-' + i;
+          t._ancre = 'lecon-' + gi + '-' + i;
           sommaireHtml += '<div class="s-ligne"><span class="s-num">Chapitre ' + t._chap + '</span>'
             + '<a href="#' + t._ancre + '">' + esc(titreSansNumero(t.titre)) + '</a>'
             + '<span class="s-points"></span><span class="s-page" data-ancre="' + t._ancre + '">00</span></div>';
@@ -499,10 +517,10 @@
       for (var ni = 0; ni < niveaux.length; ni++) {
         var n = niveaux[ni];
         pageSimple('intercalaire', '<div class="i-fleuron">❦</div><div class="i-filet"></div>'
-          + '<div class="i-titre">Niveau ' + n + '</div><div class="i-filet"></div>'
+          + '<div class="i-titre">' + esc(nomPartie(n)) + '</div><div class="i-filet"></div>'
           + '<div class="i-sous">' + parNiveau[n].length + ' leçon' + (parNiveau[n].length > 1 ? 's' : '') + '</div>');
 
-        var r = new Remplisseur({ gauche: cat, droite: 'Niveau ' + n });
+        var r = new Remplisseur({ gauche: cat, droite: nomPartie(n) });
         for (var li = 0; li < parNiveau[n].length; li++) {
           var t = parNiveau[n][li];
           faites++;
@@ -525,7 +543,8 @@
             envelopperArabe(mesure);
 
             // En-tête : le thème de la leçon si le livret en mélange plusieurs
-            r.entete = { gauche: plusieursThemesLivret ? t.categorie : cat, droite: 'Niveau ' + n };
+            r.entete = window.PAR_THEME ? { gauche: t.categorie, droite: 'Niveau ' + nivDe(t) }
+              : { gauche: plusieursThemesLivret ? t.categorie : cat, droite: 'Niveau ' + n };
 
             // Début de leçon : à la suite, ou page suivante s'il reste moins d'un quart de page
             var repere = document.createElement('div');
