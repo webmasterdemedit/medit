@@ -9,7 +9,7 @@
 
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612172032', false);
+    xhr.open('GET', '/medit/header.html?v=202612172037', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -101,13 +101,13 @@
 
 
 
-  <script src="/medit/config.js?v=202612172032"></script>
-  <script src="/medit/data-manager.js?v=202612172032"></script>
-  <script src="/medit/qcf.js?v=202612172032"></script>
-  <script src="/medit/impression.js?v=202612172032"></script>
-  <script src="/medit/couverture.js?v=202612172032"></script>
-  <script src="/medit/carnet.js?v=202612172032"></script>
-  <script src="/medit/ephemeride.js?v=202612172032"></script>
+  <script src="/medit/config.js?v=202612172037"></script>
+  <script src="/medit/data-manager.js?v=202612172037"></script>
+  <script src="/medit/qcf.js?v=202612172037"></script>
+  <script src="/medit/impression.js?v=202612172037"></script>
+  <script src="/medit/couverture.js?v=202612172037"></script>
+  <script src="/medit/carnet.js?v=202612172037"></script>
+  <script src="/medit/ephemeride.js?v=202612172037"></script>
 
   <script>
     var texteActuel = null;
@@ -1505,6 +1505,9 @@
         // Lettrine seulement si le texte commence en français (pas en arabe)
         var debutTexte = bloc.data.replace(/^\s*(img:\S+\s*)+/i, '').replace(/^[\s"“«*_(\[]+/, '').replace(/^(tab\s*:|\{)/i, 'ا');
         var commenceEnArabe = /^[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(debutTexte);
+        // Ni si le texte commence par une citation (« … », [source]) ou une ligne avec de l'arabe
+        var ligne1 = (bloc.data.replace(/^\s*(img:\S+\s*)+/i, '').split('\n')[0] || '').trim();
+        if (/^["“«\[(]/.test(ligne1) || (ligne1.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/g) || []).length > (ligne1.match(/[A-Za-zÀ-ÿ]/g) || []).length) commenceEnArabe = true;
         html += '<div class="paragraphe' + (premierParagraphe && !commenceEnArabe ? ' lettrine' : '') + '">';
         premierParagraphe = false;
 

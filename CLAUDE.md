@@ -84,7 +84,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   « Un élève » (prénom avec suggestions, élèves de getEleves) ou « Une classe » (numéro) → copies nominatives (`imprimerCopiesEleves`).
 - Lignes `colonne:N` et `texte:serré` : commandes d'impression, masquées à
   l'écran, visibles dans le bouton ⓘ.
-- Lettrine sauf si le texte commence en arabe ; paragraphe tout en arabe écrit
+- Lettrine sauf si le texte commence en arabe, par une citation (« " [ ( au début) ou par une ligne surtout en arabe (ex. source puis verset) ; paragraphe tout en arabe écrit
   de droite à gauche, interligne 2,3 et espace .7em avant le français, à l'écran et à l'impression (`p-arabe-imp` dans impression.js, accord donné : aussi de droite à gauche, dernière ligne à droite) (classe `p-arabe`, **pas** d'attribut `dir`, une règle
   globale `[dir="rtl"]` existe) ; source `[...]` placée en haut du paragraphe.
 - **Couverture de livret commune** (`htmlCouv` + `remplirCouvertures` dans header.html, `.couv-a4` dans site.css) : format A4,
