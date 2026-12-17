@@ -97,7 +97,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   « Feuilleter le livret » (`livret.html?cat=…`).
 - **Accueil en deux parties** (`remplirPartie`, gabarit `<template id="accGabarit">`) : d'abord **« Rappels »** (textes `genre` = rappel : dossier RAPPELS du Drive,
   colonne AE de Textes / M de Thèmes, renvoyée par Code.gs), grand titre vert, phrase d'auteur + verset 51:55, « Le dernier rappel » en tête comme une page de livre,
-  puis tous les cadres calculés sur les rappels seuls (éphéméride et vocable seulement ici) ; ensuite **« Les cours »** (tout le reste), mêmes cadres. Sans rappel, la partie est masquée.
+  puis tous les cadres calculés sur les rappels seuls (éphéméride et vocable seulement ici) ; ensuite **« Les cours »** (tout le reste), mêmes cadres. Sans rappel, la partie est masquée. Dans les rappels, le cadre « Les livrets » devient « Les thèmes » (nuage comme thèmes.html, liens vers thème.html) ; livrets seulement dans les cours ; tout en bas, bouton « Commander un livret » → creer-livret.html.
 - **Accueil = `accueil.html`** (`index.html` et l'ancienne adresse `textes.html` y renvoient ; `data-page="accueil"`) : bande verte fixe à gauche (« Kitab wa Hikmah · Programme d'études · date », et en bas le menu Accueil · Thèmes · Textes, placé là par header.html),
   Deux cadres d'images en fondu (#accDiapo1 colonne droite, #accDiapo2 rangée du bas) : images tirées des lignes `img:` des textes via chargerImagesTheme, changent toutes les ~2 s ; clic = ouvre le texte ; cadres masqués s'il n'y a aucune image.
   en-tête avec date grégorienne + hégirienne ; à gauche « Les derniers textes » (filtre par #thème, défile dans son cadre, cadre
