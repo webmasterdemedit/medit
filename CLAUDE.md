@@ -144,7 +144,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - **Fond de la feuille** : blanc pur (#ffffff), plus de teinte beige.
 - Arabe à l’impression : même police que le site (fichier `fonts/Janna LT Bold.ttf`, déclaré par @font-face dans impression.js ; sans lui l’imprimante prenait une police de remplacement). Le reste de l’impression garde sa police (Georgia).
 - Recopier (`c:`) et pointillés (`pnt:`) : numéro d'exercice à droite en chiffres arabes (`exo-ligne-ar`, `chiffresArabes`) ;
-  cases numérotées ١ ٢ ٣, numéro à droite de chaque case. Numéros (exercice et cases) toujours en Janna.
+  cases numérotées ١ ٢ ٣, numéro à droite de chaque case. Numéros (exercice et cases) à l'impression en Playpen Sans Arabic fin (400), numéro d'exercice 14 pt (plus de Janna gras trop gros ; accord donné).
 - Recopier (`c:`) : modèle à droite, flèche, puis cases numérotées « 1 ……  2 …… » de la largeur du mot, autant
   qu'il en tient sur la ligne (`copier-cases`, 16 cases, les autres passent sur une ligne masquée). Plus de mot en pointillé.
   Mots français d'une ligne `c:` (traduction) reconnus tout seuls : police du texte, italique, un peu plus petits, sans le gras
