@@ -11,7 +11,7 @@
 
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612170802', false);
+    xhr.open('GET', '/medit/header.html?v=202612171247', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) {
@@ -31,39 +31,46 @@
       <div class="acc-jour" id="accJour"></div>
     </header>
 
+    <!-- Deux parties : mes rappels d'abord, puis les cours (genre donné par les dossiers RAPPELS / COURS du Drive) -->
+    <div id="accRappels" class="acc-partie acc-partie-rappel"></div>
+    <div id="accCours" class="acc-partie acc-partie-cours"></div>
+
+  </div>
+
+  <template id="accGabarit">
     <div class="acc-grille">
       <!-- Colonne principale : les derniers textes, qui défilent dans leur cadre -->
-      <section id="derniers" class="acc-cadre acc-derniers">
-        <div class="acc-cadre-titre">Les derniers textes <span id="accNbTotal" class="acc-compte"></span></div>
-        <div class="acc-filtres" id="accFiltres"></div>
-        <div class="acc-liste" id="accListe"><div class="acc-vide">Chargement…</div></div>
+      <section class="acc-cadre acc-derniers">
+        <div class="acc-cadre-titre"><span data-id="accTitreListe">Les derniers textes</span> <span data-id="accNbTotal" class="acc-compte"></span></div>
+        <div class="acc-filtres" data-id="accFiltres"></div>
+        <div class="acc-liste" data-id="accListe"><div class="acc-vide">Chargement…</div></div>
       </section>
 
       <!-- Colonne de droite : repères -->
       <aside class="acc-droite">
         <section class="acc-cadre">
           <div class="acc-cadre-titre">Ces 7 derniers jours</div>
-          <div id="accSemaine"></div>
+          <div data-id="accSemaine"></div>
         </section>
         <section class="acc-cadre">
           <div class="acc-cadre-titre">En chiffres</div>
-          <div class="acc-chiffres" id="accChiffres"></div>
+          <div class="acc-chiffres" data-id="accChiffres"></div>
         </section>
         <section class="acc-cadre acc-images">
           <div class="acc-cadre-titre">Images des textes</div>
-          <div class="acc-diapo" id="accDiapo1"></div>
+          <div class="acc-diapo" data-id="accDiapo1"></div>
         </section>
-        <section class="acc-cadre acc-ephem">
+        <section class="acc-cadre acc-ephem" data-seul="rappel">
           <div class="acc-cadre-titre">Éphéméride</div>
-          <div id="accEphem"></div>
+          <div data-id="accEphem"></div>
         </section>
-        <section class="acc-cadre acc-vocable">
+        <section class="acc-cadre acc-vocable" data-seul="rappel">
           <div class="acc-cadre-titre">Le vocable du jour</div>
-          <div id="accVocable"></div>
+          <div data-id="accVocable"></div>
         </section>
         <section class="acc-cadre">
           <div class="acc-cadre-titre">Par niveau</div>
-          <div id="accNiveaux"></div>
+          <div data-id="accNiveaux"></div>
         </section>
       </aside>
     </div>
@@ -71,37 +78,37 @@
     <!-- En bas : grands cadres -->
     <section class="acc-cadre acc-large">
       <div class="acc-cadre-titre">Le chemin d'écriture <span class="acc-compte">les 16 dernières semaines</span></div>
-      <div id="accActivite"></div>
+      <div data-id="accActivite"></div>
     </section>
 
     <div class="acc-deux">
       <section class="acc-cadre">
         <div class="acc-cadre-titre">Mois par mois</div>
-        <div id="accMois"></div>
+        <div data-id="accMois"></div>
       </section>
       <section class="acc-cadre acc-images">
         <div class="acc-cadre-titre">En images</div>
-        <div class="acc-diapo" id="accDiapo2"></div>
+        <div class="acc-diapo" data-id="accDiapo2"></div>
       </section>
       <section class="acc-cadre acc-une">
         <div class="acc-cadre-titre">À la une</div>
-        <div id="accUne"></div>
+        <div data-id="accUne"></div>
       </section>
     </div>
 
     <section class="acc-cadre acc-large">
       <div class="acc-cadre-titre">Les livrets <span class="acc-compte">à feuilleter ou à commander</span></div>
-      <div class="acc-livrets" id="accLivrets"></div>
+      <div class="acc-livrets" data-id="accLivrets"></div>
     </section>
 
     <section class="acc-cadre acc-large">
       <div class="acc-cadre-titre">Les thèmes <span class="acc-compte">où j'en suis dans chacun</span></div>
-      <div class="acc-themes" id="accThemes"></div>
+      <div class="acc-themes" data-id="accThemes"></div>
     </section>
-  </div>
+  </template>
 
-  <script src="/medit/config.js?v=202612170802"></script>
-  <script src="/medit/data-manager.js?v=202612170802"></script>
+  <script src="/medit/config.js?v=202612171247"></script>
+  <script src="/medit/data-manager.js?v=202612171247"></script>
 
   <script>
   (function() {
@@ -176,36 +183,54 @@
     document.getElementById('accBandeDate').textContent = auj.getDate() + ' ' + MOIS[auj.getMonth()] + ' ' + auj.getFullYear();
 
     var c = CITATIONS[numJour % CITATIONS.length];
-    document.getElementById('accEphem').innerHTML = '<div class="acc-date-grande">' + auj.getDate() + '<span>' + MOIS[auj.getMonth()] + '</span></div>'
+    var HTML_EPHEM = '<div class="acc-date-grande">' + auj.getDate() + '<span>' + MOIS[auj.getMonth()] + '</span></div>'
       + (hijri ? '<div class="acc-hijri">' + esc(hijri) + '</div>' : '')
       + '<blockquote>' + esc(c[0]) + '</blockquote><div class="acc-source">' + esc(c[1]) + '</div>';
     var v = VOCABLES[numJour % VOCABLES.length];
-    document.getElementById('accVocable').innerHTML = '<div class="acc-ar">' + v[0] + '</div><div class="acc-translit">' + esc(v[1]) + '</div><div class="acc-sens">' + esc(v[2]) + '</div>';
+    var HTML_VOCABLE = '<div class="acc-ar">' + v[0] + '</div><div class="acc-translit">' + esc(v[1]) + '</div><div class="acc-sens">' + esc(v[2]) + '</div>';
 
-    var tous = [], themesInfo = {}, filtre = '';
+    var themesInfo = {};
     function couleurTheme(nom, i) { var t = themesInfo[nom]; return (t && t.couleur && t.couleur !== '#2d6a4f' ? t.couleur : PALETTE[i % PALETTE.length]); }
+
+    // En-têtes des deux parties
+    var TETES = {
+      rappel: '<header class="acc-partie-tete"><div class="acc-fleuron">❦</div><h2>Mes rappels</h2>'
+        + '<p class="acc-partie-sous">Ce que je me rappelle d\'abord à moi-même, et à qui voudra l\'entendre.</p>'
+        + '<p class="acc-partie-ex">« Et rappelle, car le rappel profite aux croyants. » <span>Coran, Adh-Dhâriyât 51:55</span></p></header>',
+      cours: '<header class="acc-partie-tete"><div class="acc-fleuron">❦</div><h2>Les cours</h2>'
+        + '<p class="acc-partie-sous">Leçons, exercices et fiches de la classe, thème après thème.</p></header>'
+    };
+
+    function remplirPartie(sec, genre, tous) {
+    var filtre = '';
+    sec.innerHTML = TETES[genre] + document.getElementById('accGabarit').innerHTML;
+    sec.querySelectorAll('[data-seul]').forEach(function(e) { if (e.getAttribute('data-seul') !== genre) e.remove(); });
+    function $(id) { return sec.querySelector('[data-id="' + id + '"]'); }
+    if (genre === 'rappel') {
+      $('accEphem').innerHTML = HTML_EPHEM; $('accVocable').innerHTML = HTML_VOCABLE;
+      $('accTitreListe').textContent = 'Les derniers rappels';
+      sec.querySelector('.acc-une .acc-cadre-titre').textContent = 'Le dernier rappel';
+      // Le dernier rappel, mis en avant tout en haut
+      sec.querySelector('.acc-grille').before(sec.querySelector('.acc-une'));
+    }
+    if (!document.getElementById('derniers')) $('accListe').closest('section').id = 'derniers';
 
     function afficherListe() {
       var liste = tous.filter(function(t) { return !filtre || t.categorie === filtre; });
-      document.getElementById('accListe').innerHTML = liste.map(function(t) {
+      $('accListe').innerHTML = liste.map(function(t) {
         var d = dateDe(t), niv = String(t.niveau == null ? '' : t.niveau).trim();
         return '<a class="acc-ligne" href="' + lien(t) + '"><span class="acc-l-th">#' + esc(t.categorie || '—') + '</span>'
           + '<span class="acc-l-titre">' + esc(sansNum(t.titre)) + '</span>'
           + '<span class="acc-l-meta">' + (niv ? 'niv. ' + esc(niv) + ' · ' : '') + esc(quand(d)) + '</span></a>';
       }).join('') || '<div class="acc-vide">Aucun texte.</div>';
-      document.getElementById('accListe').scrollTop = 0;
+      $('accListe').scrollTop = 0;
     }
-    window.accFiltrer = function(nom) {
+    function accFiltrer(nom) {
       filtre = filtre === nom ? '' : nom;
-      document.querySelectorAll('.acc-filtres button').forEach(function(b) { b.classList.toggle('actif', b.getAttribute('data-th') === filtre); });
+      sec.querySelectorAll('.acc-filtres button').forEach(function(b) { b.classList.toggle('actif', b.getAttribute('data-th') === filtre); });
       afficherListe();
-    };
-
-    DataManager.charger().then(function(data) {
-      tous = ((data && (data.textes || data.tousLesTextes)) || []).slice()
-        .filter(function(t) { return dateDe(t); })
-        .sort(function(a, b) { return dateDe(b) - dateDe(a); });
-      ((data && data.themes) || []).forEach(function(t) { themesInfo[t.titre || t.theme] = t; });
+    }
+    $('accFiltres').addEventListener('click', function(e) { var b = e.target.closest('button'); if (b) accFiltrer(b.getAttribute('data-th')); });
 
       // Thèmes : ordre par nombre de textes
       var parTheme = {};
@@ -213,9 +238,9 @@
       var noms = Object.keys(parTheme).sort(function(a, b) { return parTheme[b].length - parTheme[a].length || a.localeCompare(b, 'fr'); });
       var rang = {}; noms.forEach(function(n, i) { rang[n] = i; });
 
-      document.getElementById('accNbTotal').textContent = tous.length + ' textes';
-      document.getElementById('accFiltres').innerHTML = noms.map(function(n) {
-        return '<button data-th="' + esc(n) + '" onclick="accFiltrer(this.getAttribute(\'data-th\'))">#' + esc(n) + '</button>';
+      $('accNbTotal').textContent = tous.length + (genre === 'rappel' ? ' rappels' : ' textes');
+      $('accFiltres').innerHTML = noms.map(function(n) {
+        return '<button data-th="' + esc(n) + '" >#' + esc(n) + '</button>';
       }).join('');
       afficherListe();
 
@@ -234,21 +259,21 @@
           return '<a href="' + lien(t) + '">' + esc(sansNum(t.titre)) + '<span>' + esc(quand(dateDe(t))) + '</span></a>';
         }).join('') + (semaine.length > 6 ? '<div class="acc-plus">et ' + (semaine.length - 6) + ' autre' + (semaine.length - 6 > 1 ? 's' : '') + '…</div>' : '') + '</div>';
       } else h += '<div class="acc-vide">Pas de texte cette semaine.</div>';
-      document.getElementById('accSemaine').innerHTML = h;
+      $('accSemaine').innerHTML = h;
 
       // ---- En chiffres ----
       var mots = 0, questions = 0, jours = {};
       tous.forEach(function(t) { mots += nbMots(t); questions += nbQuestions(t); jours[jourCle(dateDe(t))] = 1; });
       var premier = tous.length ? dateDe(tous[tous.length - 1]) : null;
       function chiffre(n, lib) { return '<div><b>' + n.toLocaleString('fr-FR') + '</b><span>' + lib + '</span></div>'; }
-      document.getElementById('accChiffres').innerHTML = chiffre(tous.length, 'textes') + chiffre(noms.length, 'thèmes')
+      $('accChiffres').innerHTML = chiffre(tous.length, 'textes') + chiffre(noms.length, 'thèmes')
         + chiffre(mots, 'mots écrits') + chiffre(questions, 'questions') + chiffre(Object.keys(jours).length, 'jours d\'écriture')
         + chiffre(premier ? Math.max(1, Math.round((Date.now() - premier) / JOUR / 30.4)) : 0, 'mois de travail');
 
       // ---- Par niveau ----
       var niv = {}; tous.forEach(function(t) { var n = String(t.niveau == null ? '' : t.niveau).trim() || '—'; niv[n] = (niv[n] || 0) + 1; });
       var nivs = Object.keys(niv).sort(), maxN = Math.max.apply(null, nivs.map(function(n) { return niv[n]; }).concat([1]));
-      document.getElementById('accNiveaux').innerHTML = nivs.map(function(n) {
+      $('accNiveaux').innerHTML = nivs.map(function(n) {
         return '<div class="acc-barre-l"><span class="acc-b-lib">Niveau ' + esc(n) + '</span><span class="acc-b-piste"><span style="width:' + (niv[n] / maxN * 100) + '%"></span></span><b>' + niv[n] + '</b></div>';
       }).join('');
 
@@ -270,7 +295,7 @@
       joursTri.forEach(function(t, i) { serie = (i && Math.round((t - joursTri[i - 1]) / JOUR) === 1) ? serie + 1 : 1; if (serie > meilleure) meilleure = serie; });
       var top = Object.keys(parJour).sort(function(a, b) { return parJour[b] - parJour[a]; })[0], topD = top ? top.split('-') : null;
       var nbSem = 16, recents = tous.filter(function(t) { return dateDe(t) >= debut; }).length;
-      document.getElementById('accActivite').innerHTML = '<div class="acc-activite"><div>' + carteHtml + '</div><div class="acc-reperes">'
+      $('accActivite').innerHTML = '<div class="acc-activite"><div>' + carteHtml + '</div><div class="acc-reperes">'
         + '<div><b>' + meilleure + '</b><span>jours d\'affilée, plus longue série</span></div>'
         + (topD ? '<div><b>' + parJour[top] + '</b><span>textes le ' + (+topD[2]) + ' ' + MOIS[+topD[1] - 1] + ', meilleure journée</span></div>' : '')
         + '<div><b>' + (recents / nbSem).toFixed(1).replace('.', ',') + '</b><span>textes par semaine en moyenne</span></div>'
@@ -280,7 +305,7 @@
       // ---- Mois par mois ----
       var pm = {}; tous.forEach(function(t) { var d = dateDe(t), k = d.getFullYear() * 12 + d.getMonth(); pm[k] = (pm[k] || 0) + 1; });
       var cles = Object.keys(pm).map(Number).sort(function(a, b) { return a - b; }).slice(-8), maxM = Math.max.apply(null, cles.map(function(k) { return pm[k]; }).concat([1]));
-      document.getElementById('accMois').innerHTML = '<div class="acc-histo">' + cles.map(function(k) {
+      $('accMois').innerHTML = '<div class="acc-histo">' + cles.map(function(k) {
         return '<div><b>' + pm[k] + '</b><span class="acc-h-barre" style="height:' + (pm[k] / maxM * 100) + '%"></span><i>' + MOIS_C[k % 12] + '</i></div>';
       }).join('') + '</div>';
 
@@ -289,14 +314,14 @@
       if (u) {
         var extrait = String(u.contenu || '').split(/\n\s*\n/).map(function(p) { return p.replace(/\{[^}]*\}|\[[^\]]*\]|^\s*\w+\s*:.*$/gm, '').trim(); })
           .filter(function(p) { return p.length > 40 && !/^(colonne|texte|zoom|img|tab)\s*:/i.test(p); })[0] || '';
-        document.getElementById('accUne').innerHTML = '<div class="acc-l-th">#' + esc(u.categorie || '') + '</div><a class="acc-une-titre" href="' + lien(u) + '">' + esc(sansNum(u.titre)) + '</a>'
+        $('accUne').innerHTML = '<div class="acc-l-th">#' + esc(u.categorie || '') + '</div><a class="acc-une-titre" href="' + lien(u) + '">' + esc(sansNum(u.titre)) + '</a>'
           + '<div class="acc-l-meta">' + (u.niveau ? 'niveau ' + esc(u.niveau) + ' · ' : '') + esc(quand(dateDe(u))) + '</div>'
           + (extrait ? '<p class="acc-extrait">' + esc(extrait.slice(0, 260)) + (extrait.length > 260 ? '…' : '') + '</p>' : '')
-          + '<a class="k-btn" href="' + lien(u) + '">Lire le texte</a>';
+          + '<a class="k-btn" href="' + lien(u) + '">' + (genre === 'rappel' ? 'Lire le rappel' : 'Lire le texte') + '</a>';
       }
 
       // ---- Les thèmes ----
-      document.getElementById('accThemes').innerHTML = noms.map(function(n) {
+      $('accThemes').innerHTML = noms.map(function(n) {
         var l = parTheme[n], info = themesInfo[n] || {}, dernier = l[0];
         var nivT = {}; l.forEach(function(t) { if (t.niveau) nivT[t.niveau] = 1; });
         return '<div class="acc-theme" style="--c:' + couleurTheme(n, rang[n]) + '">'
@@ -309,7 +334,7 @@
       // ---- Les livrets : un par thème, puis ceux publiés ailleurs (config.js) ----
       var cmd = (window.CONFIG && CONFIG.LIVRETS_COMMANDE) || {};
       var autres = (window.CONFIG && CONFIG.LIVRETS_PUBLIES) || [];
-      document.getElementById('accLivrets').innerHTML = noms.map(function(n) {
+      $('accLivrets').innerHTML = noms.map(function(n) {
         var nb = parTheme[n].length, l = cmd[n], f = '/medit/livret.html?cat=' + encodeURIComponent(n);
         return '<a class="acc-livret" href="' + esc(l || f) + '"' + (l ? ' target="_blank" rel="noopener"' : '') + '>'
           + htmlCouv({ cat: n, titre: n, couleur: couleurTheme(n, rang[n]), bas: nb + ' chapitre' + (nb > 1 ? 's' : '') })
@@ -319,7 +344,7 @@
           + htmlCouv({ titre: o.titre, couleur: o.couleur, bas: o.sous })
           + '<span class="acc-livret-act">Publié · voir ↗</span></a>';
       }).join('');
-      remplirCouvertures(document.getElementById('accLivrets'));
+      remplirCouvertures($('accLivrets'));
 
       // ---- Images des textes : deux cadres qui défilent en fondu ----
       var refs = [];
@@ -336,9 +361,9 @@
           var url = (cartes[r.theme] || {})[r.nom] || (window.QCF_IMAGES && QCF_IMAGES[r.nom]);
           if (url && !vus[url]) { vus[url] = 1; images.push({ url: url, t: r.t }); }
         });
-        if (!images.length) { document.querySelectorAll('.acc-images').forEach(function(e) { e.style.display = 'none'; }); return; }
+        if (!images.length) { sec.querySelectorAll('.acc-images').forEach(function(e) { e.style.display = 'none'; }); return; }
         function diapo(id, liste, delai, decalage) {
-          var box = document.getElementById(id);
+          var box = $(id);
           box.innerHTML = liste.map(function(im, i) {
             return '<a class="acc-diapo-img' + (i === 0 ? ' visible' : '') + '" href="' + lien(im.t) + '" title="' + esc(sansNum(im.t.titre)) + '">'
               + '<img src="' + esc(im.url) + '" alt="" loading="' + (i < 2 ? 'eager' : 'lazy') + '"><span>' + esc(sansNum(im.t.titre)) + '</span></a>';
@@ -355,8 +380,20 @@
         diapo('accDiapo1', images, 2200, 0);
         diapo('accDiapo2', melange, 2600, 1100);
       });
+    }
+
+    DataManager.charger().then(function(data) {
+      ((data && data.themes) || []).forEach(function(t) { themesInfo[t.titre || t.theme] = t; });
+      var tous = ((data && (data.textes || data.tousLesTextes)) || []).slice()
+        .filter(function(t) { return dateDe(t); })
+        .sort(function(a, b) { return dateDe(b) - dateDe(a); });
+      var rappels = tous.filter(function(t) { return t.genre === 'rappel'; });
+      var cours = tous.filter(function(t) { return t.genre !== 'rappel'; });
+      if (rappels.length) remplirPartie(document.getElementById('accRappels'), 'rappel', rappels);
+      remplirPartie(document.getElementById('accCours'), 'cours', cours);
+      if (location.hash === '#derniers') { var d = document.getElementById('derniers'); if (d) d.scrollIntoView(); }
     }).catch(function() {
-      document.getElementById('accListe').innerHTML = '<div class="acc-vide">Chargement impossible. <a href="">Réessayer</a></div>';
+      document.getElementById('accCours').innerHTML = '<div class="acc-vide">Chargement impossible. <a href="">Réessayer</a></div>';
     });
   })();
   </script>
