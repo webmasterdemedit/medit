@@ -2520,7 +2520,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
   }
   // En petit : tailles réduites, titres et numéros plus fins (moins d'encre), toujours distincts du texte
   if (options && options.compact) {
-    printHtml = printHtml.replace('</head>', '<style>'
+    printHtml = printHtml.replace('</head>', '<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400&display=swap" rel="stylesheet"><style>'
       + 'html body .page-serree .bandeau-titre h1{font-size:15pt !important;font-weight:400 !important}'
       + 'html body .page-serree .bandeau-titre *{font-weight:400 !important}'
       + 'html body .page-serree .texte-colonnes .paragraphe p{font-size:10pt !important;line-height:1.28 !important}'
@@ -2531,6 +2531,13 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       + 'html body .page-serree .enonce-exo,html body .page-serree .exo{font-size:10pt !important}'
       + 'html body .page-serree .arabe{font-weight:400 !important}'
       + 'html body .page-serree .zone-exercices{margin-top:6px !important}'
+      // Encore moins d'encre : texte gris foncé, arabe en Noto Naskh fin (Janna n'existe qu'en gras), filets et cases clairs, ornements retirés
+      + 'html body .page-serree, html body .page-serree *{color:#444 !important;text-shadow:none !important}'
+      + 'html body .page-serree .arabe:not(.qcf),html body .page-serree [lang="ar"],html body .page-serree .titre-arabe,html body .page-serree .tab-rtl td{font-family:"Noto Naskh Arabic","Janna LT Bold",serif !important;font-weight:400 !important}'
+      + 'html body .page-serree .tab-rtl td{font-size:17pt !important}'
+      + 'html body .page-serree td,html body .page-serree th,html body .page-serree .tab-bloc{border-color:#c8c8c8 !important;background:none !important}'
+      + 'html body .page-serree .sous-titre-filets,html body .page-serree .couverture-theme,html body .page-serree .bandeau-titre img{display:none !important}'
+      + 'html body .page-serree *{box-shadow:none !important}'
       + '</style></head>');
   }
   if (options && options.copies && options.copies.length) printHtml = dupliquerPourCopies(printHtml, options.copies);
