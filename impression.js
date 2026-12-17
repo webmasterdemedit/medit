@@ -595,6 +595,8 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
       return true;
     }).join('\n').trim();
   });
+  // Impression « en petit » (bouton du menu ⎙) : serré + texte sur 2 colonnes
+  if (options && options.compact) { texteSerre = true; nbColonnesTexte = Math.max(2, nbColonnesTexte); }
   // on garde les index (ordreBlocs) : un paragraphe vidé reste, mais ne s'affichera pas
   var quizsParsed = quizTexte ? parserQuizsPourImpression(quizTexte) : [];
   var opensParsed = [];
@@ -2513,6 +2515,21 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       + 'html body .bloc-titre-centre h1 { font-size: 15pt !important; line-height: 1.2 !important; }'
       + 'html body .bloc-titre-centre .meta-niveau::after { content: " ·"; }'
       + 'html body .bloc-titre-centre .titre-arabe { flex-basis: auto; }'
+      + '</style></head>');
+  }
+  // En petit : tailles réduites, titres et numéros plus fins (moins d'encre), toujours distincts du texte
+  if (options && options.compact) {
+    printHtml = printHtml.replace('</head>', '<style>'
+      + 'html body .page-serree .bandeau-titre h1{font-size:15pt !important;font-weight:400 !important}'
+      + 'html body .page-serree .bandeau-titre *{font-weight:400 !important}'
+      + 'html body .page-serree .texte-colonnes .paragraphe p{font-size:10pt !important;line-height:1.28 !important}'
+      + 'html body .page-serree .paragraphe p{font-size:10pt !important;line-height:1.28 !important}'
+      + 'html body .page-serree .paragraphe.lettrine p:first-child::first-letter{font-size:2.2em !important;font-weight:400 !important}'
+      + 'html body .page-serree h2,html body .page-serree h3,html body .page-serree .titre-texte-1,html body .page-serree .titre-texte-2,html body .page-serree .titre-questions-filets{font-weight:400 !important;font-size:11pt !important}'
+      + 'html body .page-serree .exo-num,html body .page-serree .numero-exo,html body .page-serree [class*="num"]{font-weight:400 !important}'
+      + 'html body .page-serree .enonce-exo,html body .page-serree .exo{font-size:10pt !important}'
+      + 'html body .page-serree .arabe{font-weight:400 !important}'
+      + 'html body .page-serree .zone-exercices{margin-top:6px !important}'
       + '</style></head>');
   }
   if (options && options.copies && options.copies.length) printHtml = dupliquerPourCopies(printHtml, options.copies);

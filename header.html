@@ -5,9 +5,9 @@
 <link rel="apple-touch-icon" href="/medit/icones/icone-192.png" />
 <script>
   // Application installable (Chrome / Edge : « Installer Kitab wa Hikmah ») + pages consultables sans internet
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612171339', { scope: '/medit/' }).catch(function() {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612172032', { scope: '/medit/' }).catch(function() {});
 </script>
-<link rel="stylesheet" href="/medit/site.css?v=202612171339" />
+<link rel="stylesheet" href="/medit/site.css?v=202612172032" />
 
 <script>
   // Élève connecté à son espace (espace.html) sur cet appareil : le site lui reste fermé,
@@ -80,8 +80,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612171339'))
-    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612171339'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612172032'))
+    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612172032'); });
 }
 
 
@@ -367,7 +367,10 @@ function installerBords() {
     if (x <= BORD && document.getElementById('lectureSommaire')) { h.classList.add('voir-gauche'); h.classList.remove('voir-haut'); }
     else if (!(t.closest && t.closest('.lecture-sommaire, .simple-fleche.gauche'))) h.classList.remove('voir-gauche');
     // Droite (on garde ouvert tant que le menu d'impression est ouvert et survolé)
+    var mOuv = document.querySelector('#lectureMenuImpr.ouvert'), pres = false;
+    if (mOuv) { var r = mOuv.getBoundingClientRect(); pres = x >= r.left - 80 && e.clientY >= r.top - 80 && e.clientY <= r.bottom + 80; }
     if (x >= w - BORD) { h.classList.add('voir-droite'); h.classList.remove('voir-haut'); }
+    else if (pres) { /* on va vers le menu d'impression : il reste ouvert */ }
     else if (!(t.closest && t.closest('.lecture-outils, .lecture-menu-impr, .simple-fleche.droite, .lune-sortie'))) {
       h.classList.remove('voir-droite');
       var menu = document.getElementById('lectureMenuImpr');

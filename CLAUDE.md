@@ -130,7 +130,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Copies d'une classe : en bas, « Prénom · classe · n° de page ».
 - **Rappels** (impression.js, accord donné) : petit « rappel » en petites capitales dorées au-dessus du n° et du titre (`genre-texte`), seulement si `genre` = rappel.
 - En-tête élève (impression.js, accord donné) : « Classe · Nom et prénom · Fait le · Ma feuille n° ».
-- Menu ⎙ à droite : « Imprimer tout » (texte + exercices = Ctrl+P), « Imprimer sans en-tête », « Imprimer les exercices », « Imprimer le texte ».
+- Menu ⎙ à droite : « Imprimer tout » (texte + exercices = Ctrl+P), « Imprimer sans en-tête », « Imprimer en petit », « Imprimer les exercices », « Imprimer le texte ».
+  Le menu reste ouvert quand la souris va du bouton ⎙ vers lui (zone de 80 px autour, header.html).
+- « Imprimer en petit » (option `compact`, accord donné) : comme `texte:serré` + texte sur 2 colonnes, texte 10 pt, titres/numéros/arabe en poids 400 (moins d'encre), polices des titres gardées (≈ 5 pages → 2).
 - Bouton « Imprimer sans en-tête » :
   option `sansEntete` de genererImpression : ni ligne Nom/Classe/Date, ni temps, ni note ; thème · niveau · n° · titre sur une ligne.
 - Échap ferme les fenêtres d'impression (`#boiteImpression`).
