@@ -128,6 +128,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Recopier (`c:`) garde sa police d'écriture (pas KFGQPC) ; modèle et cases à 1,3em, 1,54em dans un texte qui cite le Coran ; modèle à trait fin (contour 0,6 px, sans ombre) ; cases deux fois plus longues que le mot (mot écrit deux fois en transparent).
 - Relier (`l:`) : la colonne de droite est centrée verticalement sur celle de gauche.
 - Copies d'une classe : en bas, « Prénom · classe · n° de page ».
+- **Rappels** (impression.js, accord donné) : petit « rappel » en petites capitales dorées au-dessus du n° et du titre (`genre-texte`), seulement si `genre` = rappel.
 - En-tête élève (impression.js, accord donné) : « Classe · Nom et prénom · Fait le · Ma feuille n° ».
 - Menu ⎙ à droite : « Imprimer tout » (texte + exercices = Ctrl+P), « Imprimer sans en-tête », « Imprimer les exercices », « Imprimer le texte ».
 - Bouton « Imprimer sans en-tête » :

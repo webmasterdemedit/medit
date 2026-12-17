@@ -1499,6 +1499,7 @@ body { font-size: 12pt; }
 .sous-titre-filets { position:relative; }
 .sous-titre-filets::before { content:""; }
 
+.genre-texte { font-family:'Cormorant SC','EB Garamond',serif; font-size:10.5pt; letter-spacing:3px; color:#9a7b3c; text-transform:lowercase; margin-bottom:2px; }
 .numero-texte {
   background:transparent !important; color:#9a7b3c !important;
   font-family:'Cormorant SC','EB Garamond',serif; font-size:15pt; padding:0;
@@ -1907,6 +1908,7 @@ ${noteSur20Html}
     ${couvertureHtml}
     <div class="bloc-titre-centre">
       <div class="meta-niveau">${texte.categorie ? '<span class="meta-theme">' + texte.categorie + '</span> <span class="meta-sep">·</span> ' : ''}Niveau ${texte.niveau || 0}</div>
+      ${texte.genre === 'rappel' ? '<div class="genre-texte">Rappel</div>' : ''}
       ${numeroHtml}
       <h1>${titreAffiche || 'Lecture'}</h1>
       ${titreAr ? '<div class="titre-arabe">' + titreAr + '</div>' : ''}
