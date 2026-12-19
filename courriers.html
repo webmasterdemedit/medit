@@ -7,7 +7,7 @@
   <title>Courriers aux parents</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612172102', false);
+    xhr.open('GET', '/medit/header.html?v=202612191036', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -75,7 +75,7 @@
         <label class="large" data-pour="pilote nouvelle relance confirmation inscription modification inscrprog annonce">Horaires actuels <input id="horAct" placeholder="Lundi 17h30-19h00"></label>
         <label class="large" data-pour="pilote nouvelle relance confirmation inscription modification inscrprog annonce" data-temps>Nouveaux horaires <input id="horNouv" placeholder="calculés tout seuls, modifiables"></label>
         <label data-pour="pilote nouvelle relance confirmation inscription modification inscrprog annonce">Cotisation sans le programme (€) <input id="cotis" type="number" value="50"></label>
-        <label data-pour="pilote nouvelle relance confirmation inscription modification inscrprog annonce">Participation du programme (€) <input id="hausse" type="number" value="8"></label>
+        <label data-pour="pilote nouvelle relance confirmation inscription modification inscrprog annonce">Participation du programme (€) <input id="hausse" type="number" value="10"></label>
         <div class="suivi-astuce large crr-prop" id="infoProp" data-pour="pilote nouvelle"></div>
         <label class="large" data-pour="pilote nouvelle relance confirmation inscription modification inscrprog annonce">Cotisation… <input id="periode" value="par mois et par enfant"></label>
         <label data-pour="pilote nouvelle relance">Réponse avant le <input id="dateLimite" type="date"></label>
@@ -107,8 +107,8 @@
     <div id="messages" class="crr-messages"></div>
   </div>
 
-  <script src="/medit/config.js?v=202612172102"></script>
-  <script src="/medit/data-manager.js?v=202612172102"></script>
+  <script src="/medit/config.js?v=202612191036"></script>
+  <script src="/medit/data-manager.js?v=202612191036"></script>
 
   <script>
     var ASSO = {
@@ -255,7 +255,7 @@
       + '<li>après la fin du cursus, un <b>accompagnement pour s\'installer dans l\'enseignement</b>, et un <b>accès gratuit et à vie</b> aux nouveaux contenus que l\'auteur continuera de produire.</li></ul>';
     var TACHES = 'la distribution des fiches, les consignes de réalisation, le ramassage des copies, leur correction et leur restitution';
 
-    // Inscription : emploi du temps et tarif global (58 € avec le programme, jamais le détail 50 + 8)
+    // Inscription : emploi du temps et tarif global (60 € avec le programme, jamais le détail 50 + 10)
     function infosInscription(v) {
       return { horaires: v.prog && v.temps ? (v.horNouv || v.horAct) : v.horAct, tarif: v.prog ? v.total : v.cotis };
     }
@@ -723,7 +723,8 @@
     // Réglages retenus d'une fois sur l'autre
     var RETENUS = ['cotis', 'hausse', 'periode', 'signataire', 'duree'];
     RETENUS.forEach(function(id) {
-      var v = localStorage.getItem('courrier_' + id); if (v !== null) $(id).value = v;
+      var v = localStorage.getItem('courrier_' + id); if (id === 'hausse' && v === '8') v = null; // ancien tarif (58 €)
+      if (v !== null) $(id).value = v;
       $(id).addEventListener('change', function() { localStorage.setItem('courrier_' + id, $(id).value); });
     });
     $('rdvDate').value = plusJours(7);

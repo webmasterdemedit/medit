@@ -286,9 +286,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   formulaire → lettre A4 (en-tête Association Va & Vie, 145 rue Gabriel Péri 93200 Saint-Denis,
   assvavie@gmail.com, tél. de l'enseignant 06 66 26 20 59 ; pied de page identique), aperçu en direct,
   PDF avec une lettre par élève (prénom NOM, code requis), pour **un seul élève** (liste « Élève ») ou une lettre sans nom.
-  Vocabulaire soutenu (fiches, séance, consignes de réalisation) ; « la séance actuelle de 1 h 30 » (durée lue dans les horaires) ; fiches « que l'école a mises en place cette année » ; participation (8 €, cotisation 58 €) = **uniquement l'allongement de la séance**, tout le reste (rédaction, impression, correction, suivi) reste compris dans le forfait comme jusqu'à présent ; supports conçus par l'enseignant de l'école, leur auteur ; avantages : suivi personnalisé (relevés, bulletins, progression remis à la fin de chaque trimestre), diplôme au bout de 6 ans pour enseigner avec ces supports, après la fin du cursus accompagnement pour s'installer dans l'enseignement et accès gratuit et à vie aux nouveaux contenus ; leçons rédigées selon les difficultés des élèves.
+  Vocabulaire soutenu (fiches, séance, consignes de réalisation) ; « la séance actuelle de 1 h 30 » (durée lue dans les horaires) ; fiches « que l'école a mises en place cette année » ; participation (10 €, cotisation 60 €) = **uniquement l'allongement de la séance**, tout le reste (rédaction, impression, correction, suivi) reste compris dans le forfait comme jusqu'à présent ; supports conçus par l'enseignant de l'école, leur auteur ; avantages : suivi personnalisé (relevés, bulletins, progression remis à la fin de chaque trimestre), diplôme au bout de 6 ans pour enseigner avec ces supports, après la fin du cursus accompagnement pour s'installer dans l'enseignement et accès gratuit et à vie aux nouveaux contenus ; leçons rédigées selon les difficultés des élèves.
   Modèles : classe pilote (prolongation + participation), nouvelle classe, relance du coupon,
-  confirmation, **confirmation d'inscription** et **modification de l'inscription** (courriers simples et neutres, sans présentation du programme : classe, emploi du temps, programme, tarif — 58 € si la case « avec le programme Kitab wa Hikmah » est cochée, jamais « 50 + 8 » ; la modification donne le récapitulatif à jour ; aussi en e-mail à copier) ; coupon-réponse accepte/refuse. C14 = arrivée plus tôt, C16 = départ plus tard ;
+  confirmation, **confirmation d'inscription** et **modification de l'inscription** (courriers simples et neutres, sans présentation du programme : classe, emploi du temps, programme, tarif — 60 € si la case « avec le programme Kitab wa Hikmah » est cochée, jamais « 50 + 10 » ; la modification donne le récapitulatif à jour ; aussi en e-mail à copier) ; coupon-réponse accepte/refuse. C14 = arrivée plus tôt, C16 = départ plus tard ;
   nouveaux horaires calculés depuis les horaires du Sheet Structure. Messages WhatsApp à copier.
   Bouton « ✉ Envoyer » sur chaque message : ouvre un nouveau message **Gmail** dans un onglet (mail.google.com, view=cm ; le mailto ne faisait rien sans messagerie installée) et copie le texte, avec l'objet, le texte, et l'e-mail
   de l'élève choisi (À) ou ceux de toute la classe (copie cachée) — e-mails = colonne e-mail (H) du Sheet
@@ -303,7 +303,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   emploi du temps (seulement si les horaires changent, `horairesChangent`), date ; inscription et cotisation inchangées ; e-mail équivalent (`textesChangement`).
   Programme Kitab wa Hikmah → **« Inscription au programme »** (élèves déjà inscrits à l'école) : confirmation à compter
   du (date), présentation courte du programme, récapitulatif classe / emploi du temps / programme / tarif total
-  (58 €), avantages ; e-mail équivalent.
+  (60 €), avantages ; e-mail équivalent.
   Programme → **« Programme dans une classe de 2 h »** (`annonce`) : pour les classes déjà à 2 h, maintien du cours
   de Coran + fiches distribuées en fin de séance (programme Kitab wa Hikmah) ; deux choix : sans prolongation (horaires
   inchangés, durée lue dans les horaires) ou avec prolongation (case « séance prolongée », minutes, nouveaux horaires) ;
@@ -311,7 +311,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   en ligne de 3 mois, espace en ligne remplaçant téléphone et messageries, plus d'audios sauf accompagnés ; lettre de
   classe (enseignant(e) + liste des élèves) ou une par élève ; une page ; e-mail équivalent. Case « proposer la nouvelle
   cotisation » (`avecTarif`) : décochée, aucune case d'argent ni mention ; cochée, les cases s'ouvrent et la lettre dit
-  « nouvelle cotisation de 58 € par mois et par enfant, programme compris ».
+  « nouvelle cotisation de 60 € par mois et par enfant, programme compris ».
   Famille **Espace en ligne** → « Ouverture de l'espace élève » : accès offert par la madrasa (partenariat Va & Vie ×
   Kitab wa Hikmah) « au lieu de X € par mois » (case Prix habituel, 3 par défaut), encadré des identifiants (adresse
   espace.html, prénom, mot de passe = champ `mdp` de getEleves, ou case « Mot de passe » si absent), mode d'emploi
