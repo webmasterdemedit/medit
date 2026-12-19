@@ -19,7 +19,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - `site.css` : **la seule feuille de style du site**. Les styles propres à une
   page sont limités par `html[data-page="…"]` (chaque page a `data-page` sur `<html>`).
   Exception : `page-livret.css` (mise en page d'impression du livret).
-- Pied de page du site (header.html, `.pied-site`) : ❧, versets 62:2 « يُعَلِّمُهُمُ ٱلْكِتَٰبَ وَٱلْحِكْمَةَ » et 4:82 « أَفَلَا يَتَدَبَّرُونَ ٱلْقُرْءَانَ » (arabe doré + traduction), © Kitab wa Hikmah.
+- Pied de page du site (header.html, `.pied-site`) : ❧, verset 62:2 « يُعَلِّمُهُمُ ٱلْكِتَٰبَ وَٱلْحِكْمَةَ » (arabe doré + traduction), © Kitab wa Hikmah.
 - `header.html` : chargé par toutes les pages (dans `<head>`). Contient le
   « site simple » : menus au survol des bords, bande, pied de page, navigation.
 - **Application installable** (Chrome/Edge « Installer Kitab wa Hikmah », le site reste consultable dans tout navigateur) :
