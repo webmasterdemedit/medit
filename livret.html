@@ -16,7 +16,7 @@
        Le livret est découpé en vraies pages A4 par le script :
        chaque page porte son en-tête et son numéro.
        ============================================================ -->
-  <link rel="stylesheet" href="/medit/page-livret.css?v=202612212001" />
+  <link rel="stylesheet" href="/medit/page-livret.css?v=202612212009" />
 </head>
 <body>
 
@@ -36,10 +36,10 @@
   </div>
   <div id="mesure"></div>
 
-  <script src="/medit/config.js?v=202612212001"></script>
-  <script src="/medit/data-manager.js?v=202612212001"></script>
-  <script src="/medit/qcf.js?v=202612212001"></script>
-  <script src="/medit/impression.js?v=202612212001"></script>
+  <script src="/medit/config.js?v=202612212009"></script>
+  <script src="/medit/data-manager.js?v=202612212009"></script>
+  <script src="/medit/qcf.js?v=202612212009"></script>
+  <script src="/medit/impression.js?v=202612212009"></script>
 
   <script>
     // ============================================================
@@ -336,7 +336,7 @@
         function cle(t) { return (t.categorie || '').trim() + '|' + String(t.titre || '').replace(/^\s*[\d.]+\s*/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
         var garde = {};
         liste.forEach(function(t) { var k = cle(t), c = garde[k]; if (!c || (parseFloat(t.niveau) || 1) > (parseFloat(c.niveau) || 1)) garde[k] = t; });
-        return liste.filter(function(t) { return garde[cle(t)] === t; });
+        return liste.filter(function(t) { var k = cle(t); if (garde[k] !== t) return false; t._niveaux = niv[k].filter(function(v, i, a) { return a.indexOf(v) === i; }).sort(); return true; });
       }
       DataManager.charger().then(function(data) {
         data = data || {};
