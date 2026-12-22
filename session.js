@@ -7,7 +7,10 @@
 // ============================================================
 var KwhSession = (function() {
   var CLE = 'kwh_session', VERROU = 'kwh_verrou';
-  var LIBRE = /\/(connexion|espace)\.html$/.test(location.pathname);   // pages qui ont leur propre formulaire
+  var LIBRE = /\/connexion\.html$/.test(location.pathname);
+  // Un élève n'a que son espace, et ses textes ouverts dans la fenêtre de l'espace (texte.html dans un cadre)
+  var ESPACE = /\/espace\.html$/.test(location.pathname);
+  var FEUILLE = /\/texte\.html$/.test(location.pathname) && window.parent !== window;
 
   function lire() {
     try {
@@ -17,7 +20,7 @@ var KwhSession = (function() {
   }
   function effacerTextes() {
     try {
-      Object.keys(localStorage).forEach(function(k) { if (/^(kwh_donnees_|qiraat_images_)/.test(k)) localStorage.removeItem(k); });
+      Object.keys(localStorage).forEach(function(k) { if (/^(kwh_donnees_|qiraat_images_|espace_cache)/.test(k)) localStorage.removeItem(k); });
     } catch (e) {}
   }
   // Réponse d'une connexion réussie : { jeton, expire, role, nom, prenom }
@@ -34,8 +37,9 @@ var KwhSession = (function() {
     effacerTextes();
     [CLE, 'code_classes', 'espace_eleve', 'suivi_cache_v1'].forEach(function(k) { try { localStorage.removeItem(k); } catch (e) {} });
   }
+  function aller(adresse) { document.documentElement.style.visibility = 'hidden'; location.replace(adresse); }
   function versConnexion() {
-    location.replace('/medit/connexion.html?retour=' + encodeURIComponent(location.pathname + location.search + location.hash));
+    aller('/medit/connexion.html?retour=' + encodeURIComponent(location.pathname + location.search + location.hash));
   }
   function refuse() {
     effacerTextes();
@@ -70,5 +74,17 @@ var KwhSession = (function() {
     });
   }
 
-  return { lire: lire, ouvrir: ouvrir, deconnecter: deconnecter };
+  var moi = lire(), eleve = !!moi && moi.role === 'etudiant', feuille = eleve && FEUILLE;
+  if (eleve && !ESPACE && !FEUILLE && !LIBRE) aller('/medit/espace.html');
+  if (feuille) {
+    document.documentElement.classList.add('feuille-seule');
+    // Rien ne sort de la feuille : liens du site sans effet, Échap ferme la fenêtre
+    document.addEventListener('click', function(e) {
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (a && a.origin === location.origin && a.getAttribute('href').charAt(0) !== '#') e.preventDefault();
+    }, true);
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && parent.fermerTexte) parent.fermerTexte(); });
+  }
+
+  return { feuille: feuille, lire: lire, ouvrir: ouvrir, deconnecter: deconnecter };
 })();

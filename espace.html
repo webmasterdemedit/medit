@@ -6,15 +6,14 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — Kitab wa Hikmah</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/medit/config.js?v=202612221428"></script>
-  <script src="/medit/session.js?v=202612221428"></script>
+  <script src="/medit/config.js?v=202612221444"></script>
+  <script src="/medit/session.js?v=202612221444"></script>
+  <script src="/medit/data-manager.js?v=202612221444"></script>
   <style>
     :root { --vert: #2d6a4f; --vert-f: #1f4d39; --or: #9a7b3c; --or-c: #e0c27a; --encre: #1a1712; --doux: #7a705f; --filet: #d9d2c3;
       --rouge-p: #f2d3cb; --rouge: #b5503c; --gris-p: #f0ebe0; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: "EB Garamond", Georgia, serif; font-size: 17px; color: var(--encre); background: #fff; }
-    .tout { transition: filter .3s; }
-    body.ferme .tout { filter: blur(9px); pointer-events: none; user-select: none; }
     .ar { font-family: "Amiri", serif; direction: rtl; }
 
     /* Bande verte à gauche (comme l'accueil) */
@@ -32,7 +31,7 @@
     .e-tete h1::after { content: " ❧"; color: var(--or); font-size: .6em; }
     .e-jour { font-style: italic; color: var(--doux); }
     .haut-btns { position: absolute; top: -26px; right: 0; display: flex; gap: 14px; }
-    .lien-btn { text-decoration: none; background: none; border: 0; padding: 0; cursor: pointer; font: italic 15px "EB Garamond", serif; color: var(--vert); }
+    .lien-btn { background: none; border: 0; padding: 0; cursor: pointer; font: italic 15px "EB Garamond", serif; color: var(--vert); }
     .lien-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
     .perso { max-width: 640px; margin: 14px auto 0; border-left: 2px solid var(--or); padding: 6px 14px; text-align: left; font-size: 16.5px; line-height: 1.45; }
     .perso span { display: block; font: 600 13px "Cormorant SC", serif; letter-spacing: 2px; color: var(--or); }
@@ -114,18 +113,15 @@
     .k-btn:disabled { opacity: .6; }
     .k-btn.clair { background: #fff; color: var(--vert); }
 
-    /* Connexion */
-    .voile { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(31,61,47,.2); z-index: 10; padding: 16px; }
-    body.ferme .voile { display: flex; }
-    .connexion { background: #fff; border: .5px solid var(--filet); border-top: 4px solid var(--vert); padding: 28px 30px 24px; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.15); }
-    .connexion .marque { font-family: "Cormorant SC", serif; letter-spacing: 3px; color: var(--or); }
-    .connexion h2 { margin: 4px 0; font: 600 30px "Cormorant SC", serif; }
-    .connexion p { margin: 0 0 18px; color: var(--doux); font-style: italic; }
-    .connexion label { display: block; text-align: left; font: 15px "Cormorant SC", serif; letter-spacing: 1px; color: var(--doux); margin-bottom: 12px; }
-    .connexion input { width: 100%; margin-top: 4px; padding: 9px 10px; border: .5px solid var(--filet); font: 17px "EB Garamond", serif; outline: none; }
-    .connexion input:focus { border-color: var(--vert); }
-    .connexion .k-btn { width: 100%; margin-top: 6px; font-size: 17px; padding: 10px; }
-    .erreur { color: var(--rouge); font-style: italic; min-height: 20px; margin-top: 10px; }
+    /* Texte ouvert dans une fenêtre */
+    .lien-texte { background: none; border: 0; padding: 0; font: inherit; color: var(--vert); text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: #b9cfc3; text-underline-offset: 3px; }
+    .lien-texte:hover { text-decoration-color: var(--vert); }
+    .voile-texte { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(31,61,47,.35); z-index: 30; padding: 22px; }
+    .voile-texte.ouvert { display: flex; }
+    .fen-texte { position: relative; width: 100%; max-width: 900px; height: 100%; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+    .fen-texte iframe { display: block; width: 100%; height: 100%; border: 0; }
+    .fen-fermer { position: absolute; top: 8px; right: 22px; z-index: 1; width: 38px; height: 38px; border: 0; background: #fff; font-size: 30px; line-height: 1; cursor: pointer; color: var(--doux); }
+    .fen-fermer:hover { color: var(--vert); }
 
     /* Profil */
     .voile-profil { position: fixed; inset: 0; display: none; align-items: flex-start; justify-content: center; background: rgba(31,61,47,.25);
@@ -152,9 +148,8 @@
     .export-aide { color: var(--doux); font-style: italic; font-size: 15px; margin-top: 8px; }
     .profil-imprime { display: none; }
     @media print {
-      .e-bande, .voile, .voile-profil, .export, .haut-btns, .ecrire { display: none !important; }
+      .e-bande, .voile-texte, .voile-profil, .export, .haut-btns, .ecrire { display: none !important; }
       .e-page { padding: 0; zoom: 1; max-width: none; }
-      .tout { filter: none !important; }
       .releve { height: auto; } .defile { overflow: visible; }
       .profil-imprime { display: block; }
       .cadre { break-inside: avoid; }
@@ -173,23 +168,12 @@
       .bulletin { grid-template-columns: minmax(0, 1fr); }
       body { overflow-x: hidden; }
       .e-tete h1 { font-size: 30px; }
+      .voile-texte { padding: 0; }
       td.appr, th.appr { display: none; }
     }
   </style>
 </head>
-<body class="ferme">
-
-  <div class="voile">
-    <form class="connexion" onsubmit="connexion(); return false">
-      <div class="marque">Kitab wa Hikmah</div>
-      <h2>Mon espace</h2>
-      <p>Entre ton prénom et le mot de passe donné par ton enseignant.</p>
-      <label>Prénom <input id="cPrenom" autocomplete="given-name" required></label>
-      <label>Mot de passe <input id="cMdp" type="password" autocomplete="current-password" required></label>
-      <button class="k-btn" id="cBtn" type="submit">Entrer</button>
-      <div class="erreur" id="cErreur"></div>
-    </form>
-  </div>
+<body>
 
   <div class="voile-profil" id="voileProfil" onclick="if (event.target === this) fermerProfil()">
     <div class="profil">
@@ -198,11 +182,15 @@
     </div>
   </div>
 
+  <div class="voile-texte" id="voileTexte" onclick="if (event.target === this) fermerTexte()">
+    <div class="fen-texte" id="fenTexte"></div>
+  </div>
+
   <div class="tout">
     <aside class="e-bande"><span>Kitab wa Hikmah</span><i>·</i><span class="or">Mon espace</span><i>·</i><span id="bandeDate"></span></aside>
     <div class="e-page">
       <header class="e-tete">
-        <div class="haut-btns"><a class="lien-btn" id="lienCours" href="/medit/accueil.html" hidden>Les cours</a><button class="lien-btn" onclick="ouvrirProfil()">Mon profil</button><button class="lien-btn" onclick="deconnexion()">Se déconnecter</button></div>
+        <div class="haut-btns"><button class="lien-btn" onclick="ouvrirProfil()">Mon profil</button><button class="lien-btn" onclick="deconnexion()">Se déconnecter</button></div>
         <div class="e-sur">Espace élève</div>
         <h1 id="bonjour">Assalamou alaykoum !</h1>
         <div class="e-jour" id="classeLib">Mes progrès dans les leçons</div>
@@ -213,7 +201,7 @@
         <section class="cadre releve">
           <div class="cadre-titre">Mon relevé de notes <span class="compte" id="nbFiches"></span></div>
           <div id="synthese"></div>
-          <div class="defile" id="fiches"></div>
+          <div class="defile" id="fiches"><p class="vide">Chargement…</p></div>
         </section>
         <aside class="droite">
           <section class="cadre">
@@ -260,7 +248,7 @@
   <script>
     // ---------------- Données ----------------
     var MOI = null, FICHES = [], TEXTES = [];
-    var CLE = 'espace_eleve';
+    var CLE_COPIE = 'espace_cache';   // dernier affichage, montré tout de suite
     function $(id) { return document.getElementById(id); }
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function dateFr(d) { var x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }); }
@@ -293,42 +281,45 @@
     }
     function estLivret(e) { return e.texteId === 'livret_madaniyya'; }
 
-    // ---------------- Connexion ----------------
+    // ---------------- Chargement ----------------
+    // Le jeton de connexion est ajouté à chaque appel par session.js
     function appel(params) {
       var q = Object.keys(params).map(function(k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
       return fetch(CONFIG.SCRIPT_URL + '?' + q).then(function(r) { return r.json(); });
     }
-    // memo : { jeton } (déjà connecté au site) ou { prenom, mdp } ; sans memo : le formulaire
-    function connexion(memo) {
-      var id = memo || { prenom: $('cPrenom').value.trim(), mdp: $('cMdp').value.trim() };
-      if (!id.jeton && (!id.prenom || !id.mdp)) return;
-      $('cBtn').disabled = true; $('cErreur').textContent = '';
-      appel(Object.assign({ action: 'espaceEleve' }, id)).then(function(d) {
-        if (d && d.success && d.session) { KwhSession.ouvrir(d.session); id = { jeton: d.session.jeton }; }
-        return Promise.all([d, d && d.success ? appel({ action: 'getTextesTous' }).catch(function() { return {}; }) : {}]);
-      }).then(function(res) {
-          $('cBtn').disabled = false;
-          var d = res[0];
-          if (!d || !d.success) {
-            localStorage.removeItem(CLE);
-            $('cErreur').textContent = (d && d.message) || 'Connexion impossible.';
-            document.body.classList.add('ferme'); return;
-          }
-          if (!id.jeton) localStorage.setItem(CLE, JSON.stringify(id));
-          IDENTITE = id; $('lienCours').hidden = !id.jeton;
-          MOI = d; FICHES = (d.impressions || []).slice().sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
-          TEXTES = ((res[1] && res[1].textes) || []).filter(function(t) { return t.statut !== 'archive'; });
-          afficher();
-          document.body.classList.remove('ferme');
-          chargerMessages();
-        })
-        .catch(function() { $('cBtn').disabled = false; $('cErreur').textContent = 'Le serveur ne répond pas, réessaie dans un instant.'; });
+    function montrer(d) {
+      MOI = d; FICHES = (d.impressions || []).slice().sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
+      afficher();
     }
+    function charger() {
+      var copie = null;
+      try { copie = JSON.parse(localStorage.getItem(CLE_COPIE) || 'null'); } catch (e) {}
+      var garde = DataManager.getCacheForce();
+      if (garde) TEXTES = garde.tousNiveaux || [];
+      if (copie) montrer(copie.donnees);
+      // Copie toute fraîche (on vient de se connecter) : rien à redemander
+      if (!copie || Date.now() - copie.date > 60000) appel({ action: 'espaceEleve' }).then(function(d) {
+        if (!d || !d.success) throw new Error((d && d.message) || '');
+        try { localStorage.setItem(CLE_COPIE, JSON.stringify({ date: Date.now(), donnees: d })); } catch (e) {}
+        montrer(d);
+      }).catch(function(err) {
+        if (!MOI) $('fiches').innerHTML = '<p class="vide">' + esc(err.message || 'Le serveur ne répond pas.') + '</p><button class="k-btn" onclick="location.reload()">Réessayer</button>';
+      });
+      chargerMessages();
+      // Les textes, en arrière-plan : totaux par thème, et ouverture immédiate dans la fenêtre
+      DataManager.charger(true).then(function(d) { TEXTES = d.tousNiveaux || []; if (MOI) afficher(); }).catch(function() {});
+    }
+
+    // ---------------- Un texte dans une fenêtre (lecture + exercices, rien d'enregistré) ----------------
+    function ouvrirTexte(id) {
+      $('fenTexte').innerHTML = '<button class="fen-fermer" onclick="fermerTexte()" title="Fermer" aria-label="Fermer">×</button><iframe title="Texte" src="/medit/texte.html?id=' + id + '"></iframe>';
+      $('voileTexte').classList.add('ouvert'); document.body.style.overflow = 'hidden';
+    }
+    function fermerTexte() { $('voileTexte').classList.remove('ouvert'); $('fenTexte').innerHTML = ''; document.body.style.overflow = ''; }
+
     // ---------------- Messages avec l'enseignant ----------------
-    var IDENTITE = null;   // { jeton } ou { prenom, mdp }
     function chargerMessages() {
-      if (!IDENTITE) return;
-      appel(Object.assign({ action: 'messagesFamille' }, IDENTITE)).then(function(d) {
+      appel({ action: 'messagesFamille' }).then(function(d) {
         if (!d || !d.success) { $('fil').innerHTML = '<p class="vide">Messagerie indisponible pour le moment.</p>'; return; }
         var m = d.messages || [];
         $('fil').innerHTML = m.length ? m.map(function(x) {
@@ -340,9 +331,9 @@
       }).catch(function() { $('fil').innerHTML = '<p class="vide">Messagerie indisponible pour le moment.</p>'; });
     }
     function envoyerMessage() {
-      var t = $('msgTexte').value.trim(); if (!IDENTITE || !t) return;
+      var t = $('msgTexte').value.trim(); if (!t) return;
       $('msgBtn').disabled = true;
-      appel(Object.assign({ action: 'envoyerFamille', texte: t }, IDENTITE)).then(function(d) {
+      appel({ action: 'envoyerFamille', texte: t }).then(function(d) {
         $('msgBtn').disabled = false;
         if (d && d.success) { $('msgTexte').value = ''; chargerMessages(); }
         else alert((d && d.message) || 'Message non envoyé.');
@@ -385,7 +376,7 @@
       var num = {};
       var lignes = fiches.map(function(e) {
         var ty = typeNote(e.note); num[ty] = (num[ty] || 0) + 1;
-        return '<tr><td class="type">' + (ty === 'Absent' ? '—' : ty + ' ' + num[ty]) + '</td><td>' + esc(dateFr(e.date)) + '</td><td class="th">' + esc(e.theme || '') + '</td><td>' + esc(sansNum(e.titre)) + '</td>'
+        return '<tr><td class="type">' + (ty === 'Absent' ? '—' : ty + ' ' + num[ty]) + '</td><td>' + esc(dateFr(e.date)) + '</td><td class="th">' + esc(e.theme || '') + '</td><td><button class="lien-texte" onclick="ouvrirTexte(\'' + esc(encodeURIComponent(e.texteId)) + '\')" title="Lire le texte et faire les exercices">' + esc(sansNum(e.titre)) + '</button></td>'
           + '<td><span class="pastille p-' + etat(e.note) + '">' + esc(libNote(e.note)) + '</span></td><td class="appr">' + esc(e.appreciation || '') + '</td></tr>';
       }).reverse();
       $('nbFiches').textContent = fiches.length ? fiches.length + ' fiche' + (fiches.length > 1 ? 's' : '') : '';
@@ -543,14 +534,13 @@
       setTimeout(function() { document.title = ancien; }, 1000);
     }
     function fermerProfil() { $('voileProfil').classList.remove('ouvert'); }
-    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') fermerProfil(); });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') { fermerTexte(); fermerProfil(); } });
 
     $('bandeDate').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    // Reconnexion automatique
-    try {
-      var session = KwhSession.lire(), memo = session ? (session.role === 'etudiant' ? { jeton: session.jeton } : null) : JSON.parse(localStorage.getItem(CLE) || 'null');
-      if (memo) connexion(memo);
-    } catch (e) {}
+    // Sans connexion : session.js renvoie vers connexion.html. L'administrateur n'a pas d'espace élève.
+    var session = KwhSession.lire();
+    if (session && session.role === 'admin') location.replace('/medit/accueil.html');
+    else if (session) charger();
   </script>
 </body>
 </html>

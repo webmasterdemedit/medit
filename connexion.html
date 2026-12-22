@@ -9,9 +9,9 @@
   <meta name="theme-color" content="#2d6a4f" />
   <link rel="icon" type="image/png" href="/medit/icones/icone-192.png" />
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/medit/site.css?v=202612221428" />
-  <script src="/medit/config.js?v=202612221428"></script>
-  <script src="/medit/session.js?v=202612221428"></script>
+  <link rel="stylesheet" href="/medit/site.css?v=202612221444" />
+  <script src="/medit/config.js?v=202612221444"></script>
+  <script src="/medit/session.js?v=202612221444"></script>
 </head>
 <body>
   <main class="cx-page">
@@ -31,6 +31,7 @@
       function $(id) { return document.getElementById(id); }
       // Page demandée avant la connexion (seulement une page de ce site)
       function suite() {
+        if ((KwhSession.lire() || {}).role === 'etudiant') return '/medit/espace.html';   // l'élève n'a que son espace
         var r = new URLSearchParams(location.search).get('retour') || '';
         try {
           var u = new URL(r, location.origin);
@@ -47,13 +48,18 @@
         e.preventDefault();
         $('cxBtn').disabled = true; $('cxBtn').textContent = 'Connexion…'; $('cxErreur').textContent = '';
         function erreur(t) { $('cxBtn').disabled = false; $('cxBtn').textContent = 'Se connecter'; $('cxErreur').textContent = t; }
-        fetch(CONFIG.SCRIPT_URL + '?action=connexion&identifiant=' + encodeURIComponent($('cxId').value.trim()) + '&mdp=' + encodeURIComponent($('cxMdp').value.trim()))
+        // Élève : son espace arrive avec la connexion (un seul appel, affichage immédiat ensuite)
+        var id = $('cxId').value.trim(), admin = id.toLowerCase() === 'admin';
+        fetch(CONFIG.SCRIPT_URL + (admin ? '?action=connexion&identifiant=' : '?action=espaceEleve&prenom=') + encodeURIComponent(id) + '&mdp=' + encodeURIComponent($('cxMdp').value.trim()))
           .then(function(r) { return r.json(); })
           .then(function(d) {
             if (!d || !d.success) {
               return erreur((d && d.message) || 'Connexion impossible.');
             }
-            try { KwhSession.ouvrir(d); } catch (err) {}
+            try {
+              KwhSession.ouvrir(admin ? d : d.session);
+              if (!admin) { delete d.session; localStorage.setItem('espace_cache', JSON.stringify({ date: Date.now(), donnees: d })); }
+            } catch (err) {}
             if (!KwhSession.lire()) return erreur('Votre navigateur bloque le stockage : autorisez-le (ou quittez la navigation privée) pour rester connecté.');
             location.replace(suite());
           })

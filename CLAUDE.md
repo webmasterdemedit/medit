@@ -257,8 +257,11 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - `session.js` (`KwhSession`) : chargé par header.html, et directement par livret, page-de-garde, espace, connexion. Ajoute `&jeton=` à tous les appels
   au script (fetch enveloppé), renvoie vers connexion.html si refus et efface les textes gardés. localStorage `kwh_session`, `kwh_verrou` (= site verrouillé :
   renvoi immédiat). Toute nouvelle page sans header.html doit le charger après config.js.
-- Administrateur : `code_classes` = son jeton (les outils enseignant marchent sans redemander le code). Élève : « Mon espace » dans le menu du haut,
-  « Les cours » dans espace.html ; « Se déconnecter » en pied de page.
+- Administrateur : `code_classes` = son jeton (les outils enseignant marchent sans redemander le code). « Se déconnecter » en pied de page.
+- **Un élève n'a que son espace** : session.js renvoie toute autre page vers espace.html, et aucun lien vers le site dans l'espace. connexion.html l'y envoie
+  directement (un seul appel `espaceEleve`, réponse gardée dans localStorage `espace_cache` → affichage immédiat, puis mise à jour en arrière-plan).
+- **Texte en popup** dans l'espace (`ouvrirTexte`, titres cliquables du relevé) : texte.html dans un cadre, `KwhSession.feuille` / classe `feuille-seule` =
+  le texte et ses exercices seuls (ni menu, bande, outils, livret, liens). Exercices = entraînement libre, **enregistrés nulle part**.
 - Pages autonomes restées ouvertes (rien de privé) : presentation*.html, aide*.html, fiche-suivi.html.
 - Étapes suivantes : 2. espace étudiant intégré ; 3. inscription + abonnement mensuel ; 4. finitions (exercices enregistrés, progression, certificat).
 
@@ -345,8 +348,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   (en ligne / enseignant de l'école partenaire / parents), formulaire « S'abonner » → e-mail (mailto) à
   assvavie@gmail.com, FAQ. Style plus commercial mais sobre : bandeau vert dégradé en tête (« Je m'abonne » doré), cartes à ombre légère, formule partenaire sur fond vert pâle, coches ✓. Liens (`LIEN_OFFRE` dans header.html) en bas de chaque article et en fin du menu gauche.
 - `espace.html` = **espace élève** (abonnés, lien à partager par l'enseignant) : page autonome, sans header.html ;
-  fenêtre de connexion (sautée si déjà connecté au site) (prénom + mot de passe de la colonne « mot de passe » du Sheet Élèves)
-  sur fond flou ; action `espaceEleve` (Code.gs) qui ne renvoie que les fiches de cet élève (+ `rythme` Madaniyya).
+  sans connexion → connexion.html ; action `espaceEleve` (Code.gs) qui ne renvoie que les fiches de cet élève (+ `rythme` Madaniyya).
   **Même style que l'accueil** (bande verte fixe à gauche « Kitab wa Hikmah · Mon espace · date », cadres à filet fin,
   titres Cormorant SC + ❧, EB Garamond, zoom 1,05 ; plus de Nunito ni d'emoji). Cadres : **Mon relevé de notes** (synthèse en
   4 encadrés Évaluations/Exercices/Lectures/Absences comme le PDF, tableau Type numéroté · date · thème · texte · résultat ·
@@ -364,7 +366,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   la page avec le profil (`toutExporter`, styles @media print, nom de fichier « Prénom NOM - Mon espace… »).
 - **Messages famille ↔ enseignant** (sans e-mail) : onglet « Messages » du Sheet (créé par Code.gs : Id, Date,
   Élève, Auteur famille/enseignant, Texte, Lu). Espace élève : carte « Messages avec l'enseignant » (fil + écrire ;
-  actions `messagesFamille`, `envoyerFamille` avec prénom + mot de passe ; réponses neuves signalées « nouveau »).
+  actions `messagesFamille`, `envoyerFamille`, jeton de l'élève ; réponses neuves signalées « nouveau »).
   Page Suivi : bouton « Messages » avec pastille du nombre de non lus (vérifié au chargement puis toutes les 2 min),
   discussions à gauche, fil + réponse à droite ; « Message à la famille » quand un élève est choisi (écrire en
   premier) ; actions `getMessages`, `envoyerEnseignant`, `marquerLus` (code enseignant).
