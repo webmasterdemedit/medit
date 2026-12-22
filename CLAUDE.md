@@ -248,7 +248,11 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   sans jeton valable, réponse `{ success: false, connexion: true }` pour toutes les actions sauf `connexion`, `espaceEleve`,
   `messagesFamille`, `envoyerFamille` (qui vérifient elles-mêmes). Dépôt public : ne jamais y mettre de texte, de nom d'élève ni de code.
 - `connexion.html` : identifiant + mot de passe → `action=connexion` → jeton signé 30 jours. Comptes : `admin` + code secret (administrateur) ;
-  prénom + mot de passe du Sheet Élèves ; onglet **« Comptes »** du Sheet (Identifiant, Mot de passe, Rôle etudiant/admin, Nom, Statut ; créé tout seul).
+  élèves = identifiant (ou prénom) + mot de passe de l'onglet « Élèves ».
+- **Sheet « Kitab wa Hikmah »** (à l'auteur, `ID_SHEET_ELEVES`) : remplace les Sheets « Élèves » et « Structure » de l'association, plus jamais lus. Onglets
+  créés tout seuls à la première connexion : **Élèves** (Prénom, Nom, Identifiant, Mot de passe, id_classe — vide = classe « En ligne » —, Statut, E-mail,
+  Téléphone, Niveau, Formule, Année du parcours, Date d'inscription, Personnelles) et **Classes** (id_classe, nom, id_enseignant, jour, creneau, salle).
+  Textes, notes et messages restent dans le Sheet « Medit ». Dans ce fichier, « Sheet Élèves » / « Sheet Structure » = ces deux onglets.
   Statut autre que vide/actif, ou mot de passe changé = jeton annulé (10 min au plus). 8 essais ratés = identifiant bloqué 15 min.
 - `session.js` (`KwhSession`) : chargé par header.html, et directement par livret, page-de-garde, espace, connexion. Ajoute `&jeton=` à tous les appels
   au script (fetch enveloppé), renvoie vers connexion.html si refus et efface les textes gardés. localStorage `kwh_session`, `kwh_verrou` (= site verrouillé :
@@ -375,8 +379,6 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - `presentation.html` = feuille de présentation du programme (2 pages A4, autonome, bouton « Télécharger en PDF ») :
   verset Al-Jumu'a 62,2 (origine du nom), chiffres, tableau « supports courants / Kitab wa Hikmah »,
   compétences avec exemples tirés des leçons, parcours sur six ans, outils, l'auteur. Illustration `illustrations/palmier.jpg`.
-- École (lecture seule, rien n'est créé) : Sheet « Élèves » (nom_complet,
-  id_classe, statut) et « Structure » → Classes (nom).
 - Actions du script (jeton obligatoire) : `getTextesTous`, `getTexte`, `getThemes`,
   `getImages`, `getVersionSecondaire`, `synchroniser` ; administrateur (jeton admin ou code) :
   `saveImpression`, `getImpressions`, `majImpression`, `supprimerImpression`,
