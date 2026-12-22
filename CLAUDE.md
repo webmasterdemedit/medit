@@ -259,14 +259,14 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - `session.js` (`KwhSession`) : chargé par header.html, et directement par livret, page-de-garde, espace, connexion. Ajoute `&jeton=` à tous les appels
   au script (fetch enveloppé), renvoie vers connexion.html si refus et efface les textes gardés. localStorage `kwh_session`, `kwh_verrou` (= site verrouillé :
   renvoi immédiat). Toute nouvelle page sans header.html doit le charger après config.js.
-- Administrateur : `code_classes` = son jeton (les outils enseignant marchent sans redemander le code). « Se déconnecter » en pied de page.
+- Administrateur : `code_classes` = son jeton (les outils enseignant marchent sans redemander le code). Bouton « Se déconnecter » (`.btn-sortie`, filet rouge, une ligne) dans le menu du haut, seul en haut à droite sur Suivi/Courriers ; dans l'espace, à côté de « Mon profil ».
 - **Un élève n'a que son espace** : session.js renvoie toute autre page vers espace.html, et aucun lien vers le site dans l'espace. connexion.html l'y envoie
   directement (un seul appel `espaceEleve`, réponse gardée dans localStorage `espace_cache` → affichage immédiat, puis mise à jour en arrière-plan).
 - Cadre **« Mes textes »** de l'espace (`afficherMesTextes`) : seulement les textes donnés à cet élève dans le Suivi (ses fiches), par thème, avec recherche.
   Le script ne donne à un élève que le contenu de ces textes (`textesPermis_`) ; des autres, il n'a que la liste (totaux par thème).
 - Menu du haut, administrateur seulement : boutons verts « Suivi des élèves » et « Courriers » (`.menu-admin`).
 - **Texte en popup** dans l'espace (`ouvrirTexte`, bouton Imprimer = `imprimerTexteComplet` du cadre) : texte.html dans un cadre, `KwhSession.feuille` / classe `feuille-seule` =
-  le texte et ses exercices seuls (ni menu, bande, outils, livret, liens). Exercices = entraînement libre, **enregistrés nulle part**.
+  le texte et ses exercices seuls, imprimés avec le nom et la classe de l'élève (`installerSuiviImpressions`, option `copies`) (ni menu, bande, outils, livret, liens). Exercices = entraînement libre, **enregistrés nulle part**.
 - Pages autonomes restées ouvertes (rien de privé) : presentation*.html, aide*.html, fiche-suivi.html.
 - Étapes suivantes : 2. espace étudiant intégré ; 3. inscription + abonnement mensuel ; 4. finitions (exercices enregistrés, progression, certificat).
 

@@ -5,9 +5,9 @@
 <link rel="apple-touch-icon" href="/medit/icones/icone-192.png" />
 <script>
   // Application installable (Chrome / Edge : « Installer Kitab wa Hikmah ») + pages consultables sans internet
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612222103', { scope: '/medit/' }).catch(function() {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612222113', { scope: '/medit/' }).catch(function() {});
 </script>
-<link rel="stylesheet" href="/medit/site.css?v=202612222103" />
+<link rel="stylesheet" href="/medit/site.css?v=202612222113" />
 
 <script>
   // Site simplifié : tout le site est épuré (pas d'en-tête, menus au survol des bords).
@@ -31,7 +31,7 @@
     window._stockageBloque = true;
   })();
 </script>
-<script src="/medit/session.js?v=202612222103"></script>
+<script src="/medit/session.js?v=202612222113"></script>
 <script>
   (function() {
     try {
@@ -75,8 +75,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612222103'))
-    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612222103'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612222113'))
+    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612222113'); });
 }
 
 
@@ -393,7 +393,7 @@ function installerBords() {
 document.addEventListener('DOMContentLoaded', function() {
   var h = document.documentElement;
 
-  if (KwhSession.feuille) return;   // texte ouvert dans l'espace élève : la feuille seule
+  if (KwhSession.feuille) { installerSuiviImpressions(); return; }   // texte ouvert dans l'espace élève : la feuille seule
   if (h.classList.contains('redirection-accueil')) { location.replace('/medit/accueil.html'); return; }
 
   synchroniserTextes();
@@ -408,6 +408,9 @@ document.addEventListener('DOMContentLoaded', function() {
     document.body.appendChild(lp);
   }
 
+  // Bouton « Se déconnecter » : dans le menu du haut, ou seul en haut à droite (Suivi, Courriers)
+  var btnSortie = session ? '<button type="button" class="btn-sortie" onclick="KwhSession.deconnecter()">Se déconnecter</button>' : '';
+
   // Menu du haut : Thèmes · Textes
   if (!/^(registre|courriers)$/.test(h.getAttribute('data-page') || '')) {
     var ici = decodeURIComponent(location.pathname), mh = document.createElement('nav');
@@ -415,10 +418,10 @@ document.addEventListener('DOMContentLoaded', function() {
     mh.innerHTML = [['/medit/accueil.html', 'Accueil'], ['/medit/thèmes.html', 'Thèmes'], ['/medit/accueil.html#derniers', 'Textes']].map(function(x, i) {
       return '<a href="' + x[0] + '"' + (ici === x[0] && i === 0 ? ' class="actuel"' : '') + '>' + x[1] + '</a>';
     }).join('<span class="sep">·</span>')
-      // Administrateur : ses deux outils
-      + (session && session.role === 'admin' ? '<span class="menu-admin"><a href="/medit/registre-impressions.html">Suivi des élèves</a><a href="/medit/courriers.html">Courriers</a></span>' : '');
+      // Administrateur : ses deux outils, puis la sortie
+      + (session ? '<span class="menu-admin">' + (session.role === 'admin' ? '<a href="/medit/registre-impressions.html">Suivi des élèves</a><a href="/medit/courriers.html">Courriers</a>' : '') + btnSortie + '</span>' : '');
     document.body.insertBefore(mh, document.body.firstChild);
-  }
+  } else if (session) document.body.insertAdjacentHTML('afterbegin', '<div class="sortie-seule">' + btnSortie + '</div>');
 
   // Pied de page (toutes les pages)
   var pied = document.createElement('footer');
@@ -426,8 +429,7 @@ document.addEventListener('DOMContentLoaded', function() {
   pied.innerHTML = '<div class="pied-site-orn">❧</div>'
     + '<div class="pied-site-ar">يُعَلِّمُهُمُ ٱلْكِتَٰبَ وَٱلْحِكْمَةَ</div>'
     + '<div class="pied-site-devise">« … il leur enseigne le Livre et la Sagesse » <span>Coran 62:2</span></div>'
-    + '<div class="pied-site-copie">© ' + new Date().getFullYear() + ' Kitab wa Hikmah'
-    + (session ? ' · <a href="#" onclick="KwhSession.deconnecter(); return false">Se déconnecter</a>' : '') + '</div>';
+    + '<div class="pied-site-copie">© ' + new Date().getFullYear() + ' Kitab wa Hikmah' + '</div>';
   document.body.appendChild(pied);
 
   afficherSommaire();
@@ -522,6 +524,13 @@ function installerSuiviImpressions() {
   if (typeof window.imprimerTexte !== 'function' || window.imprimerTexte._suivi) return;
   var original = window.imprimerTexte;
   window.imprimerTexte = function(texteId, titre, textesData, mode) {
+    // Élève connecté : sa feuille porte déjà son nom et sa classe
+    var moi = KwhSession.feuille && parent.MOI && parent.MOI.eleve;
+    if (moi) {
+      var classe = String((parent.MOI.classe && parent.MOI.classe.nom) || moi.classe || '').replace(/^classe\s+/i, '');
+      return original.call(this, texteId, titre, textesData, mode, Object.assign({}, arguments[4],
+        { copies: [{ nom: [moi.nom, moi.prenom].map(function(x) { return String(x || '').trim(); }).filter(Boolean).join(' '), classe: classe }] }));
+    }
     var self = this, args = arguments;
     mode = mode || 'complet';
     function feuilleVierge() {
