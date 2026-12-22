@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612221503', false);
+    xhr.open('GET', '/medit/header.html?v=202612222016', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -41,36 +41,44 @@
           <div id="encart"></div>
           <div class="registre-compte" id="compte"></div>
           <div id="registre"><div class="k-vide"><h2>Chargement…</h2></div></div>
+
+          <!-- Documents PDF, sous le tableau -->
+          <div class="suivi-pdf">
+            <div id="pdfEleve" class="suivi-pdf-groupe">
+              <div class="suivi-outils-titre" id="titreEleve"></div>
+              <button class="k-btn" onclick="releveDeNotes()">Relevé de notes</button>
+              <button class="k-btn" onclick="bulletinEleve()">Bulletin de suivi</button>
+              <button class="k-btn" onclick="fichesManquantes()">Fiches non reçues</button>
+              <button class="k-btn" onclick="livretElevePdf()">Méthode Madaniyya</button>
+            </div>
+            <div id="pdfClasse" class="suivi-pdf-groupe">
+              <div class="suivi-outils-titre" id="titreClasse"></div>
+              <button class="k-btn" onclick="tableauNotesClasse()">Tableau des notes</button>
+              <button class="k-btn" onclick="bilanClasse()">Bilan de classe</button>
+              <button class="k-btn" onclick="livretClassePdf()">Méthode Madaniyya</button>
+            </div>
+            <div class="suivi-pdf-groupe">
+              <div class="suivi-outils-titre">Documents PDF · ce qui est affiché</div>
+              <button class="k-btn" onclick="tableauPdf()">Tableau ci-dessus</button>
+            </div>
+          </div>
         </div>
 
         <!-- Boutons à droite, au besoin -->
         <aside class="suivi-outils">
           <button class="k-btn msg-btn" onclick="ouvrirMessages()">Messages <span class="msg-badge" id="msgBadge" hidden></span></button>
-          <button class="k-btn" onclick="ouvrirAjout()" title="Raccourci : Ctrl + Maj + +  (ou Alt + +)">＋ Ajouter pour un élève</button>
-          <button class="k-btn" onclick="ouvrirAjoutClasse()">＋ Ajouter pour une classe</button>
-          <div id="outilsClasse" class="suivi-outils-eleve">
-            <div class="suivi-outils-titre" id="titreClasse"></div>
-            <button class="k-btn" onclick="tableauNotesClasse()">Tableau des notes (PDF)</button>
-            <button class="k-btn" onclick="bilanClasse()">Bilan de classe (PDF)</button>
-            <button class="k-btn" onclick="livretClassePdf()">Méthode Madaniyya de la classe (PDF)</button>
-          </div>
+          <button class="k-btn" id="btnAjouter" onclick="ajouter()" title="Raccourci : Ctrl + Maj + +  (ou Alt + +)">＋ Ajouter</button>
           <div id="outilsEleve" class="suivi-outils-eleve">
-            <div class="suivi-outils-titre" id="titreEleve"></div>
-            <button class="k-btn" onclick="releveDeNotes()">Relevé de notes (PDF)</button>
-            <button class="k-btn" onclick="bulletinEleve()">Bulletin de suivi (PDF)</button>
-            <button class="k-btn" onclick="fichesManquantes()">Fiches non reçues (PDF)</button>
-            <button class="k-btn" onclick="ouvrirMessages(fEleve.value)">Message à la famille</button>
             <button class="k-btn" onclick="ouvrirLeconLivret()">＋ Leçon Madaniyya finie</button>
-            <button class="k-btn" onclick="livretElevePdf()">Méthode Madaniyya de l'élève (PDF)</button>
+            <button class="k-btn" onclick="ouvrirMessages(fEleve.value)">Message à la famille</button>
             <button class="k-btn" onclick="afficherProgression()">Progression (aperçu)</button>
           </div>
-          <div class="suivi-astuce" id="astuceEleve">Choisissez une classe ou un élève pour leurs documents (tableau des notes, bilan, relevé, bulletin).</div>
-          <button class="k-btn suivi-export" onclick="tableauPdf()">Tableau en PDF</button>
+          <div class="suivi-astuce" id="astuceEleve">Choisissez une classe ou un élève : le bouton Ajouter s'y adapte et leurs documents PDF apparaissent sous le tableau.</div>
           <a class="k-btn" href="/medit/courriers.html">Courriers aux parents</a>
           <div class="suivi-legende">
             <div><b>15</b> évaluation (moyenne sur 20)</div>
             <div><span class="nt-lettre nt-TB">TB</span> <span class="nt-lettre nt-B">B</span> <span class="nt-lettre nt-C">C</span> <span class="nt-lettre nt-AR">AR</span> exercice (lettre)</div>
-            <div><span class="nt-comp">A</span> <span class="nt-comp">EC</span> <span class="nt-comp">NA</span> lecture (compétence)</div>
+            <div><span class="nt-comp">Lu</span> <span class="nt-comp">Nl</span> non lu <span class="nt-comp">Nf</span> non fait (lecture)</div>
             <div><span class="nt-abs">Abs</span> absent</div>
           </div>
         </aside>
@@ -78,8 +86,8 @@
     </div>
   </div>
 
-  <script src="/medit/config.js?v=202612221503"></script>
-  <script src="/medit/data-manager.js?v=202612221503"></script>
+  <script src="/medit/config.js?v=202612222016"></script>
+  <script src="/medit/data-manager.js?v=202612222016"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -96,11 +104,11 @@
     // Une seule case « Note », reconnue automatiquement. Rien n'est converti :
     //   Évaluations : note sur 20 (15, 12,5)  → moyenne sur 20
     //   Exercices   : lettres TB · B · C · AR → comptées par lettre + mention globale (lettre du milieu)
-    //   Lectures    : compétences A · EC · NA → comptées à part
+    //   Lectures    : Lu · Nl (non lu) · Nf (non fait) → comptées à part
     //   Absent      : Abs                     → compté à part
     var LETTRES = { TB: 'Très bien', B: 'Bien', C: 'Assez bien', AR: 'À revoir' };
     var ORDRE_LETTRES = ['TB', 'B', 'C', 'AR'];
-    var COMPETENCES = { A: 'Acquis', EC: 'En cours', NA: 'Non acquis' };
+    var COMPETENCES = { Lu: 'Lu', Nl: 'Non lu', Nf: 'Non fait' };
 
     // ---------------- Livret « Méthode Madaniyya » ----------------
     // Une ligne du suivi par élève (texteId = ID_LIVRET). La case Note contient
@@ -159,8 +167,8 @@
       if (t.indexOf('|') !== -1) return t;   // livret : « chapitre|page-lignes »
       var u = t.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.\s]+/g, ' ').trim();
       var alias = { 'TB': 'TB', 'T B': 'TB', 'TRES BIEN': 'TB', 'B': 'B', 'BIEN': 'B', 'C': 'C', 'AB': 'C', 'ASSEZ BIEN': 'C',
-        'AR': 'AR', 'A REVOIR': 'AR', 'AREVOIR': 'AR', 'R': 'AR', 'A': 'A', 'ACQUIS': 'A', 'EC': 'EC', 'EN COURS': 'EC',
-        'NA': 'NA', 'NON ACQUIS': 'NA', 'ABS': 'ABS', 'ABSENT': 'ABS', 'ABSENTE': 'ABS' };
+        'AR': 'AR', 'A REVOIR': 'AR', 'AREVOIR': 'AR', 'R': 'AR', 'LU': 'Lu', 'LUE': 'Lu', 'L': 'Lu',
+        'NL': 'Nl', 'NON LU': 'Nl', 'NON LUE': 'Nl', 'NF': 'Nf', 'NON FAIT': 'Nf', 'NON FAITE': 'Nf', 'ABS': 'ABS', 'ABSENT': 'ABS', 'ABSENTE': 'ABS' };
       if (alias[u]) return alias[u];
       var x = parseFloat(t.replace(',', '.'));
       if (!isNaN(x) && /^\d+([.,]\d+)?$/.test(t)) return String(Math.max(0, Math.min(20, x))).replace('.', ',');
@@ -207,15 +215,15 @@
       var b = bilanLettres(liste);
       return b.mention ? '<span class="nt-lettre nt-' + b.mention + '">' + libLettre(b.mention) + '</span>' : '—';
     }
-    // Lectures (compétences) et absences
+    // Lectures et absences
     function resumeCompetences(liste) {
-      var c = { A: 0, EC: 0, NA: 0, ABS: 0 };
+      var c = { Lu: 0, Nl: 0, Nf: 0, ABS: 0 };
       liste.forEach(function(e) { if (estLivret(e)) return; var n = normaliserNote(e.note); if (!n) c.ABS++; else if (c[n] !== undefined) c[n]++; });   // vide = absent
-      // Mention globale en toutes lettres : la compétence la plus fréquente
+      // Mention globale en toutes lettres : le résultat le plus fréquent
       // (à égalité : celle du milieu de la série, comme pour les lettres)
-      var ordre = ['A', 'EC', 'NA'], serie = [];
+      var ordre = ['Lu', 'Nl', 'Nf'], serie = [];
       ordre.forEach(function(k, i) { for (var x = 0; x < c[k]; x++) serie.push(i); });
-      var max = Math.max(c.A, c.EC, c.NA), meilleures = ordre.filter(function(k) { return c[k] === max; });
+      var max = Math.max(c.Lu, c.Nl, c.Nf), meilleures = ordre.filter(function(k) { return c[k] === max; });
       var mention = !serie.length ? '' : meilleures.length === 1 ? meilleures[0] : ordre[serie[Math.floor((serie.length - 1) / 2)]];
       var detail = ordre.filter(function(k) { return c[k]; }).map(function(k) { return c[k] + ' ' + COMPETENCES[k].toLowerCase(); }).join(' · ');
       return { texte: mention ? COMPETENCES[mention] : '', detail: detail, absences: c.ABS };
@@ -243,7 +251,7 @@
         + '<td>' + (rc.texte ? '<span class="nt-comp">' + esc(rc.texte) + '</span><div class="t">' + esc(rc.detail) + '</div>' : '—') + '</td><td>' + (rc.absences ? rc.absences + ' fiche' + (rc.absences > 1 ? 's' : '') : '—') + '</td></tr></tbody></table>';
     }
     // ---------------- Type de fiche, deviné par la note ----------------
-    // chiffre → Évaluation · lettre → Exercice · A/EC/NA → Lecture.
+    // chiffre → Évaluation · lettre → Exercice · Lu/Nl/Nf → Lecture.
     // Abs ou vide : on reprend le type donné aux autres élèves pour le même texte.
     var TYPES = { eval: 'Évaluation', exo: 'Exercice', lecture: 'Lecture' };
     var TYPES_COURT = { eval: 'Éval.', exo: 'Exo', lecture: 'Lect.' };
@@ -276,8 +284,8 @@
     function libType(info, court) { return info ? (court ? TYPES_COURT : TYPES)[info.type] + ' ' + info.n : '—'; }
 
     var LEGENDE_NOTES = '<p class="note-bas"><b>Évaluations</b> notées sur 20 · <b>Exercices</b> en lettres : TB très bien, B bien, C assez bien, À revoir '
-      + '(la mention globale est la lettre du milieu de la série) · <b>Lectures</b> : Acquis, En cours, Non acquis (la mention globale est la plus fréquente) · <b>Absent</b> : fiche notée Abs, ou distribuée sans note. '
-      + 'Les lettres et les compétences ne sont jamais converties en note.</p>';
+      + '(la mention globale est la lettre du milieu de la série) · <b>Lectures</b> : Lu, Non lu, Non fait (la mention globale est la plus fréquente) · <b>Absent</b> : fiche notée Abs, ou distribuée sans note. '
+      + 'Les lettres et les lectures ne sont jamais converties en note.</p>';
 
     // ---------------- Code enseignant ----------------
     function validerCode() {
@@ -321,6 +329,8 @@
       // on le ramène au nom exact du Sheet « Élèves », sinon il « disparaît » quand on le cherche
       var canon = {}; eleves.forEach(function(x) { canon[cleNom(x.nomComplet)] = x.nomComplet; });
       toutes.forEach(function(e) { var c = canon[cleNom(e.eleve)]; if (c) e.eleve = c; });
+      // Fiche ajoutée quand l'élève n'avait pas encore de classe (« En ligne ») : elle suit sa classe actuelle
+      toutes.forEach(function(e) { if (!e.classe || e.classe === 'En ligne') e.classe = classeDe(e.eleve) || e.classe; });
       return aRenvoyer;
     }
 
@@ -536,10 +546,12 @@
       var el = fEleve.value;
       var clSel = fClasse.value || (el ? classeDe(el) : '');
       outilsEleve.style.display = el ? 'flex' : 'none';
-      outilsClasse.style.display = clSel ? 'flex' : 'none';
-      titreClasse.textContent = clSel ? 'Classe ' + clSel : '';
+      pdfEleve.style.display = el ? 'flex' : 'none';
+      pdfClasse.style.display = clSel ? 'flex' : 'none';
+      titreClasse.textContent = clSel ? 'Documents PDF · ' + nomClasse(clSel).replace(/^la c/, 'C') : '';
+      btnAjouter.textContent = '＋ Ajouter pour ' + (el ? affNom(el, ' ') : clSel ? nomClasse(clSel) : 'un élève');
       astuceEleve.style.display = (el || clSel) ? 'none' : 'block';
-      titreEleve.textContent = el ? affNom(el, ' ') + (classeDe(el) ? ' · ' + classeDe(el) : '') : '';
+      titreEleve.textContent = el ? 'Documents PDF · ' + affNom(el, ' ') : '';
       if (!liste.length) {
         registre.innerHTML = '<div class="k-vide"><span class="icone">◈</span><h2>Aucune impression</h2>'
           + '<p>Imprimez un texte (mode enseignant) ou ajoutez-en une avec le bouton à droite.</p></div>';
@@ -662,6 +674,12 @@
     }
     var OPT_MODES = '<option value="complet">Texte et exercices</option><option value="exercices">Exercices</option><option value="rappel">Texte seul</option>';
 
+    // Un seul bouton : élève choisi → pour cet élève ; classe seule → pour cette classe ; rien → un élève à choisir
+    function ajouter() {
+      if (!fEleve.value && fClasse.value) ouvrirAjoutClasse(); else ouvrirAjout();
+      encart.scrollIntoView({ block: 'nearest' });
+    }
+
     // ---- Ajouter une impression pour UN élève ----
     function ouvrirAjout() {
       var el = fEleve.value, cl = el ? classeDe(el) : fClasse.value;
@@ -682,7 +700,7 @@
         +   '<label>Date <input id="aDate" type="date" value=""></label>'
         +   '<label class="large">Texte <select id="aTexte" onchange="majAjoutLivret()"><option value="">—</option>' + optTextes + '</select></label>'
         +   '<label>Impression <select id="aMode">' + OPT_MODES + '</select></label>'
-        +   '<label><span id="aNoteLib">Note</span> <input id="aNote" placeholder="15, TB, A, Abs…"></label>'
+        +   '<label><span id="aNoteLib">Note</span> <input id="aNote" placeholder="15, TB, Lu, Abs…"></label>'
         +   '<label class="large">Appréciation <input id="aAppr"></label>'
         + '</div>'
         + '<div class="suivi-encart-actions"><button class="k-btn bi-ok" onclick="enregistrerAjout()">Enregistrer</button></div>'
@@ -692,7 +710,7 @@
     function majAjoutLivret() {
       var livret = aTexte.value === ID_LIVRET;
       aNoteLib.textContent = livret ? 'Dernier chapitre réussi' : 'Note';
-      aNote.placeholder = livret ? '1 à ' + CHAPITRES_LIVRET.length : '15, TB, A, Abs…';
+      aNote.placeholder = livret ? '1 à ' + CHAPITRES_LIVRET.length : '15, TB, Lu, Abs…';
     }
 
     function enregistrerAjout() {
@@ -822,6 +840,7 @@
     }
     // Informations de la classe (Sheet « Structure ») : nom, enseignant, horaires, salle
     function infoClasse(c) { return infosClasses[c] || {}; }
+    function nomClasse(c) { var n = String(libClasse(c)); return /^\d/.test(n) ? 'la classe ' + n : n.replace(/^classe /i, 'la classe '); }
     function libClasse(c) { return c ? (infoClasse(c).nom || c) : '—'; }
     function anneeScolaire() {
       var d = new Date(), a = d.getFullYear();
@@ -990,10 +1009,10 @@
         synth + '<p class="t">Non reçue = pas de fiche pour l\'élève, ou fiche notée Absent (Abs ou sans note). « Reçue par » = élèves de la classe qui l\'ont eue.</p>' + SIGNATURES_ELEVE);
     }
 
-    // Raccourci : Ctrl + Maj + +  (ou Alt + +) = Ajouter pour un élève
+    // Raccourci : Ctrl + Maj + +  (ou Alt + +) = bouton Ajouter
     document.addEventListener('keydown', function(e) {
       var plus = e.key === '+' || e.key === '=' || e.code === 'NumpadAdd' || e.code === 'Equal';
-      if (plus && ((e.ctrlKey && e.shiftKey) || (e.altKey && !e.ctrlKey))) { e.preventDefault(); ouvrirAjout(); }
+      if (plus && ((e.ctrlKey && e.shiftKey) || (e.altKey && !e.ctrlKey))) { e.preventDefault(); ajouter(); }
     });
 
     // Relevé de notes : document au style de l'impression, à enregistrer en PDF

@@ -283,7 +283,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   - après une impression : « pour quel élève ? » (élèves de l'école) ;
   - `registre-impressions.html` = **Suivi des élèves** (absente des menus) :
     filtres classe/élève/texte/niveau/thème, note /20 + appréciation dans le
-    tableau (`majImpression`), boutons à droite : « Ajouter pour un élève » (un texte, note,
+    tableau (`majImpression`), bouton à droite **« ＋ Ajouter »** unique, qui s'adapte (`ajouter`) : élève choisi → formulaire pour cet élève, classe seule → formulaire de la classe, rien → élève à choisir ;
+    tous les boutons de documents PDF sont **sous le tableau** (`.suivi-pdf` : élève, classe, tableau affiché). « Ajouter pour un élève » (un texte, note,
     appréciation ; pré-rempli avec l'élève filtré) et « Ajouter pour une classe » (classe, date, plusieurs
     textes cochés par thème avec recherche, « déjà distribué » signalé ; une fiche par élève et par texte,
     une minute d'écart par texte dans l'ordre coché), tableau en PDF ;
@@ -291,7 +292,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
     élève choisi : Relevé de notes (chaque fiche), Bulletin de suivi (par thème : barre de progression + appréciations ;
     l'ancien « Progression par thème » y est fusionné, aperçu gardé), **Fiches non reçues** (`fichesManquantes` : fiches
     distribuées à sa classe qu'il n'a pas eues — pas de ligne, Abs ou sans note —, « reçue par N/M » élèves, comparaison
-    avec la moyenne de la classe). Raccourci **Ctrl+Maj++ ou Alt++** = « Ajouter pour un élève ». Formulaires d'ajout :
+    avec la moyenne de la classe). Raccourci **Ctrl+Maj++ ou Alt++** = bouton « Ajouter ». Formulaires d'ajout :
     date vide par défaut (vide = aujourd'hui), plus de case lecture pratique (réservée au bouton Leçon Madaniyya).
     Barre : piste = textes du thème, remplie jusqu'aux distribués ; vert = points acquis
     (moyenne des évaluations /20), rouge pâle = non atteints, gris = sans évaluation.
@@ -359,7 +360,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   4 encadrés Évaluations/Exercices/Lectures/Absences comme le PDF, tableau Type numéroté · date · thème · texte · résultat ·
   appréciation, défile), En chiffres, Méthode Madaniyya (30 cases, lecture pratique), Messages, **Mon bulletin de suivi**
   (par thème : barre, textes faits / total, moyenne, 3 dernières appréciations), Mes textes au fil du temps (graphique par mois :
-  réussi vert / en cours doré / à revoir rose / absent gris ; réussi = note ≥ 10, TB/B/C, Acquis). Connexion gardée = jeton de session.js (plus de mot de passe dans le navigateur).
+  réussi vert / à revoir rose / absent gris ; réussi = note ≥ 10, TB/B/C, Lu). Connexion gardée = jeton de session.js (plus de mot de passe dans le navigateur).
   Lien « Mon profil » (ordre : Mes informations, Ma classe, Ma formule en bas) : fiche avec Ma formule (colonnes formule/année du parcours/école si présentes, sinon
   école partenaire Va & Vie + ce qui est compris), Ma classe (Structure), Mes informations = toutes les colonnes
   de la ligne Élèves renvoyées dans `profil`, sauf mot de passe et argent (regex `CACHER`). La formule affiche le tarif
@@ -419,8 +420,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 
 - Une seule case « Note », reconnue automatiquement, **jamais de conversion** :
   Évaluations = note /20 → moyenne /20 ; Exercices = lettres TB · B · C · AR →
-  compte par lettre + mention globale (lettre du milieu) ; Lectures = A · EC · NA
-  (comptées à part ; dans les PDF écrites en toutes lettres « Acquis », « En cours », « Non acquis », mention globale = la plus fréquente, détail « 2 acquis · 1 en cours ») ; **Absent** = note « Abs » OU fiche distribuée sans note (affiché « Absent », compté en fiches).
+  compte par lettre + mention globale (lettre du milieu) ; Lectures = Lu · Nl · Nf
+  (comptées à part ; dans les PDF écrites en toutes lettres « Lu », « Non lu », « Non fait », mention globale = la plus fréquente, détail « 2 lu · 1 non lu ») ; **Absent** = note « Abs » OU fiche distribuée sans note (affiché « Absent », compté en fiches).
 - Documents d'un élève : sous la moyenne des évaluations, **moyenne de la classe** (`rangDansClasse` ;
   le rang est calculé mais retiré pour le moment). Tous les PDF signés : **encadré d'appréciation** juste avant les signatures
   (`encadreAppreciation`) ; en paysage, encadré à gauche et signatures à droite.
@@ -432,7 +433,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Feuilles imprimées pour une classe : **prénom** de l'élève (colonne `prenom`).
 - Listes de choix d'élève : « Prénom · NOM », triées par prénom (`nomPrenomPremier`).
 - Colonne **Type** (1re colonne, page et PDF), devinée par la note : chiffre = Évaluation,
-  lettre = Exercice, A/EC/NA = Lecture ; Abs ou vide = type des autres élèves pour ce texte.
+  lettre = Exercice, Lu/Nl/Nf = Lecture ; Abs ou vide = type des autres élèves pour ce texte.
   Numéroté par élève et par type dans l'ordre chronologique (Exercice 1, 2, Évaluation 1…).
   Thème avant le titre ; plus de « Texte et exercices » sous les titres ; dans les PDF, la
   classe n'apparaît que par son nom (« Classe 17 »).

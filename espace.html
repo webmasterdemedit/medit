@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — Kitab wa Hikmah</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/medit/config.js?v=202612221503"></script>
-  <script src="/medit/session.js?v=202612221503"></script>
-  <script src="/medit/data-manager.js?v=202612221503"></script>
+  <script src="/medit/config.js?v=202612222016"></script>
+  <script src="/medit/session.js?v=202612222016"></script>
+  <script src="/medit/data-manager.js?v=202612222016"></script>
   <style>
     :root { --vert: #2d6a4f; --vert-f: #1f4d39; --or: #9a7b3c; --or-c: #e0c27a; --encre: #1a1712; --doux: #7a705f; --filet: #d9d2c3;
       --rouge-p: #f2d3cb; --rouge: #b5503c; --gris-p: #f0ebe0; }
@@ -70,7 +70,7 @@
     td.type { font-family: "Cormorant SC", serif; color: var(--doux); white-space: nowrap; }
     td.th { font-family: "Cormorant SC", serif; color: var(--vert); }
     .pastille { font-weight: 700; white-space: nowrap; }
-    .p-ok { color: var(--vert); } .p-cours { color: var(--or); } .p-revoir { color: var(--rouge); } .p-abs { color: var(--doux); font-style: italic; font-weight: 400; }
+    .p-ok { color: var(--vert); } .p-revoir { color: var(--rouge); } .p-abs { color: var(--doux); font-style: italic; font-weight: 400; }
     .appr { font-style: italic; color: var(--doux); }
 
     /* Bulletin */
@@ -82,7 +82,7 @@
     .b-nb b { color: var(--encre); }
     .piste { height: 7px; background: var(--gris-p); display: flex; }
     .piste span { height: 100%; }
-    .c-ok { background: var(--vert); } .c-cours { background: #c9a75a; } .c-revoir { background: var(--rouge-p); } .c-abs { background: #cfc8b8; }
+    .c-ok { background: var(--vert); } .c-revoir { background: var(--rouge-p); } .c-abs { background: #cfc8b8; }
     .b-appr { margin: 8px 0 0; padding: 0; list-style: none; font-size: 15px; font-style: italic; color: #3a342a; }
     .b-appr li { padding: 2px 0; } .b-appr li::before { content: "— "; color: var(--or); }
     .legende { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; font-style: italic; color: var(--doux); margin-top: 8px; }
@@ -246,7 +246,7 @@
       <section class="cadre large">
         <div class="cadre-titre">Mon bulletin de suivi <span class="compte">thème par thème</span></div>
         <div class="bulletin" id="themes"></div>
-        <div class="legende"><span><i class="c-ok"></i>réussi</span><span><i class="c-cours"></i>en cours</span><span><i class="c-revoir"></i>à revoir</span><span><i class="c-abs"></i>absent</span></div>
+        <div class="legende"><span><i class="c-ok"></i>réussi</span><span><i class="c-revoir"></i>à revoir</span><span><i class="c-abs"></i>absent</span></div>
       </section>
 
       <section class="cadre large">
@@ -273,19 +273,19 @@
     function sansNum(t) { return String(t || '').replace(/^\s*\d+(?:\.\d+)?\s+/, ''); }
 
     // Notes (mêmes règles que le suivi de l'enseignant ; jamais de conversion)
-    var LETTRES = { TB: 'Très bien', B: 'Bien', C: 'Assez bien', AR: 'À revoir' }, COMP = { A: 'Acquis', EC: 'En cours', NA: 'Non acquis' };
+    var LETTRES = { TB: 'Très bien', B: 'Bien', C: 'Assez bien', AR: 'À revoir' }, COMP = { LU: 'Lu', NL: 'Non lu', NF: 'Non fait' };
     function norm(v) {
       var t = String(v == null ? '' : v).trim(); if (!t) return '';
       if (t.indexOf('|') !== -1) return t;
       var u = t.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[.\s]+/g, ' ').trim();
-      var al = { 'TRES BIEN': 'TB', 'BIEN': 'B', 'ASSEZ BIEN': 'C', 'AB': 'C', 'A REVOIR': 'AR', 'R': 'AR', 'ACQUIS': 'A', 'EN COURS': 'EC', 'NON ACQUIS': 'NA', 'ABSENT': 'ABS', 'ABSENTE': 'ABS' };
+      var al = { 'TRES BIEN': 'TB', 'BIEN': 'B', 'ASSEZ BIEN': 'C', 'AB': 'C', 'A REVOIR': 'AR', 'R': 'AR', 'NON LU': 'NL', 'NON FAIT': 'NF', 'ABSENT': 'ABS', 'ABSENTE': 'ABS' };
       return al[u] || u.replace('.', ',');
     }
-    function etat(note) {   // ok · cours · revoir · abs
+    function etat(note) {   // ok · revoir · abs
       var n = norm(note);
       if (!n || n === 'ABS') return 'abs';
       if (LETTRES[n]) return n === 'AR' ? 'revoir' : 'ok';
-      if (COMP[n]) return n === 'A' ? 'ok' : n === 'EC' ? 'cours' : 'revoir';
+      if (COMP[n]) return n === 'LU' ? 'ok' : 'revoir';
       var x = parseFloat(n.replace(',', '.'));
       if (!isNaN(x)) return x >= 10 ? 'ok' : 'revoir';
       return 'abs';
@@ -442,7 +442,7 @@
         + lignes.join('') + '</tbody></table>' : '<p class="vide">Pas encore de fiche.</p>';
     }
 
-    // Type deviné par la note (comme le Suivi) : chiffre = Évaluation, lettre = Exercice, A/EC/NA = Lecture
+    // Type deviné par la note (comme le Suivi) : chiffre = Évaluation, lettre = Exercice, Lu/Nl/Nf = Lecture
     function typeNote(note) {
       var n = norm(note);
       if (LETTRES[n]) return 'Exercice'; if (COMP[n]) return 'Lecture';
@@ -450,7 +450,7 @@
     }
     // Synthèse en 4 encadrés (comme le relevé PDF)
     function htmlSynthese(fiches) {
-      var ev = [], ex = [], le = { A: 0, EC: 0, NA: 0 }, abs = 0;
+      var ev = [], ex = [], le = { LU: 0, NL: 0, NF: 0 }, abs = 0;
       fiches.forEach(function(e) {
         var n = norm(e.note), t = typeNote(e.note);
         if (t === 'Évaluation') ev.push(parseFloat(n.replace(',', '.')));
@@ -459,12 +459,12 @@
       var moy = ev.length ? String(Math.round(ev.reduce(function(a, b) { return a + b; }, 0) / ev.length * 10) / 10).replace('.', ',') + '/20' : '—';
       var ordre = ['TB', 'B', 'C', 'AR'], tri = ex.slice().sort(function(a, b) { return ordre.indexOf(a) - ordre.indexOf(b); });
       var mention = tri.length ? LETTRES[tri[Math.floor((tri.length - 1) / 2)]] : '—';
-      var nbLe = le.A + le.EC + le.NA, top = ['A', 'EC', 'NA'].sort(function(a, b) { return le[b] - le[a]; })[0];
+      var nbLe = le.LU + le.NL + le.NF, top = ['LU', 'NL', 'NF'].sort(function(a, b) { return le[b] - le[a]; })[0];
       var bloc = function(t, v, d) { return '<div><span>' + t + '</span><b>' + v + '</b><small>' + d + '</small></div>'; };
       return '<div class="synthese">'
         + bloc('Évaluations', moy, ev.length + ' note' + (ev.length > 1 ? 's' : ''))
         + bloc('Exercices', esc(mention), ordre.filter(function(l) { return ex.indexOf(l) !== -1; }).map(function(l) { return ex.filter(function(x) { return x === l; }).length + ' ' + l; }).join(' · ') || 'aucun')
-        + bloc('Lectures', nbLe ? COMP[top] : '—', nbLe ? ['A', 'EC', 'NA'].filter(function(k) { return le[k]; }).map(function(k) { return le[k] + ' ' + COMP[k].toLowerCase(); }).join(' · ') : 'aucune')
+        + bloc('Lectures', nbLe ? COMP[top] : '—', nbLe ? ['LU', 'NL', 'NF'].filter(function(k) { return le[k]; }).map(function(k) { return le[k] + ' ' + COMP[k].toLowerCase(); }).join(' · ') : 'aucune')
         + bloc('Absences', abs, 'fiche' + (abs > 1 ? 's' : '') + ' manquée' + (abs > 1 ? 's' : ''))
         + '</div>';
     }
@@ -476,13 +476,13 @@
       fiches.forEach(function(e) {
         var d = new Date(e.date); if (isNaN(d)) return;
         var k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-        if (!mois[k]) { mois[k] = { ok: 0, cours: 0, revoir: 0, abs: 0 }; ordre.push(k); }
+        if (!mois[k]) { mois[k] = { ok: 0, revoir: 0, abs: 0 }; ordre.push(k); }
         mois[k][etat(e.note)]++;
       });
       ordre.sort();
-      var max = Math.max.apply(null, ordre.map(function(k) { var m = mois[k]; return m.ok + m.cours + m.revoir + m.abs; }));
+      var max = Math.max.apply(null, ordre.map(function(k) { var m = mois[k]; return m.ok + m.revoir + m.abs; }));
       var W = 860, H = 260, bas = 220, haut = 20, lb = Math.min(70, (W - 60) / ordre.length - 14);
-      var couleurs = { ok: '#2d6a4f', cours: '#c9a75a', revoir: '#f2d3cb', abs: '#cfc8b8' };
+      var couleurs = { ok: '#2d6a4f', revoir: '#f2d3cb', abs: '#cfc8b8' };
       var svg = '<svg class="graph" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">';
       for (var g = 0; g <= max; g += Math.max(1, Math.ceil(max / 4))) {
         var yg = bas - (bas - haut) * g / max;
@@ -492,12 +492,12 @@
       var cumul = 0, points = [];
       ordre.forEach(function(k, i) {
         var m = mois[k], x = 50 + pas * i + (pas - lb) / 2, y = bas;
-        ['ok', 'cours', 'revoir', 'abs'].forEach(function(c) {
+        ['ok', 'revoir', 'abs'].forEach(function(c) {
           if (!m[c]) return;
           var h = (bas - haut) * m[c] / max; y -= h;
           svg += '<rect x="' + x + '" y="' + y + '" width="' + lb + '" height="' + h + '" fill="' + couleurs[c] + '"><title>' + m[c] + ' ' + c + '</title></rect>';
         });
-        var total = m.ok + m.cours + m.revoir + m.abs;
+        var total = m.ok + m.revoir + m.abs;
         svg += '<text x="' + (x + lb / 2) + '" y="' + (y - 6) + '" text-anchor="middle" font-size="14" font-family="EB Garamond" fill="#1a1712">' + total + '</text>';
         var nom = new Date(k + '-15').toLocaleDateString('fr-FR', { month: 'short' });
         svg += '<text x="' + (x + lb / 2) + '" y="' + (bas + 20) + '" text-anchor="middle" font-size="13" fill="#7a705f">' + nom + '</text>';
@@ -512,9 +512,9 @@
       var noms = Object.keys(parTheme).sort(function(a, b) { return a.localeCompare(b, 'fr'); });
       if (!noms.length) return '<p class="vide">Pas encore de thème.</p>';
       return noms.map(function(k) {
-        var t = parTheme[k], ids = Object.keys(t), total = Math.max(tot[k] || 0, ids.length), c = { ok: 0, cours: 0, revoir: 0, abs: 0 };
+        var t = parTheme[k], ids = Object.keys(t), total = Math.max(tot[k] || 0, ids.length), c = { ok: 0, revoir: 0, abs: 0 };
         ids.forEach(function(id) { c[t[id]]++; });
-        var seg = ['ok', 'cours', 'revoir', 'abs'].map(function(x) { return c[x] ? '<span class="c-' + x + '" style="width:' + (c[x] / total * 100) + '%"></span>' : ''; }).join('');
+        var seg = ['ok', 'revoir', 'abs'].map(function(x) { return c[x] ? '<span class="c-' + x + '" style="width:' + (c[x] / total * 100) + '%"></span>' : ''; }).join('');
         var ev = []; fiches.forEach(function(e) { if ((e.theme || 'Autre') === k && typeNote(e.note) === 'Évaluation') ev.push(parseFloat(norm(e.note).replace(',', '.'))); });
         var apprs = fiches.filter(function(e) { return (e.theme || 'Autre') === k && e.appreciation; }).slice(-3).map(function(e) { return '<li>' + esc(e.appreciation) + '</li>'; }).join('');
         return '<div class="b-theme"><div class="b-nom"><span>#</span>' + esc(k) + '</div><div class="b-nb"><b>' + ids.length + '</b> texte' + (ids.length > 1 ? 's' : '') + ' sur ' + total
