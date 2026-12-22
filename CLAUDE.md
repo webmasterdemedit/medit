@@ -360,7 +360,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   4 encadrés Évaluations/Exercices/Lectures/Absences comme le PDF, tableau Type numéroté · date · thème · texte · résultat ·
   appréciation, défile), En chiffres, Méthode Madaniyya (30 cases, lecture pratique), Messages, **Mon bulletin de suivi**
   (par thème : barre, textes faits / total, moyenne, 3 dernières appréciations), Mes textes au fil du temps (graphique par mois :
-  réussi vert / à revoir rose / absent gris ; réussi = note ≥ 10, TB/B/C, Lu). Connexion gardée = jeton de session.js (plus de mot de passe dans le navigateur).
+  réussi vert / à revoir rose / absent gris ; réussi = note ≥ 10, TB/B/AB/P, Lu). Connexion gardée = jeton de session.js (plus de mot de passe dans le navigateur).
   Lien « Mon profil » (ordre : Mes informations, Ma classe, Ma formule en bas) : fiche avec Ma formule (colonnes formule/année du parcours/école si présentes, sinon
   école partenaire Va & Vie + ce qui est compris), Ma classe (Structure), Mes informations = toutes les colonnes
   de la ligne Élèves renvoyées dans `profil`, sauf mot de passe et argent (regex `CACHER`). La formule affiche le tarif
@@ -419,7 +419,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Sheet (non envoyées) : renvoyées au chargement suivant.
 
 - Une seule case « Note », reconnue automatiquement, **jamais de conversion** :
-  Évaluations = note /20 → moyenne /20 ; Exercices = lettres TB · B · C · AR →
+  Évaluations = note /20 → moyenne /20 ; Exercices = mentions TB · B · AB · P (passable) · I (insuffisant) (anciens C → AB, AR → I) →
   compte par lettre + mention globale (lettre du milieu) ; Lectures = Lu · Nl · Nf
   (comptées à part ; dans les PDF écrites en toutes lettres « Lu », « Non lu », « Non fait », mention globale = la plus fréquente, détail « 2 lu · 1 non lu ») ; **Absent** = note « Abs » OU fiche distribuée sans note (affiché « Absent », compté en fiches).
 - Documents d'un élève : sous la moyenne des évaluations, **moyenne de la classe** (`rangDansClasse` ;

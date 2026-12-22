@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612222016', false);
+    xhr.open('GET', '/medit/header.html?v=202612222103', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -77,7 +77,7 @@
           <a class="k-btn" href="/medit/courriers.html">Courriers aux parents</a>
           <div class="suivi-legende">
             <div><b>15</b> évaluation (moyenne sur 20)</div>
-            <div><span class="nt-lettre nt-TB">TB</span> <span class="nt-lettre nt-B">B</span> <span class="nt-lettre nt-C">C</span> <span class="nt-lettre nt-AR">AR</span> exercice (lettre)</div>
+            <div><span class="nt-lettre nt-TB">TB</span> <span class="nt-lettre nt-B">B</span> <span class="nt-lettre nt-AB">AB</span> <span class="nt-lettre nt-P">P</span> <span class="nt-lettre nt-I">I</span> exercice (lettre)</div>
             <div><span class="nt-comp">Lu</span> <span class="nt-comp">Nl</span> non lu <span class="nt-comp">Nf</span> non fait (lecture)</div>
             <div><span class="nt-abs">Abs</span> absent</div>
           </div>
@@ -86,8 +86,8 @@
     </div>
   </div>
 
-  <script src="/medit/config.js?v=202612222016"></script>
-  <script src="/medit/data-manager.js?v=202612222016"></script>
+  <script src="/medit/config.js?v=202612222103"></script>
+  <script src="/medit/data-manager.js?v=202612222103"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -103,11 +103,11 @@
     // ---------------- Notation ----------------
     // Une seule case « Note », reconnue automatiquement. Rien n'est converti :
     //   Évaluations : note sur 20 (15, 12,5)  → moyenne sur 20
-    //   Exercices   : lettres TB · B · C · AR → comptées par lettre + mention globale (lettre du milieu)
+    //   Exercices   : mentions TB · B · AB · P · I → comptées par lettre + mention globale (lettre du milieu)
     //   Lectures    : Lu · Nl (non lu) · Nf (non fait) → comptées à part
     //   Absent      : Abs                     → compté à part
-    var LETTRES = { TB: 'Très bien', B: 'Bien', C: 'Assez bien', AR: 'À revoir' };
-    var ORDRE_LETTRES = ['TB', 'B', 'C', 'AR'];
+    var LETTRES = { TB: 'Très bien', B: 'Bien', AB: 'Assez bien', P: 'Passable', I: 'Insuffisant' };
+    var ORDRE_LETTRES = ['TB', 'B', 'AB', 'P', 'I'];
     var COMPETENCES = { Lu: 'Lu', Nl: 'Non lu', Nf: 'Non fait' };
 
     // ---------------- Livret « Méthode Madaniyya » ----------------
@@ -166,8 +166,9 @@
       if (!t) return '';
       if (t.indexOf('|') !== -1) return t;   // livret : « chapitre|page-lignes »
       var u = t.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.\s]+/g, ' ').trim();
-      var alias = { 'TB': 'TB', 'T B': 'TB', 'TRES BIEN': 'TB', 'B': 'B', 'BIEN': 'B', 'C': 'C', 'AB': 'C', 'ASSEZ BIEN': 'C',
-        'AR': 'AR', 'A REVOIR': 'AR', 'AREVOIR': 'AR', 'R': 'AR', 'LU': 'Lu', 'LUE': 'Lu', 'L': 'Lu',
+      var alias = { 'TB': 'TB', 'T B': 'TB', 'TRES BIEN': 'TB', 'B': 'B', 'BIEN': 'B', 'AB': 'AB', 'A B': 'AB', 'ASSEZ BIEN': 'AB', 'P': 'P', 'PASSABLE': 'P', 'I': 'I', 'INSUFFISANT': 'I',
+        'C': 'AB', 'AR': 'I', 'A REVOIR': 'I',   // anciens signes
+        'LU': 'Lu', 'LUE': 'Lu', 'L': 'Lu',
         'NL': 'Nl', 'NON LU': 'Nl', 'NON LUE': 'Nl', 'NF': 'Nf', 'NON FAIT': 'Nf', 'NON FAITE': 'Nf', 'ABS': 'ABS', 'ABSENT': 'ABS', 'ABSENTE': 'ABS' };
       if (alias[u]) return alias[u];
       var x = parseFloat(t.replace(',', '.'));
@@ -185,12 +186,11 @@
       return 'autre';
     }
     function noteNombre(v) { var n = normaliserNote(v); return typeNote(n) === 'note' ? parseFloat(n.replace(',', '.')) : null; }
-    function libLettre(code) { return code === 'AR' ? 'À revoir' : code; }
     function afficherNote(v) {
       var n = normaliserNote(v), t = typeNote(n);
       if (t === 'vide') return '<span class="nt-abs">Absent</span>';   // fiche distribuée sans note
       if (t === 'note') return '<span class="nt-note">' + esc(n) + '</span>';
-      if (t === 'lettre') return '<span class="nt-lettre nt-' + n + '">' + libLettre(n) + '</span>';
+      if (t === 'lettre') return '<span class="nt-lettre nt-' + n + '">' + n + '</span>';
       if (t === 'comp') return '<span class="nt-comp">' + COMPETENCES[n] + '</span>';
       if (t === 'abs') return '<span class="nt-abs">Absent</span>';
       return esc(n);
@@ -204,16 +204,16 @@
     function fmtMoyenne(m) { return m === null ? '—' : fmtMoy(m) + ' / 20'; }
     // Exercices : compte par lettre + mention globale (la lettre du milieu de la série)
     function bilanLettres(liste) {
-      var compte = { TB: 0, B: 0, C: 0, AR: 0 }, serie = [];
+      var compte = { TB: 0, B: 0, AB: 0, P: 0, I: 0 }, serie = [];
       liste.forEach(function(e) { var n = normaliserNote(e.note); if (LETTRES[n]) { compte[n]++; serie.push(ORDRE_LETTRES.indexOf(n)); } });
       serie.sort(function(a, b) { return a - b; });
       var mention = serie.length ? ORDRE_LETTRES[serie[Math.floor((serie.length - 1) / 2)]] : '';
-      var texte = ORDRE_LETTRES.filter(function(k) { return compte[k]; }).map(function(k) { return libLettre(k) + ' ' + compte[k]; }).join(' · ');
+      var texte = ORDRE_LETTRES.filter(function(k) { return compte[k]; }).map(function(k) { return k + ' ' + compte[k]; }).join(' · ');
       return { compte: compte, total: serie.length, mention: mention, texte: texte };
     }
     function mentionHtml(liste) {
       var b = bilanLettres(liste);
-      return b.mention ? '<span class="nt-lettre nt-' + b.mention + '">' + libLettre(b.mention) + '</span>' : '—';
+      return b.mention ? '<span class="nt-lettre nt-' + b.mention + '">' + b.mention + '</span>' : '—';
     }
     // Lectures et absences
     function resumeCompetences(liste) {
@@ -283,7 +283,7 @@
     }
     function libType(info, court) { return info ? (court ? TYPES_COURT : TYPES)[info.type] + ' ' + info.n : '—'; }
 
-    var LEGENDE_NOTES = '<p class="note-bas"><b>Évaluations</b> notées sur 20 · <b>Exercices</b> en lettres : TB très bien, B bien, C assez bien, À revoir '
+    var LEGENDE_NOTES = '<p class="note-bas"><b>Évaluations</b> notées sur 20 · <b>Exercices</b> en lettres : TB très bien, B bien, AB assez bien, P passable, I insuffisant '
       + '(la mention globale est la lettre du milieu de la série) · <b>Lectures</b> : Lu, Non lu, Non fait (la mention globale est la plus fréquente) · <b>Absent</b> : fiche notée Abs, ou distribuée sans note. '
       + 'Les lettres et les lectures ne sont jamais converties en note.</p>';
 
@@ -528,7 +528,7 @@
       var moy = moyenne(liste), bl = bilanLettres(liste), rc = resumeCompetences(liste);
       compte.textContent = liste.length + ' impression' + (liste.length > 1 ? 's' : '')
         + (moy !== null ? ' · évaluations ' + fmtMoyenne(moy) : '')
-        + (bl.total ? ' · exercices ' + bl.texte + ' (mention ' + libLettre(bl.mention) + ')' : '')
+        + (bl.total ? ' · exercices ' + bl.texte + ' (mention ' + bl.mention + ')' : '')
         + (rc.texte ? ' · lectures ' + rc.texte : '')
         + (rc.absences ? ' · absent : ' + rc.absences + ' fiche' + (rc.absences > 1 ? 's' : '') : '');
     }
@@ -974,7 +974,7 @@
         return '<div class="prog-ligne"><span class="k-theme"><span class="d">#</span>' + esc(p.theme) + '</span>'
           + barreProgression(p)
           + '<span class="prog-chiffres">' + p.faits + ' / ' + p.total + ' texte' + (p.total > 1 ? 's' : '') + ' · éval. ' + fmtMoyenne(p.moyenne)
-          + (bl.mention ? ' · exercices ' + libLettre(bl.mention) : '') + (rc ? ' · lectures ' + rc : '') + '</span></div>';
+          + (bl.mention ? ' · exercices ' + bl.mention : '') + (rc ? ' · lectures ' + rc : '') + '</span></div>';
       }).join('');
       encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">progression de ' + esc(affNom(el, ' '))
         + '<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
@@ -1237,7 +1237,7 @@
         + '.col{text-align:center;min-width:11mm;font-size:8.5pt}.sep{border-left:.2mm solid #1a1712}.libre{width:40mm}'
         // Notes
         + '.nt-note{font-weight:700}.nt-lettre{font-family:"Cormorant SC",serif;font-weight:700;letter-spacing:.5px}'
-        + '.nt-TB,.nt-B{color:#2d6a4f}.nt-C{color:#9a7b3c}.nt-AR{color:#8a2a1a}'
+        + '.nt-TB,.nt-B{color:#2d6a4f}.nt-AB,.nt-P{color:#9a7b3c}.nt-I{color:#8a2a1a}'
         + '.nt-comp{font-family:"Cormorant SC",serif;color:#5a5244}.nt-abs{color:#9a917f;font-style:italic}'
         // Synthèse : petit tableau
         + '.synthese{margin-top:6mm;break-inside:avoid}.synthese th,.synthese td{text-align:center;width:25%}'
