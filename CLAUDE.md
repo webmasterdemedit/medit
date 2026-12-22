@@ -252,7 +252,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - **Sheet « Kitab wa Hikmah »** (à l'auteur, `ID_SHEET_ELEVES`) : remplace les Sheets « Élèves » et « Structure » de l'association, plus jamais lus. Onglets
   créés tout seuls à la première connexion : **Élèves** (Prénom, Nom, Identifiant, Mot de passe, id_classe — vide = classe « En ligne » —, Statut, E-mail,
   Téléphone, Niveau, Formule, Année du parcours, Date d'inscription, Personnelles) et **Classes** (id_classe, nom, id_enseignant, jour, creneau, salle).
-  Textes, notes et messages restent dans le Sheet « Medit ». Dans ce fichier, « Sheet Élèves » / « Sheet Structure » = ces deux onglets.
+  Aussi **Impressions** (notes), **Messages**, **Commandes** : tout le suivi est dans ce Sheet (`ongletEcole_`). Le Sheet « Medit » (celui du script) ne garde
+  que Textes et Thèmes, écrits par « texte GS » et « th gs ». Anciennes notes : restées dans Medit, pas reprises ; `getImpressions` renvoie `source`, et le Suivi
+  met de côté les notes du navigateur venant d'un autre Sheet (localStorage `suivi_source`, `historique_impressions_ancien`). Dans ce fichier, « Sheet Élèves » / « Sheet Structure » = ces deux onglets.
   Statut autre que vide/actif, ou mot de passe changé = jeton annulé (10 min au plus). 8 essais ratés = identifiant bloqué 15 min.
 - `session.js` (`KwhSession`) : chargé par header.html, et directement par livret, page-de-garde, espace, connexion. Ajoute `&jeton=` à tous les appels
   au script (fetch enveloppé), renvoie vers connexion.html si refus et efface les textes gardés. localStorage `kwh_session`, `kwh_verrou` (= site verrouillé :
@@ -260,7 +262,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Administrateur : `code_classes` = son jeton (les outils enseignant marchent sans redemander le code). « Se déconnecter » en pied de page.
 - **Un élève n'a que son espace** : session.js renvoie toute autre page vers espace.html, et aucun lien vers le site dans l'espace. connexion.html l'y envoie
   directement (un seul appel `espaceEleve`, réponse gardée dans localStorage `espace_cache` → affichage immédiat, puis mise à jour en arrière-plan).
-- **Texte en popup** dans l'espace (`ouvrirTexte`, titres cliquables du relevé) : texte.html dans un cadre, `KwhSession.feuille` / classe `feuille-seule` =
+- Cadre **« Tous les textes »** de l'espace (`afficherTous`) : par thème, avec recherche, un lien par niveau, jamais les textes au tag `examen`.
+- Menu du haut, administrateur seulement : boutons verts « Suivi des élèves » et « Courriers » (`.menu-admin`).
+- **Texte en popup** dans l'espace (`ouvrirTexte`, bouton Imprimer = `imprimerTexteComplet` du cadre) : texte.html dans un cadre, `KwhSession.feuille` / classe `feuille-seule` =
   le texte et ses exercices seuls (ni menu, bande, outils, livret, liens). Exercices = entraînement libre, **enregistrés nulle part**.
 - Pages autonomes restées ouvertes (rien de privé) : presentation*.html, aide*.html, fiche-suivi.html.
 - Étapes suivantes : 2. espace étudiant intégré ; 3. inscription + abonnement mensuel ; 4. finitions (exercices enregistrés, progression, certificat).
@@ -355,7 +359,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   appréciation, défile), En chiffres, Méthode Madaniyya (30 cases, lecture pratique), Messages, **Mon bulletin de suivi**
   (par thème : barre, textes faits / total, moyenne, 3 dernières appréciations), Mes textes au fil du temps (graphique par mois :
   réussi vert / en cours doré / à revoir rose / absent gris ; réussi = note ≥ 10, TB/B/C, Acquis). Connexion gardée = jeton de session.js (plus de mot de passe dans le navigateur).
-  Lien « Mon profil » : fiche avec Ma formule (colonnes formule/année du parcours/école si présentes, sinon
+  Lien « Mon profil » (ordre : Mes informations, Ma classe, Ma formule en bas) : fiche avec Ma formule (colonnes formule/année du parcours/école si présentes, sinon
   école partenaire Va & Vie + ce qui est compris), Ma classe (Structure), Mes informations = toutes les colonnes
   de la ligne Élèves renvoyées dans `profil`, sauf mot de passe et argent (regex `CACHER`). La formule affiche le tarif
   du suivi (école partenaire 8/14/14/39/39/39 selon l'année du parcours, « au lieu de 39 € » en ligne), la formation

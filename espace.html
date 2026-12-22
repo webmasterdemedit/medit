@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — Kitab wa Hikmah</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/medit/config.js?v=202612221444"></script>
-  <script src="/medit/session.js?v=202612221444"></script>
-  <script src="/medit/data-manager.js?v=202612221444"></script>
+  <script src="/medit/config.js?v=202612221456"></script>
+  <script src="/medit/session.js?v=202612221456"></script>
+  <script src="/medit/data-manager.js?v=202612221456"></script>
   <style>
     :root { --vert: #2d6a4f; --vert-f: #1f4d39; --or: #9a7b3c; --or-c: #e0c27a; --encre: #1a1712; --doux: #7a705f; --filet: #d9d2c3;
       --rouge-p: #f2d3cb; --rouge: #b5503c; --gris-p: #f0ebe0; }
@@ -120,8 +120,19 @@
     .voile-texte.ouvert { display: flex; }
     .fen-texte { position: relative; width: 100%; max-width: 900px; height: 100%; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
     .fen-texte iframe { display: block; width: 100%; height: 100%; border: 0; }
-    .fen-fermer { position: absolute; top: 8px; right: 22px; z-index: 1; width: 38px; height: 38px; border: 0; background: #fff; font-size: 30px; line-height: 1; cursor: pointer; color: var(--doux); }
-    .fen-fermer:hover { color: var(--vert); }
+    .fen-btns { position: absolute; top: 8px; right: 22px; z-index: 1; display: flex; gap: 4px; background: #fff; }
+    .fen-btns button { height: 38px; min-width: 38px; border: 0; background: none; cursor: pointer; color: var(--doux); font: italic 17px "EB Garamond", serif; }
+    .fen-btns button:hover { color: var(--vert); }
+    .fen-btns .fen-fermer { font: 30px/1 "EB Garamond", serif; }
+
+    /* Tous les textes */
+    .cherche { width: 100%; max-width: 340px; border: 0; border-bottom: 1px solid var(--filet); padding: 6px 2px; margin-bottom: 18px; font: 17px "EB Garamond", serif; outline: none; }
+    .cherche:focus { border-color: var(--vert); }
+    .tous { columns: 3; column-gap: 34px; }
+    .tous-theme { break-inside: avoid; margin-bottom: 20px; }
+    .tous-theme h3 { margin: 0 0 6px; font: 600 18px "Cormorant SC", serif; color: var(--vert); } .tous-theme h3 span { color: var(--or); }
+    .tous-theme p { margin: 0 0 4px; }
+    .tous-niv { font-size: 14px; font-style: italic; color: var(--doux); white-space: nowrap; }
 
     /* Profil */
     .voile-profil { position: fixed; inset: 0; display: none; align-items: flex-start; justify-content: center; background: rgba(31,61,47,.25);
@@ -148,7 +159,7 @@
     .export-aide { color: var(--doux); font-style: italic; font-size: 15px; margin-top: 8px; }
     .profil-imprime { display: none; }
     @media print {
-      .e-bande, .voile-texte, .voile-profil, .export, .haut-btns, .ecrire { display: none !important; }
+      .e-bande, #cadreTous, .voile-texte, .voile-profil, .export, .haut-btns, .ecrire { display: none !important; }
       .e-page { padding: 0; zoom: 1; max-width: none; }
       .releve { height: auto; } .defile { overflow: visible; }
       .profil-imprime { display: block; }
@@ -169,6 +180,7 @@
       body { overflow-x: hidden; }
       .e-tete h1 { font-size: 30px; }
       .voile-texte { padding: 0; }
+      .tous { columns: 1; }
       td.appr, th.appr { display: none; }
     }
   </style>
@@ -224,6 +236,12 @@
           </section>
         </aside>
       </div>
+
+      <section class="cadre large" id="cadreTous">
+        <div class="cadre-titre">Tous les textes <span class="compte" id="nbTous"></span></div>
+        <input class="cherche" id="cherche" type="search" placeholder="Chercher un texte ou un thème…" oninput="afficherTous()">
+        <div class="tous" id="tous"><p class="vide">Chargement…</p></div>
+      </section>
 
       <section class="cadre large">
         <div class="cadre-titre">Mon bulletin de suivi <span class="compte">thème par thème</span></div>
@@ -295,7 +313,7 @@
       var copie = null;
       try { copie = JSON.parse(localStorage.getItem(CLE_COPIE) || 'null'); } catch (e) {}
       var garde = DataManager.getCacheForce();
-      if (garde) TEXTES = garde.tousNiveaux || [];
+      if (garde) { TEXTES = garde.tousNiveaux || []; afficherTous(); }
       if (copie) montrer(copie.donnees);
       // Copie toute fraîche (on vient de se connecter) : rien à redemander
       if (!copie || Date.now() - copie.date > 60000) appel({ action: 'espaceEleve' }).then(function(d) {
@@ -307,13 +325,48 @@
       });
       chargerMessages();
       // Les textes, en arrière-plan : totaux par thème, et ouverture immédiate dans la fenêtre
-      DataManager.charger(true).then(function(d) { TEXTES = d.tousNiveaux || []; if (MOI) afficher(); }).catch(function() {});
+      DataManager.charger(true).then(function(d) { TEXTES = d.tousNiveaux || []; afficherTous(); if (MOI) afficher(); })
+        .catch(function() { if (!TEXTES.length) $('tous').innerHTML = '<p class="vide">Textes indisponibles pour le moment.</p>'; });
     }
 
     // ---------------- Un texte dans une fenêtre (lecture + exercices, rien d'enregistré) ----------------
     function ouvrirTexte(id) {
-      $('fenTexte').innerHTML = '<button class="fen-fermer" onclick="fermerTexte()" title="Fermer" aria-label="Fermer">×</button><iframe title="Texte" src="/medit/texte.html?id=' + id + '"></iframe>';
+      $('fenTexte').innerHTML = '<div class="fen-btns"><button onclick="imprimerPopup()">Imprimer</button><button class="fen-fermer" onclick="fermerTexte()" title="Fermer" aria-label="Fermer">×</button></div><iframe title="Texte" src="/medit/texte.html?id=' + id + '"></iframe>';
       $('voileTexte').classList.add('ouvert'); document.body.style.overflow = 'hidden';
+    }
+    // Même impression que sur le site (Ctrl+P aussi)
+    function imprimerPopup() {
+      var c = $('fenTexte').querySelector('iframe');
+      if (c && c.contentWindow.imprimerTexteComplet) c.contentWindow.imprimerTexteComplet();
+    }
+    document.addEventListener('keydown', function(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && $('fenTexte').firstChild) { e.preventDefault(); imprimerPopup(); }
+    });
+    function lienTexte(id, libelle) {
+      return '<button class="lien-texte" onclick="ouvrirTexte(\'' + esc(encodeURIComponent(id)) + '\')" title="Lire le texte et faire les exercices">' + esc(libelle) + '</button>';
+    }
+
+    // Tous les textes du site, par thème ; une ligne par texte, un lien par niveau. Jamais les examens.
+    function afficherTous() {
+      var simple = function(x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+      var mots = simple($('cherche').value).split(/\s+/).filter(Boolean), themes = {}, nb = 0;
+      TEXTES.forEach(function(t) {
+        var cle = simple(t.titre + ' ' + t.categorie + ' ' + (t.tags || []).join(' '));
+        if ((t.tags || []).some(function(x) { return simple(x).trim() === 'examen'; }) || !mots.every(function(m) { return cle.indexOf(m) !== -1; })) return;
+        var th = themes[t.categorie || 'Autre'] = themes[t.categorie || 'Autre'] || {}, k = cleTexteNiveaux(t);
+        if (!th[k]) nb++;
+        (th[k] = th[k] || []).push(t);
+      });
+      var num = function(t) { var x = parseFloat(t.titre); return isNaN(x) ? Infinity : x; };
+      $('nbTous').textContent = nb ? nb + ' texte' + (nb > 1 ? 's' : '') : '';
+      $('tous').innerHTML = Object.keys(themes).sort(function(a, b) { return a.localeCompare(b, 'fr'); }).map(function(c) {
+        var liste = Object.keys(themes[c]).map(function(k) { return themes[c][k].sort(function(a, b) { return (a.niveau || 0) - (b.niveau || 0); }); });
+        liste.sort(function(a, b) { var x = num(a[0]), y = num(b[0]); return x === y ? sansNum(a[0].titre).localeCompare(sansNum(b[0].titre), 'fr') : x - y; });
+        return '<div class="tous-theme"><h3><span>#</span>' + esc(c) + '</h3>' + liste.map(function(v) {
+          return '<p>' + (v.length === 1 ? lienTexte(v[0].id, sansNum(v[0].titre))
+            : esc(sansNum(v[0].titre)) + ' <span class="tous-niv">niveau ' + v.map(function(t) { return lienTexte(t.id, t.niveau || 1); }).join(' · ') + '</span>') + '</p>';
+        }).join('') + '</div>';
+      }).join('') || '<p class="vide">Aucun texte trouvé.</p>';
     }
     function fermerTexte() { $('voileTexte').classList.remove('ouvert'); $('fenTexte').innerHTML = ''; document.body.style.overflow = ''; }
 
@@ -376,7 +429,7 @@
       var num = {};
       var lignes = fiches.map(function(e) {
         var ty = typeNote(e.note); num[ty] = (num[ty] || 0) + 1;
-        return '<tr><td class="type">' + (ty === 'Absent' ? '—' : ty + ' ' + num[ty]) + '</td><td>' + esc(dateFr(e.date)) + '</td><td class="th">' + esc(e.theme || '') + '</td><td><button class="lien-texte" onclick="ouvrirTexte(\'' + esc(encodeURIComponent(e.texteId)) + '\')" title="Lire le texte et faire les exercices">' + esc(sansNum(e.titre)) + '</button></td>'
+        return '<tr><td class="type">' + (ty === 'Absent' ? '—' : ty + ' ' + num[ty]) + '</td><td>' + esc(dateFr(e.date)) + '</td><td class="th">' + esc(e.theme || '') + '</td><td>' + lienTexte(e.texteId, sansNum(e.titre)) + '</td>'
           + '<td><span class="pastille p-' + etat(e.note) + '">' + esc(libNote(e.note)) + '</span></td><td class="appr">' + esc(e.appreciation || '') + '</td></tr>';
       }).reverse();
       $('nbFiches').textContent = fiches.length ? fiches.length + ' fiche' + (fiches.length > 1 ? 's' : '') : '';
@@ -513,16 +566,16 @@
            'La Méthode Madaniyya suivie leçon par leçon', 'Relevé, bulletin et progression chaque trimestre'];
       return '<div class="profil-tete"><div class="avatar">' + esc((el.prenom || '?').charAt(0).toUpperCase()) + '</div>'
         + '<div><h2>' + esc((el.prenom || '') + ' ' + (el.nom || '')) + '</h2><div>' + esc(cl.nom || el.classe || '') + '</div></div></div>'
+        + '<h3>Mes informations</h3>' + (infos ? '<div class="infos">' + infos + '</div>' : '<p class="vide">Aucune autre information.</p>')
+        + '<p class="sous" style="margin-top:14px">Une information à corriger ? Signale-la à ton enseignant.</p>'
+        + '<h3>Ma classe</h3><div class="infos">'
+        + [['Classe', cl.nom || el.classe], ['Enseignant', cl.enseignant], ['Horaires', cl.horaires], ['Salle', cl.salle]]
+          .filter(function(x) { return x[1]; }).map(function(x) { return '<div class="info"><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>'
         + '<h3>Ma formule</h3><div class="formule"><b class="nom">' + esc(formule || nomF) + '</b>'
         + '<div class="tarif"><b>' + prix + ' €</b> / mois' + (!enLigne && prix < PRIX_EN_LIGNE ? ' <span>au lieu de <s>' + PRIX_EN_LIGNE + ' €</s> (formule 100 % en ligne)</span>' : '') + '</div>'
         + '<div>Année du parcours : <b>' + an + '</b> sur 6' + (formation ? ' · Formation : <b>' + esc(formation) + '</b>' : '') + '</div>'
         + (inscrit ? '<div>Inscrit(e) depuis le <b>' + esc(inscrit) + '</b></div>' : '')
-        + '<ul>' + compris.map(function(x) { return '<li>' + esc(x) + '</li>'; }).join('') + '<li>Diplôme au terme du parcours de six ans</li></ul></div>'
-        + '<h3>Ma classe</h3><div class="infos">'
-        + [['Classe', cl.nom || el.classe], ['Enseignant', cl.enseignant], ['Horaires', cl.horaires], ['Salle', cl.salle]]
-          .filter(function(x) { return x[1]; }).map(function(x) { return '<div class="info"><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>'
-        + '<h3>Mes informations</h3>' + (infos ? '<div class="infos">' + infos + '</div>' : '<p class="vide">Aucune autre information.</p>')
-        + '<p class="sous" style="margin-top:14px">Une information à corriger ? Signale-la à ton enseignant.</p>';
+        + '<ul>' + compris.map(function(x) { return '<li>' + esc(x) + '</li>'; }).join('') + '<li>Diplôme au terme du parcours de six ans</li></ul></div>';
     }
     function ouvrirProfil() { $('profilContenu').innerHTML = htmlProfil(); $('voileProfil').classList.add('ouvert'); }
     // Tout le contenu, profil compris, dans un seul PDF (fenêtre d'impression du navigateur)

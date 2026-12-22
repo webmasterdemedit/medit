@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612221444', false);
+    xhr.open('GET', '/medit/header.html?v=202612221456', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -78,8 +78,8 @@
     </div>
   </div>
 
-  <script src="/medit/config.js?v=202612221444"></script>
-  <script src="/medit/data-manager.js?v=202612221444"></script>
+  <script src="/medit/config.js?v=202612221456"></script>
+  <script src="/medit/data-manager.js?v=202612221456"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -362,6 +362,14 @@
         }
         if (!(res[1] && res[1].success)) throw new Error((res[1] && res[1].message) || 'impressions indisponibles');
         zoneCode.hidden = true; zoneSuivi.hidden = false;
+        // Nouveau Sheet de suivi : les notes gardées ici viennent de l'ancien, on les met de côté (sans les envoyer)
+        var source = res[1].source;
+        if (source && localStorage.getItem('suivi_source') !== source) {
+          var anciennes = localStorage.getItem(CLE_IMPRESSIONS);
+          if (anciennes) localStorage.setItem(CLE_IMPRESSIONS + '_ancien', anciennes);
+          localStorage.removeItem(CLE_IMPRESSIONS);
+          localStorage.setItem('suivi_source', source);
+        }
         var aRenvoyer = appliquerDonnees(res[0].eleves, res[0].classes, res[1].impressions);
         ecrireCacheSuivi({ date: new Date().toISOString(), eleves: eleves, classes: infosClasses, impressions: res[1].impressions });
         etatSuivi('');
