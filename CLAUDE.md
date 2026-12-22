@@ -262,7 +262,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Administrateur : `code_classes` = son jeton (les outils enseignant marchent sans redemander le code). « Se déconnecter » en pied de page.
 - **Un élève n'a que son espace** : session.js renvoie toute autre page vers espace.html, et aucun lien vers le site dans l'espace. connexion.html l'y envoie
   directement (un seul appel `espaceEleve`, réponse gardée dans localStorage `espace_cache` → affichage immédiat, puis mise à jour en arrière-plan).
-- Cadre **« Tous les textes »** de l'espace (`afficherTous`) : par thème, avec recherche, un lien par niveau, jamais les textes au tag `examen`.
+- Cadre **« Mes textes »** de l'espace (`afficherMesTextes`) : seulement les textes donnés à cet élève dans le Suivi (ses fiches), par thème, avec recherche.
+  Le script ne donne à un élève que le contenu de ces textes (`textesPermis_`) ; des autres, il n'a que la liste (totaux par thème).
 - Menu du haut, administrateur seulement : boutons verts « Suivi des élèves » et « Courriers » (`.menu-admin`).
 - **Texte en popup** dans l'espace (`ouvrirTexte`, bouton Imprimer = `imprimerTexteComplet` du cadre) : texte.html dans un cadre, `KwhSession.feuille` / classe `feuille-seule` =
   le texte et ses exercices seuls (ni menu, bande, outils, livret, liens). Exercices = entraînement libre, **enregistrés nulle part**.

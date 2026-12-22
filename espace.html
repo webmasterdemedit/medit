@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — Kitab wa Hikmah</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/medit/config.js?v=202612221456"></script>
-  <script src="/medit/session.js?v=202612221456"></script>
-  <script src="/medit/data-manager.js?v=202612221456"></script>
+  <script src="/medit/config.js?v=202612221502"></script>
+  <script src="/medit/session.js?v=202612221502"></script>
+  <script src="/medit/data-manager.js?v=202612221502"></script>
   <style>
     :root { --vert: #2d6a4f; --vert-f: #1f4d39; --or: #9a7b3c; --or-c: #e0c27a; --encre: #1a1712; --doux: #7a705f; --filet: #d9d2c3;
       --rouge-p: #f2d3cb; --rouge: #b5503c; --gris-p: #f0ebe0; }
@@ -125,14 +125,14 @@
     .fen-btns button:hover { color: var(--vert); }
     .fen-btns .fen-fermer { font: 30px/1 "EB Garamond", serif; }
 
-    /* Tous les textes */
+    /* Mes textes */
     .cherche { width: 100%; max-width: 340px; border: 0; border-bottom: 1px solid var(--filet); padding: 6px 2px; margin-bottom: 18px; font: 17px "EB Garamond", serif; outline: none; }
     .cherche:focus { border-color: var(--vert); }
-    .tous { columns: 3; column-gap: 34px; }
-    .tous-theme { break-inside: avoid; margin-bottom: 20px; }
-    .tous-theme h3 { margin: 0 0 6px; font: 600 18px "Cormorant SC", serif; color: var(--vert); } .tous-theme h3 span { color: var(--or); }
-    .tous-theme p { margin: 0 0 4px; }
-    .tous-niv { font-size: 14px; font-style: italic; color: var(--doux); white-space: nowrap; }
+    .mes-textes { columns: 3; column-gap: 34px; }
+    .mt-theme { break-inside: avoid; margin-bottom: 20px; }
+    .mt-theme h3 { margin: 0 0 6px; font: 600 18px "Cormorant SC", serif; color: var(--vert); } .mt-theme h3 span { color: var(--or); }
+    .mt-theme p { margin: 0 0 4px; }
+    .mt-niv { font-size: 14px; font-style: italic; color: var(--doux); white-space: nowrap; }
 
     /* Profil */
     .voile-profil { position: fixed; inset: 0; display: none; align-items: flex-start; justify-content: center; background: rgba(31,61,47,.25);
@@ -159,7 +159,7 @@
     .export-aide { color: var(--doux); font-style: italic; font-size: 15px; margin-top: 8px; }
     .profil-imprime { display: none; }
     @media print {
-      .e-bande, #cadreTous, .voile-texte, .voile-profil, .export, .haut-btns, .ecrire { display: none !important; }
+      .e-bande, #cadreMesTextes, .voile-texte, .voile-profil, .export, .haut-btns, .ecrire { display: none !important; }
       .e-page { padding: 0; zoom: 1; max-width: none; }
       .releve { height: auto; } .defile { overflow: visible; }
       .profil-imprime { display: block; }
@@ -180,7 +180,7 @@
       body { overflow-x: hidden; }
       .e-tete h1 { font-size: 30px; }
       .voile-texte { padding: 0; }
-      .tous { columns: 1; }
+      .mes-textes { columns: 1; }
       td.appr, th.appr { display: none; }
     }
   </style>
@@ -237,10 +237,10 @@
         </aside>
       </div>
 
-      <section class="cadre large" id="cadreTous">
-        <div class="cadre-titre">Tous les textes <span class="compte" id="nbTous"></span></div>
-        <input class="cherche" id="cherche" type="search" placeholder="Chercher un texte ou un thème…" oninput="afficherTous()">
-        <div class="tous" id="tous"><p class="vide">Chargement…</p></div>
+      <section class="cadre large" id="cadreMesTextes">
+        <div class="cadre-titre">Mes textes <span class="compte" id="nbMesTextes"></span></div>
+        <input class="cherche" id="cherche" type="search" placeholder="Chercher un texte ou un thème…" oninput="afficherMesTextes()">
+        <div class="mes-textes" id="mesTextes"><p class="vide">Chargement…</p></div>
       </section>
 
       <section class="cadre large">
@@ -313,7 +313,7 @@
       var copie = null;
       try { copie = JSON.parse(localStorage.getItem(CLE_COPIE) || 'null'); } catch (e) {}
       var garde = DataManager.getCacheForce();
-      if (garde) { TEXTES = garde.tousNiveaux || []; afficherTous(); }
+      if (garde) TEXTES = garde.tousNiveaux || [];
       if (copie) montrer(copie.donnees);
       // Copie toute fraîche (on vient de se connecter) : rien à redemander
       if (!copie || Date.now() - copie.date > 60000) appel({ action: 'espaceEleve' }).then(function(d) {
@@ -325,8 +325,7 @@
       });
       chargerMessages();
       // Les textes, en arrière-plan : totaux par thème, et ouverture immédiate dans la fenêtre
-      DataManager.charger(true).then(function(d) { TEXTES = d.tousNiveaux || []; afficherTous(); if (MOI) afficher(); })
-        .catch(function() { if (!TEXTES.length) $('tous').innerHTML = '<p class="vide">Textes indisponibles pour le moment.</p>'; });
+      DataManager.charger(true).then(function(d) { TEXTES = d.tousNiveaux || []; if (MOI) afficher(); }).catch(function() {});
     }
 
     // ---------------- Un texte dans une fenêtre (lecture + exercices, rien d'enregistré) ----------------
@@ -346,27 +345,31 @@
       return '<button class="lien-texte" onclick="ouvrirTexte(\'' + esc(encodeURIComponent(id)) + '\')" title="Lire le texte et faire les exercices">' + esc(libelle) + '</button>';
     }
 
-    // Tous les textes du site, par thème ; une ligne par texte, un lien par niveau. Jamais les examens.
-    function afficherTous() {
+    // Les textes donnés à cet élève (ses fiches), par thème ; une ligne par texte, un lien par niveau
+    function afficherMesTextes() {
       var simple = function(x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
       var mots = simple($('cherche').value).split(/\s+/).filter(Boolean), themes = {}, nb = 0;
-      TEXTES.forEach(function(t) {
+      var parId = {}, vus = {}; TEXTES.forEach(function(t) { parId[t.id] = t; });
+      FICHES.forEach(function(e) {
+        if (estLivret(e) || !e.texteId || vus[e.texteId]) return;
+        vus[e.texteId] = 1;
+        var t = parId[e.texteId] || { id: e.texteId, titre: e.titre, categorie: e.theme, niveau: parseInt(e.niveau, 10) || 1 };
         var cle = simple(t.titre + ' ' + t.categorie + ' ' + (t.tags || []).join(' '));
-        if ((t.tags || []).some(function(x) { return simple(x).trim() === 'examen'; }) || !mots.every(function(m) { return cle.indexOf(m) !== -1; })) return;
+        if (!mots.every(function(m) { return cle.indexOf(m) !== -1; })) return;
         var th = themes[t.categorie || 'Autre'] = themes[t.categorie || 'Autre'] || {}, k = cleTexteNiveaux(t);
         if (!th[k]) nb++;
         (th[k] = th[k] || []).push(t);
       });
       var num = function(t) { var x = parseFloat(t.titre); return isNaN(x) ? Infinity : x; };
-      $('nbTous').textContent = nb ? nb + ' texte' + (nb > 1 ? 's' : '') : '';
-      $('tous').innerHTML = Object.keys(themes).sort(function(a, b) { return a.localeCompare(b, 'fr'); }).map(function(c) {
+      $('nbMesTextes').textContent = nb ? nb + ' texte' + (nb > 1 ? 's' : '') : '';
+      $('mesTextes').innerHTML = Object.keys(themes).sort(function(a, b) { return a.localeCompare(b, 'fr'); }).map(function(c) {
         var liste = Object.keys(themes[c]).map(function(k) { return themes[c][k].sort(function(a, b) { return (a.niveau || 0) - (b.niveau || 0); }); });
         liste.sort(function(a, b) { var x = num(a[0]), y = num(b[0]); return x === y ? sansNum(a[0].titre).localeCompare(sansNum(b[0].titre), 'fr') : x - y; });
-        return '<div class="tous-theme"><h3><span>#</span>' + esc(c) + '</h3>' + liste.map(function(v) {
+        return '<div class="mt-theme"><h3><span>#</span>' + esc(c) + '</h3>' + liste.map(function(v) {
           return '<p>' + (v.length === 1 ? lienTexte(v[0].id, sansNum(v[0].titre))
-            : esc(sansNum(v[0].titre)) + ' <span class="tous-niv">niveau ' + v.map(function(t) { return lienTexte(t.id, t.niveau || 1); }).join(' · ') + '</span>') + '</p>';
+            : esc(sansNum(v[0].titre)) + ' <span class="mt-niv">niveau ' + v.map(function(t) { return lienTexte(t.id, t.niveau || 1); }).join(' · ') + '</span>') + '</p>';
         }).join('') + '</div>';
-      }).join('') || '<p class="vide">Aucun texte trouvé.</p>';
+      }).join('') || '<p class="vide">' + (mots.length ? 'Aucun texte trouvé.' : 'Les textes donnés par ton enseignant apparaîtront ici.') + '</p>';
     }
     function fermerTexte() { $('voileTexte').classList.remove('ouvert'); $('fenTexte').innerHTML = ''; document.body.style.overflow = ''; }
 
@@ -423,6 +426,7 @@
         [fiches.filter(function(e) { return etat(e.note) === 'abs'; }).length, 'absences']
       ].map(function(t) { return '<div class="tuile"><div class="val">' + t[0] + '</div><div class="lib">' + t[1] + '</div></div>'; }).join('');
 
+      afficherMesTextes();
       $('graph').innerHTML = graphique(fiches);
       $('themes').innerHTML = blocThemes(fiches);
       $('madaniyya').innerHTML = blocMadaniyya(mad);
