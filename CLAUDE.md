@@ -251,7 +251,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   élèves = identifiant (ou prénom) + mot de passe de l'onglet « Élèves ».
 - **Sheet « Kitab wa Hikmah »** (à l'auteur, `ID_SHEET_ELEVES`) : remplace les Sheets « Élèves » et « Structure » de l'association, plus jamais lus. Onglets
   créés tout seuls à la première connexion : **Élèves** (Prénom, Nom, Identifiant, Mot de passe, id_classe — vide = classe « En ligne » —, Statut, E-mail,
-  Téléphone, Niveau, Formule, Année du parcours, Date d'inscription, Personnelles) et **Classes** (id_classe, nom, id_enseignant, jour, creneau, salle).
+  Téléphone, Niveau, Formule, Année du parcours, Date d'inscription, Personnelles) et **Classes** (id_classe, nom, id_enseignant, jour, creneau, école, puis G **Vacances**, H **Examens**, I **Réunions** : `22/12-03/01;31/07-31/08`, une seule date possible, année et heure facultatives, sans année = tous les ans ; `agendaDesClasses_` → `classe.agenda`).
   Aussi **Impressions** (notes), **Messages**, **Commandes** : tout le suivi est dans ce Sheet (`ongletEcole_`). Le Sheet « Medit » (celui du script) ne garde
   que Textes et Thèmes, écrits par « texte GS » et « th gs ». Anciennes notes : restées dans Medit, pas reprises ; `getImpressions` renvoie `source`, et le Suivi
   met de côté les notes du navigateur venant d'un autre Sheet (localStorage `suivi_source`, `historique_impressions_ancien`). Dans ce fichier, « Sheet Élèves » / « Sheet Structure » = ces deux onglets.
@@ -366,6 +366,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   de la ligne Élèves renvoyées dans `profil`, sauf mot de passe et argent (regex `CACHER`). La formule affiche le tarif
   du suivi (école partenaire 8/14/14/39/39/39 selon l'année du parcours, « au lieu de 39 € » en ligne), la formation
   (colonne « formation ») et la date d'inscription (colonne contenant « inscri »).
+  **Cadre du jour** en haut (`afficherJour`, `situation`, chaque seconde) : date, état (cours à venir / en cours avec barre / terminé / pas de cours / vacances + reprise), compte à rebours,
+  7 prochains jours, puis examens et réunion (dans les 60 jours) et prochaines vacances ; jours et heures lus dans `classe.horaires` ; caché si le script ne renvoie pas `agenda`.
   Salutation « Assalamou alaykoum Prénom ! » ; juste dessous, encadré « Rien que pour toi » = colonne S
   « personnelles » du Sheet Élèves (adaptations prévues pour l'élève), masqué si vide.
   En bas : bouton « Tout enregistrer en PDF » (+ anglais, arabe) → impression de toute
