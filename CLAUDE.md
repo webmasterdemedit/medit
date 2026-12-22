@@ -242,11 +242,26 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Si n > 0 : bandeau « Mise à jour des textes… », cache vidé, rechargement,
   puis « Textes mis à jour ✓ ». L'action doit exister dans le script Google.
 
-## Organisation (site presque statique, sans comptes)
+## Connexion et verrouillage (projet e-learning, étape 1)
 
-- Plus de comptes lecteur (connexion, Mon espace, validation supprimés).
-  `data-manager.js` : mêmes données pour tous (getTextesTous + getThemes, cache).
-- Visiteurs : quiz en ligne, résultats dans le navigateur (`MesTentatives`,
+- **Tout le site est fermé sans connexion** ; le verrou est dans le script Google (`SITE_VERROUILLE` de Code.gs, `verrou_` au début de `doGet`) :
+  sans jeton valable, réponse `{ success: false, connexion: true }` pour toutes les actions sauf `connexion`, `espaceEleve`,
+  `messagesFamille`, `envoyerFamille` (qui vérifient elles-mêmes). Dépôt public : ne jamais y mettre de texte, de nom d'élève ni de code.
+- `connexion.html` : identifiant + mot de passe → `action=connexion` → jeton signé 30 jours. Comptes : `admin` + code secret (administrateur) ;
+  prénom + mot de passe du Sheet Élèves ; onglet **« Comptes »** du Sheet (Identifiant, Mot de passe, Rôle etudiant/admin, Nom, Statut ; créé tout seul).
+  Statut autre que vide/actif, ou mot de passe changé = jeton annulé (10 min au plus). 8 essais ratés = identifiant bloqué 15 min.
+- `session.js` (`KwhSession`) : chargé par header.html, et directement par livret, page-de-garde, espace, connexion. Ajoute `&jeton=` à tous les appels
+  au script (fetch enveloppé), renvoie vers connexion.html si refus et efface les textes gardés. localStorage `kwh_session`, `kwh_verrou` (= site verrouillé :
+  renvoi immédiat). Toute nouvelle page sans header.html doit le charger après config.js.
+- Administrateur : `code_classes` = son jeton (les outils enseignant marchent sans redemander le code). Élève : « Mon espace » dans le menu du haut,
+  « Les cours » dans espace.html ; « Se déconnecter » en pied de page.
+- Pages autonomes restées ouvertes (rien de privé) : presentation*.html, aide*.html, fiche-suivi.html.
+- Étapes suivantes : 2. espace étudiant intégré ; 3. inscription + abonnement mensuel ; 4. finitions (exercices enregistrés, progression, certificat).
+
+## Organisation
+
+- `data-manager.js` : mêmes données pour toutes les personnes connectées (getTextesTous + getThemes, cache).
+- Personnes connectées : quiz en ligne, résultats dans le navigateur (`MesTentatives`,
   localStorage `mes_tentatives`) → page `mes-tentatives.html` (lien « Exercices faits en ligne » sous les articles).
   « Ma note sur ce texte » : localStorage `note_texte_<id>`.
 - Mode enseignant = code secret (`localStorage.code_classes`, `estEnseignant()`),
@@ -325,16 +340,15 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   (`TARIFS` dans la page : partenaire 8 / 14 / 14 / 39 / 39 / 39 ; en ligne 39), « Qui fait quoi ? »
   (en ligne / enseignant de l'école partenaire / parents), formulaire « S'abonner » → e-mail (mailto) à
   assvavie@gmail.com, FAQ. Style plus commercial mais sobre : bandeau vert dégradé en tête (« Je m'abonne » doré), cartes à ombre légère, formule partenaire sur fond vert pâle, coches ✓. Liens (`LIEN_OFFRE` dans header.html) en bas de chaque article et en fin du menu gauche.
-- `espace.html` = **espace élève** (abonnés, lien à partager par l'enseignant) : page autonome, sans header.html ni
-  lien vers le site ; fenêtre de connexion (prénom + mot de passe de la colonne « mot de passe » du Sheet Élèves)
+- `espace.html` = **espace élève** (abonnés, lien à partager par l'enseignant) : page autonome, sans header.html ;
+  fenêtre de connexion (sautée si déjà connecté au site) (prénom + mot de passe de la colonne « mot de passe » du Sheet Élèves)
   sur fond flou ; action `espaceEleve` (Code.gs) qui ne renvoie que les fiches de cet élève (+ `rythme` Madaniyya).
   **Même style que l'accueil** (bande verte fixe à gauche « Kitab wa Hikmah · Mon espace · date », cadres à filet fin,
   titres Cormorant SC + ❧, EB Garamond, zoom 1,05 ; plus de Nunito ni d'emoji). Cadres : **Mon relevé de notes** (synthèse en
   4 encadrés Évaluations/Exercices/Lectures/Absences comme le PDF, tableau Type numéroté · date · thème · texte · résultat ·
   appréciation, défile), En chiffres, Méthode Madaniyya (30 cases, lecture pratique), Messages, **Mon bulletin de suivi**
   (par thème : barre, textes faits / total, moyenne, 3 dernières appréciations), Mes textes au fil du temps (graphique par mois :
-  réussi vert / en cours doré / à revoir rose / absent gris ; réussi = note ≥ 10, TB/B/C, Acquis). Connexion gardée (localStorage `espace_eleve`) ; header.html renvoie alors toute
-  page du site vers espace.html, sauf si le code enseignant est présent.
+  réussi vert / en cours doré / à revoir rose / absent gris ; réussi = note ≥ 10, TB/B/C, Acquis). Connexion gardée = jeton de session.js (plus de mot de passe dans le navigateur).
   Lien « Mon profil » : fiche avec Ma formule (colonnes formule/année du parcours/école si présentes, sinon
   école partenaire Va & Vie + ce qui est compris), Ma classe (Structure), Mes informations = toutes les colonnes
   de la ligne Élèves renvoyées dans `profil`, sauf mot de passe et argent (regex `CACHER`). La formule affiche le tarif
@@ -363,8 +377,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   compétences avec exemples tirés des leçons, parcours sur six ans, outils, l'auteur. Illustration `illustrations/palmier.jpg`.
 - École (lecture seule, rien n'est créé) : Sheet « Élèves » (nom_complet,
   id_classe, statut) et « Structure » → Classes (nom).
-- Actions du script : publiques `getTextesTous`, `getTexte`, `getThemes`,
-  `getImages`, `getVersionSecondaire`, `synchroniser` ; avec code :
+- Actions du script (jeton obligatoire) : `getTextesTous`, `getTexte`, `getThemes`,
+  `getImages`, `getVersionSecondaire`, `synchroniser` ; administrateur (jeton admin ou code) :
   `saveImpression`, `getImpressions`, `majImpression`, `supprimerImpression`,
   `getClasses`, `getElevesClasse`, `getEleves`.
 - Le `Code.gs` n'est PAS dans le dépôt (public) : identifiants des Sheets et code secret.

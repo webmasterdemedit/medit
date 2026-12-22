@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr" data-page="connexion">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Connexion — Kitab wa Hikmah</title>
+  <link rel="manifest" href="/medit/manifest.webmanifest" />
+  <meta name="theme-color" content="#2d6a4f" />
+  <link rel="icon" type="image/png" href="/medit/icones/icone-192.png" />
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/medit/site.css?v=202612221323" />
+  <script src="/medit/config.js?v=202612221323"></script>
+  <script src="/medit/session.js?v=202612221323"></script>
+</head>
+<body>
+  <main class="cx-page">
+    <form class="cx-form" id="cxForm">
+      <h1>Kitab wa Hikmah</h1>
+      <div class="cx-orn">❧</div>
+      <p class="cx-ar">يُعَلِّمُهُمُ ٱلْكِتَٰبَ وَٱلْحِكْمَةَ</p>
+      <label>Identifiant ou prénom <input id="cxId" autocomplete="username" autocapitalize="none" required autofocus></label>
+      <label>Mot de passe <input id="cxMdp" type="password" autocomplete="current-password" required></label>
+      <button class="k-btn" id="cxBtn" type="submit">Se connecter</button>
+      <p class="cx-erreur" id="cxErreur" role="alert"></p>
+      <p class="cx-aide">Vos identifiants vous sont donnés par l'enseignant.</p>
+    </form>
+  </main>
+  <script>
+    (function() {
+      function $(id) { return document.getElementById(id); }
+      // Page demandée avant la connexion (seulement une page de ce site)
+      function suite() {
+        var r = new URLSearchParams(location.search).get('retour') || '';
+        try {
+          var u = new URL(r, location.origin);
+          if (r && u.origin === location.origin && u.pathname.indexOf('/medit/') === 0 && !/connexion\.html$/.test(u.pathname)) return u.href;
+        } catch (e) {}
+        return '/medit/accueil.html';
+      }
+      if (KwhSession.lire()) { location.replace(suite()); return; }
+      // Verrou retiré dans le script (SITE_VERROUILLE = false) : on laisse entrer sans connexion
+      fetch(CONFIG.SCRIPT_URL + '?action=etat').then(function(r) { return r.json(); }).then(function(d) {
+        if (d && /^Action inconnue/.test(d.message || '')) { localStorage.removeItem('kwh_verrou'); location.replace(suite()); }
+      }).catch(function() {});
+      $('cxForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        $('cxBtn').disabled = true; $('cxBtn').textContent = 'Connexion…'; $('cxErreur').textContent = '';
+        function erreur(t) { $('cxBtn').disabled = false; $('cxBtn').textContent = 'Se connecter'; $('cxErreur').textContent = t; }
+        fetch(CONFIG.SCRIPT_URL + '?action=connexion&identifiant=' + encodeURIComponent($('cxId').value.trim()) + '&mdp=' + encodeURIComponent($('cxMdp').value.trim()))
+          .then(function(r) { return r.json(); })
+          .then(function(d) {
+            if (!d || !d.success) {
+              return erreur((d && d.message) || 'Connexion impossible.');
+            }
+            try { KwhSession.ouvrir(d); } catch (err) {}
+            if (!KwhSession.lire()) return erreur('Votre navigateur bloque le stockage : autorisez-le (ou quittez la navigation privée) pour rester connecté.');
+            location.replace(suite());
+          })
+          .catch(function() { erreur('Le serveur ne répond pas, réessayez dans un instant.'); });
+      });
+    })();
+  </script>
+</body>
+</html>

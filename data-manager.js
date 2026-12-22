@@ -1,6 +1,6 @@
 // ============================================================
-// data-manager.js — données du site (sans comptes)
-// - Tous les visiteurs voient les mêmes textes et thèmes (lecture seule)
+// data-manager.js — données du site (connexion : voir session.js)
+// - Toutes les personnes connectées voient les mêmes textes et thèmes (lecture seule)
 // - Navigation normale → cache du navigateur ; F5 → relecture du Sheet
 // - Les textes "(...)" sont EXCLUS de tousLesTextes (affichage)
 //   mais conservés dans tousLesTextesComplets (pour l'impression)

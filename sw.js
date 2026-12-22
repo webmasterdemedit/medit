@@ -4,7 +4,7 @@
 var CACHE = 'kwh-v1';
 self.addEventListener('install', function(e) {
   e.waitUntil(caches.open(CACHE).then(function(c) {
-    return c.addAll(['/medit/accueil.html', '/medit/header.html', '/medit/site.css', '/medit/config.js', '/medit/data-manager.js']).catch(function() {});
+    return c.addAll(['/medit/accueil.html', '/medit/connexion.html', '/medit/header.html', '/medit/session.js', '/medit/site.css', '/medit/config.js', '/medit/data-manager.js']).catch(function() {});
   }));
   self.skipWaiting();
 });

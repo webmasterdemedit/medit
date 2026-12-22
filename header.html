@@ -5,17 +5,10 @@
 <link rel="apple-touch-icon" href="/medit/icones/icone-192.png" />
 <script>
   // Application installable (Chrome / Edge : « Installer Kitab wa Hikmah ») + pages consultables sans internet
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612212009', { scope: '/medit/' }).catch(function() {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612221323', { scope: '/medit/' }).catch(function() {});
 </script>
-<link rel="stylesheet" href="/medit/site.css?v=202612212009" />
+<link rel="stylesheet" href="/medit/site.css?v=202612221323" />
 
-<script>
-  // Élève connecté à son espace (espace.html) sur cet appareil : le site lui reste fermé,
-  // il est renvoyé vers son espace (sauf si le code enseignant est présent).
-  try {
-    if (localStorage.getItem('espace_eleve') && !localStorage.getItem('code_classes')) location.replace('/medit/espace.html');
-  } catch (e) {}
-</script>
 <script>
   // Site simplifié : tout le site est épuré (pas d'en-tête, menus au survol des bords).
   // Sur un texte : mode lecture permanent. Sur l'accueil : on ouvre le dernier texte.
@@ -37,7 +30,9 @@
     try { Object.defineProperty(window, 'localStorage', { value: faux, configurable: true }); } catch (e) {}
     window._stockageBloque = true;
   })();
-
+</script>
+<script src="/medit/session.js?v=202612221323"></script>
+<script>
   (function() {
     try {
       var h = document.documentElement;
@@ -80,8 +75,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612212009'))
-    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612212009'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612221323'))
+    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612221323'); });
 }
 
 
@@ -401,6 +396,7 @@ document.addEventListener('DOMContentLoaded', function() {
   if (h.classList.contains('redirection-accueil')) { location.replace('/medit/accueil.html'); return; }
 
   synchroniserTextes();
+  var session = KwhSession.lire();
 
   // Loupe en haut à droite : recherche dans tous les textes
   if (!/^(registre|courriers)$/.test(h.getAttribute('data-page') || '')) {
@@ -415,7 +411,8 @@ document.addEventListener('DOMContentLoaded', function() {
   if (!/^(registre|courriers)$/.test(h.getAttribute('data-page') || '')) {
     var ici = decodeURIComponent(location.pathname), mh = document.createElement('nav');
     mh.className = 'menu-haut';
-    mh.innerHTML = [['/medit/accueil.html', 'Accueil'], ['/medit/thèmes.html', 'Thèmes'], ['/medit/accueil.html#derniers', 'Textes']].map(function(x, i) {
+    mh.innerHTML = [['/medit/accueil.html', 'Accueil'], ['/medit/thèmes.html', 'Thèmes'], ['/medit/accueil.html#derniers', 'Textes']]
+      .concat(session && session.role === 'etudiant' ? [['/medit/espace.html', 'Mon espace']] : []).map(function(x, i) {
       return '<a href="' + x[0] + '"' + (ici === x[0] && i === 0 ? ' class="actuel"' : '') + '>' + x[1] + '</a>';
     }).join('<span class="sep">·</span>');
     document.body.insertBefore(mh, document.body.firstChild);
@@ -427,7 +424,8 @@ document.addEventListener('DOMContentLoaded', function() {
   pied.innerHTML = '<div class="pied-site-orn">❧</div>'
     + '<div class="pied-site-ar">يُعَلِّمُهُمُ ٱلْكِتَٰبَ وَٱلْحِكْمَةَ</div>'
     + '<div class="pied-site-devise">« … il leur enseigne le Livre et la Sagesse » <span>Coran 62:2</span></div>'
-    + '<div class="pied-site-copie">© ' + new Date().getFullYear() + ' Kitab wa Hikmah</div>';
+    + '<div class="pied-site-copie">© ' + new Date().getFullYear() + ' Kitab wa Hikmah'
+    + (session ? ' · <a href="#" onclick="KwhSession.deconnecter(); return false">Se déconnecter</a>' : '') + '</div>';
   document.body.appendChild(pied);
 
   afficherSommaire();
