@@ -368,6 +368,10 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   (colonne « formation ») et la date d'inscription (colonne contenant « inscri »).
   **Cadre du jour** en haut (`afficherJour`, `situation`, chaque seconde) : date, état (cours à venir / en cours avec barre / terminé / pas de cours / vacances + reprise), compte à rebours,
   7 prochains jours, puis examens et réunion (dans les 60 jours) et prochaines vacances ; jours et heures lus dans `classe.horaires` ; caché si le script ne renvoie pas `agenda`.
+  **À rendre** (`afficherARendre`) : fiches sans note ; « Rendu, en attente de correction » = note `R`. Bouton « Envoyer mon devoir » (`ouvrirDevoir`) : photo (téléphone) ou fichiers
+  (photo, PDF, Word ; 6 max, 20 Mo ; photos réduites à 1800 px), message facultatif → POST `action=envoyerDevoir` (Code.gs `doPost`) : fichiers privés dans Mon Drive > « Devoirs rendus - Kitab wa Hikmah » > classe > élève
+  (jamais dans MES LIVRETS, lu par la synchro), ligne dans l'onglet **Devoirs**, fiche vide → `R` (une note déjà mise n'est jamais touchée). Sans `devoirs` dans la réponse du script : pas de bouton d'envoi.
+  **Mon calendrier** (`afficherCalendrier`) : un point par texte au jour où il est donné (réussi vert, à revoir rouge, à rendre rond vide doré, rendu doré, absent gris) ; clic = fenêtre avec les notes du jour (`ouvrirJour`).
   Salutation « Assalamou alaykoum Prénom ! » ; juste dessous, encadré « Rien que pour toi » = colonne S
   « personnelles » du Sheet Élèves (adaptations prévues pour l'élève), masqué si vide.
   En bas : bouton « Tout enregistrer en PDF » (+ anglais, arabe) → impression de toute
@@ -427,6 +431,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Documents d'un élève : sous la moyenne des évaluations, **moyenne de la classe** (`rangDansClasse` ;
   le rang est calculé mais retiré pour le moment). Tous les PDF signés : **encadré d'appréciation** juste avant les signatures
   (`encadreAppreciation`) ; en paysage, encadré à gauche et signatures à droite.
+- **`R` = rendu, pas encore corrigé** : mis tout seul quand l'élève envoie son devoir, ou tapé à la main (devoir papier) ; compté ni en note ni en absence.
+  Suivi : bouton « Devoirs rendus » avec pastille (`ouvrirDevoirs` : liens Drive, message, note + appréciation ; « Vu » pour un devoir sans fiche), liens « devoir » dans le tableau ; actions `getDevoirs`, `devoirVu`.
+  Fiche sans note : « À rendre » dans l'espace élève, mais encore « Absent » dans le Suivi et ses PDF.
 - PDF (relevé, bulletin, tableau des notes, bilan de classe, tableau) : en-tête
   « Programme Kitab wa Hikmah / École Va & Vie », année scolaire, fiche avec
   classe + enseignant et correcteur + horaires (Sheet Structure, via getEleves →

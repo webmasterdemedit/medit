@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612222143', false);
+    xhr.open('GET', '/medit/header.html?v=202612222226', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -67,6 +67,7 @@
         <!-- Boutons à droite, au besoin -->
         <aside class="suivi-outils">
           <button class="k-btn msg-btn" onclick="ouvrirMessages()">Messages <span class="msg-badge" id="msgBadge" hidden></span></button>
+          <button class="k-btn msg-btn" onclick="ouvrirDevoirs()">Devoirs rendus <span class="msg-badge" id="dvBadge" hidden></span></button>
           <button class="k-btn" id="btnAjouter" onclick="ajouter()" title="Raccourci : Ctrl + Maj + +  (ou Alt + +)">＋ Ajouter</button>
           <div id="outilsEleve" class="suivi-outils-eleve">
             <button class="k-btn" onclick="ouvrirLeconLivret()">＋ Leçon Madaniyya finie</button>
@@ -80,14 +81,15 @@
             <div><span class="nt-lettre nt-TB">TB</span> <span class="nt-lettre nt-B">B</span> <span class="nt-lettre nt-AB">AB</span> <span class="nt-lettre nt-P">P</span> <span class="nt-lettre nt-I">I</span> exercice (lettre)</div>
             <div><span class="nt-comp">Lu</span> <span class="nt-comp">Nl</span> non lu <span class="nt-comp">Nf</span> non fait (lecture)</div>
             <div><span class="nt-abs">Abs</span> absent</div>
+            <div><span class="nt-rendu">R</span> rendu, pas encore corrigé</div>
           </div>
         </aside>
       </div>
     </div>
   </div>
 
-  <script src="/medit/config.js?v=202612222143"></script>
-  <script src="/medit/data-manager.js?v=202612222143"></script>
+  <script src="/medit/config.js?v=202612222226"></script>
+  <script src="/medit/data-manager.js?v=202612222226"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -106,6 +108,7 @@
     //   Exercices   : mentions TB · B · AB · P · I → comptées par lettre + mention globale (lettre du milieu)
     //   Lectures    : Lu · Nl (non lu) · Nf (non fait) → comptées à part
     //   Absent      : Abs                     → compté à part
+    //   Rendu       : R (mis tout seul quand l'élève envoie son devoir) → en attente de correction, compté nulle part
     var LETTRES = { TB: 'Très bien', B: 'Bien', AB: 'Assez bien', P: 'Passable', I: 'Insuffisant' };
     var ORDRE_LETTRES = ['TB', 'B', 'AB', 'P', 'I'];
     var COMPETENCES = { Lu: 'Lu', Nl: 'Non lu', Nf: 'Non fait' };
@@ -169,7 +172,7 @@
       var alias = { 'TB': 'TB', 'T B': 'TB', 'TRES BIEN': 'TB', 'B': 'B', 'BIEN': 'B', 'AB': 'AB', 'A B': 'AB', 'ASSEZ BIEN': 'AB', 'P': 'P', 'PASSABLE': 'P', 'I': 'I', 'INSUFFISANT': 'I',
         'C': 'AB', 'AR': 'I', 'A REVOIR': 'I',   // anciens signes
         'LU': 'Lu', 'LUE': 'Lu', 'L': 'Lu',
-        'NL': 'Nl', 'NON LU': 'Nl', 'NON LUE': 'Nl', 'NF': 'Nf', 'NON FAIT': 'Nf', 'NON FAITE': 'Nf', 'ABS': 'ABS', 'ABSENT': 'ABS', 'ABSENTE': 'ABS' };
+        'NL': 'Nl', 'NON LU': 'Nl', 'NON LUE': 'Nl', 'NF': 'Nf', 'NON FAIT': 'Nf', 'NON FAITE': 'Nf', 'ABS': 'ABS', 'ABSENT': 'ABS', 'ABSENTE': 'ABS', 'R': 'R', 'RENDU': 'R', 'RENDUE': 'R' };
       if (alias[u]) return alias[u];
       var x = parseFloat(t.replace(',', '.'));
       if (!isNaN(x) && /^\d+([.,]\d+)?$/.test(t)) return String(Math.max(0, Math.min(20, x))).replace('.', ',');
@@ -182,6 +185,7 @@
       if (LETTRES[n]) return 'lettre';
       if (COMPETENCES[n]) return 'comp';
       if (n === 'ABS') return 'abs';
+      if (n === 'R') return 'rendu';
       if (/^\d/.test(n)) return 'note';
       return 'autre';
     }
@@ -193,6 +197,7 @@
       if (t === 'lettre') return '<span class="nt-lettre nt-' + n + '">' + n + '</span>';
       if (t === 'comp') return '<span class="nt-comp">' + COMPETENCES[n] + '</span>';
       if (t === 'abs') return '<span class="nt-abs">Absent</span>';
+      if (t === 'rendu') return '<span class="nt-rendu">Rendu</span>';
       return esc(n);
     }
     // Évaluations : moyenne des notes chiffrées seulement
@@ -383,7 +388,7 @@
         var aRenvoyer = appliquerDonnees(res[0].eleves, res[0].classes, res[1].impressions);
         ecrireCacheSuivi({ date: new Date().toISOString(), eleves: eleves, classes: infosClasses, impressions: res[1].impressions });
         etatSuivi('');
-        chargerMessagesSuivi();
+        chargerMessagesSuivi(); chargerDevoirs();
         if (dejaAffiche) afficherQuandLibre(); else { remplirFiltres(); lireFiltresUrl(); afficher(); }
         setTimeout(function() { aRenvoyer.reduce(function(p, e) { return p.then(function() { return majOuCreer(e).catch(function() {}); }); }, Promise.resolve()); }, 1500);
       }).catch(function(err) {
@@ -396,6 +401,63 @@
         registre.innerHTML = '<div class="k-vide"><h2>Le script Google ne répond pas pour le moment</h2>'
           + '<p>' + esc((err && err.message) || '') + '</p><button class="k-btn" onclick="location.reload()">Réessayer</button></div>';
       });
+    }
+
+    // ---------------- Devoirs rendus (photos et fichiers envoyés depuis l'espace élève, rangés dans le Drive) ----------------
+    var DEVOIRS = [];
+    function chargerDevoirs() {
+      return appelEcole('getDevoirs').then(function(d) {
+        if (!d || !d.success) return;
+        var neuf = JSON.stringify(d.devoirs) !== JSON.stringify(DEVOIRS); DEVOIRS = d.devoirs || [];
+        // Devoir arrivé depuis l'ouverture de la page : sa fiche passe à « Rendu »
+        DEVOIRS.forEach(function(v) { var e = v.ficheId && trouver(v.ficheId); if (e && !normaliserNote(e.note)) e.note = 'R'; });
+        majBadgeDevoirs();
+        if (neuf) { afficherQuandLibre(); if (document.getElementById('dvListe') && !document.activeElement.closest('#dvListe')) ouvrirDevoirs(true); }
+      }).catch(function() {});
+    }
+    // À corriger : la fiche n'a pas encore de note ; sans fiche, jusqu'au bouton « Vu »
+    function devoirsACorriger() {
+      return DEVOIRS.filter(function(v) { var e = v.ficheId && trouver(v.ficheId); return e ? ['vide', 'rendu'].indexOf(typeNote(e.note)) !== -1 : !v.vu; })
+        .sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
+    }
+    function majBadgeDevoirs() { var n = devoirsACorriger().length; dvBadge.hidden = !n; dvBadge.textContent = n; }
+    function liensFichiers(v) {
+      var l = v.fichiers.filter(function(u) { return /^https:\/\//.test(u); });
+      return l.map(function(u, i) { return '<a class="r-devoir" href="' + esc(u) + '" target="_blank" rel="noopener" title="Ouvrir le devoir de l\'élève">devoir' + (l.length > 1 ? ' ' + (i + 1) : '') + '</a>'; }).join(' ');
+    }
+    function liensDevoir(ficheId) { return DEVOIRS.filter(function(v) { return v.ficheId === ficheId; }).map(function(v) { return ' ' + liensFichiers(v); }).join(''); }
+    function ouvrirDevoirs(rafraichi) {
+      var l = devoirsACorriger();
+      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">devoirs à corriger<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div><div id="dvListe">'
+        + (l.length ? l.map(function(v) {
+          var e = v.ficheId && trouver(v.ficheId);
+          return '<div class="dv-ligne" data-id="' + esc(v.id) + '"><div class="dv-info"><b>' + esc(affNom(v.eleve, ' ')) + '</b> · ' + esc(libClasse(classeDe(v.eleve) || v.classe)) + ' · ' + esc(dateFr(v.date))
+            + '<div>' + esc(sansNum(v.titre)) + ' ' + liensFichiers(v) + '</div>' + (v.message ? '<p>« ' + esc(v.message) + ' »</p>' : '') + '</div>'
+            + (e ? '<input class="dv-note" placeholder="Note" aria-label="Note"><input class="dv-appr" placeholder="Appréciation" aria-label="Appréciation" value="' + esc(e.appreciation || '') + '"><button class="k-btn" onclick="noterDevoir(this)">Enregistrer</button>'
+              : '<button class="k-btn" onclick="devoirVu(this)">Vu</button>') + '</div>';
+        }).join('') : '<p class="suivi-vide">Aucun devoir en attente.</p>') + '</div></div>';
+      if (!rafraichi) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function noterDevoir(b) {
+      var div = b.closest('.dv-ligne'), v = DEVOIRS.filter(function(x) { return x.id === div.dataset.id; })[0], e = trouver(v.ficheId);
+      var note = normaliserNote(div.querySelector('.dv-note').value), appr = div.querySelector('.dv-appr').value.trim();
+      if (!note || note === 'R') { afficherAvis('Écrivez une note.'); div.querySelector('.dv-note').focus(); return; }
+      b.disabled = true;
+      majOuCreer(Object.assign({}, e, { note: note, appreciation: appr })).then(function(d) {
+        if (!d || !d.success) throw new Error((d && d.message) || 'réessayez');
+        e.note = note; e.appreciation = appr;
+        var l = lireImpressions(); l.forEach(function(x) { if (x.id === e.id) { x.note = note; x.appreciation = appr; } }); ecrireImpressions(l);
+        div.remove(); if (!devoirsACorriger().length) ouvrirDevoirs(true);
+        majBadgeDevoirs(); afficherQuandLibre(); afficherAvis('Enregistré.');
+      }).catch(function(err) { b.disabled = false; afficherAvis('Note non enregistrée : ' + err.message + '.'); });
+    }
+    function devoirVu(b) {
+      var div = b.closest('.dv-ligne'), v = DEVOIRS.filter(function(x) { return x.id === div.dataset.id; })[0];
+      b.disabled = true;
+      appelEcole('devoirVu', { id: v.id }).then(function(d) {
+        if (!d || !d.success) throw new Error();
+        v.vu = true; div.remove(); if (!devoirsACorriger().length) ouvrirDevoirs(true); majBadgeDevoirs();
+      }).catch(function() { b.disabled = false; afficherAvis('Non enregistré : réessayez.'); });
     }
 
     // ---------------- Messages famille ↔ enseignant ----------------
@@ -458,7 +520,7 @@
       }).catch(function() { afficherAvis('Message non envoyé : le script Google ne répond pas.'); });
     }
     // Notification : on regarde les nouveaux messages au chargement, puis toutes les 2 minutes
-    setInterval(function() { if (codeClasses() && document.visibilityState === 'visible') chargerMessagesSuivi(); }, 120000);
+    setInterval(function() { if (codeClasses() && document.visibilityState === 'visible') { chargerMessagesSuivi(); chargerDevoirs(); } }, 120000);
 
     // ---------------- Filtres dans l'adresse de la page ----------------
     // ?classe=C17&eleve=…&texte=…&niveau=…&theme=… : F5 ou un favori redonne la même vue
@@ -569,7 +631,7 @@
           + '<td class="r-eleve">' + filtreLien('fEleve', e.eleve, esc(affNom(e.eleve))) + '</td>'
           + '<td>' + (e.theme ? filtreLien('fTheme', e.theme, '<span class="k-theme"><span class="d">#</span>' + esc(e.theme) + '</span>') : '') + '</td>'
           + '<td>' + filtreLien('fTexte', e.texteId, esc(sansNum(e.titre)))
-          +   (estLivret(e) ? '' : ' <a class="r-ouvrir" href="/medit/texte.html?id=' + encodeURIComponent(e.texteId) + '" target="_blank" title="Ouvrir le texte">↗</a>') + '</td>'
+          +   (estLivret(e) ? '' : ' <a class="r-ouvrir" href="/medit/texte.html?id=' + encodeURIComponent(e.texteId) + '" target="_blank" title="Ouvrir le texte">↗</a>' + liensDevoir(e.id)) + '</td>'
           + '<td class="r-doux">' + filtreLien('fNiveau', e.niveau, esc(e.niveau)) + '</td>'
           + (estLivret(e) ? caseLivret(e)
             : '<td><input class="r-note nt-' + typeNote(e.note) + ' nt-' + esc(normaliserNote(e.note)) + '" value="' + esc(e.note || '') + '" placeholder="…" onchange="enregistrerNote(this)"></td>')
@@ -630,7 +692,7 @@
       var l = lireImpressions(); l.forEach(function(x) { if (x.id === e.id) { x.note = e.note; x.appreciation = e.appreciation; } }); ecrireImpressions(l);
       majOuCreer(e).then(function(d) {
         tr.classList.remove('r-envoi'); tr.classList.toggle('r-erreur', !(d && d.success));
-        if (d && d.success) { afficherAvis('Enregistré.'); majCompte(); majLigne(tr, e); }
+        if (d && d.success) { afficherAvis('Enregistré.'); majCompte(); majLigne(tr, e); majBadgeDevoirs(); }
         else afficherAvis('Note non enregistrée : ' + ((d && d.message) || 'le script Google ne répond pas') + '.');
       }).catch(function() { tr.classList.remove('r-envoi'); tr.classList.add('r-erreur'); afficherAvis('Note non enregistrée : le script Google ne répond pas.'); });
     }
