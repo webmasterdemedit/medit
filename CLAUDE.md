@@ -288,6 +288,16 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Pages autonomes restées ouvertes (rien de privé) : presentation*.html, aide*.html, fiche-suivi.html.
 - Étapes suivantes : 2. espace étudiant intégré ; 3. inscription + abonnement mensuel ; 4. finitions (exercices enregistrés, progression, certificat).
 
+## Blog public (`rappels.html`) — essai
+
+- Ouvert à tous, **sans connexion** : seulement les rappels (genre `rappel`, publiés), un par texte (niveau le plus haut). **Rien de l'enseignement** : ni niveau, ni n° de chapitre,
+  ni exercices, vocabulaire, livret, impression. Seul lien : bouton « Espace élève » en haut à droite (→ connexion.html ; « Mon espace » si déjà connecté).
+- Page autonome (styles dedans ; ni header.html, ni session.js, ni site.css) ; `qcf.js` pour les versets. Données : action publique `rappels` de Code.gs V9 (`actionRappels`, cache 5 min ;
+  ne renvoie que id, titre, thème, date, tags, texte et les images utilisées). Copie gardée : localStorage `kwh_blog`. Tant que V9 n'est pas installé : aperçu pour l'administrateur connecté (`apercuAdmin`, à retirer ensuite).
+- Adresses : `?t=post_…` (article), `?theme=…`, `?tag=…`. Liste : date à gauche, thème, titre, extrait, tags, image. Partage : WhatsApp, Telegram, Facebook, X, lien, « Créer une image » (1080 × 1350, phrase
+  au choix ou sélectionnée). Aperçu des liens partagés : le même pour tous (`icones/partage.png`), les réseaux ne lisent pas le JavaScript.
+- `index.html` renvoie toujours à l'accueil connecté : à basculer vers le blog quand l'essai est accepté.
+
 ## Organisation
 
 - `data-manager.js` : mêmes données pour toutes les personnes connectées (getTextesTous + getThemes, cache).
