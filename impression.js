@@ -795,6 +795,8 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
   var MOT_MUSHAF = 4, MOT_ARABE = 2;
   function motsMushaf(ref) {   // {2:43:6} · {2:32:2-8} · {2:32} · {96:4-5} · {page:313} · {cadre:20:17-23} · {293:ﲌ ﲭ}
     var m, P = MOT_MUSHAF / 2;   // renvoie des équivalents déjà pondérés
+    // Signes simplifiés : même temps que le vrai texte ({…:simple}, {grand:35:1-45} = {cadre:35:1-45})
+    ref = ref.replace(/:simple$/, '').replace(/^grand:/, 'cadre:').replace(/^(cadre:\d+):(\d+)$/, '$1:$2-$2');
     if ((m = ref.match(/^page:\d+(?::(\d+)-(\d+))?$/))) return (m[1] ? (m[2] - m[1] + 1) * 10 : 150) * P;
     if ((m = ref.match(/^cadre:\d+:(\d+)-(\d+)$/))) return (m[2] - m[1] + 1) * 12 * P;
     if ((m = ref.match(/^\d+:(\d+)-(\d+)$/))) return (m[2] - m[1] + 1) * 12 * P;

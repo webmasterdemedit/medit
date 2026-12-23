@@ -112,7 +112,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 
 - **Temps d'application estimé** (impression.js, accord donné) : équivalents « mot lu » ÷ 14 par minute ; mot français 1, mot arabe 2,
   mot isolé du Mushaf (`{2:43:6}`, cases `tab:`) 4, passage suivi (verset entier 12 mots, page 150, cadre 12/ligne) 2 par mot ; les codes
-  (`tab:`, `/`, `{…}`) ne comptent pas ; recopier `c:` 28 par mot (≈ 2 min), pointillés `pnt:` 14 par mot (≈ 1 min).
+  (`tab:`, `/`, `{…}`) ne comptent pas ; codes `:simple` et `{grand:…}` comptés comme le vrai texte ; recopier `c:` 28 par mot (≈ 2 min), pointillés `pnt:` 14 par mot (≈ 1 min).
 - Ligne du bas : « Auteur : W. Khan. Écrit [date et heure de création du fichier], imprimé [date] à [heure]. n°post_… ».
 - Le nom du site est « Kitab wa Hikmah » partout (titres d'onglet, pied de page, partage) ; plus de « Qiraat ».
 - **Site d'auteur** : aucune mention de Va & Vie sur les pages publiques (accueil, offre, livret : éditeur = Kitab wa Hikmah), sauf la signature sous les impressions et le point de retrait des commandes. Restent internes : Suivi, Courriers, presentation.html.
