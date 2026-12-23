@@ -10,7 +10,7 @@
 
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612231310', false);
+    xhr.open('GET', '/medit/header.html?v=202612231330', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) {
@@ -42,13 +42,13 @@
 
 
 
-  <script src="/medit/config.js?v=202612231310"></script>
-  <script src="/medit/data-manager.js?v=202612231310"></script>
-  <script src="/medit/qcf.js?v=202612231310"></script>
-  <script src="/medit/impression.js?v=202612231310"></script>
-  <script src="/medit/couverture.js?v=202612231310"></script>
-  <script src="/medit/carnet.js?v=202612231310"></script>
-  <script src="/medit/cartes-textes.js?v=202612231310"></script>
+  <script src="/medit/config.js?v=202612231330"></script>
+  <script src="/medit/data-manager.js?v=202612231330"></script>
+  <script src="/medit/qcf.js?v=202612231330"></script>
+  <script src="/medit/impression.js?v=202612231330"></script>
+  <script src="/medit/couverture.js?v=202612231330"></script>
+  <script src="/medit/carnet.js?v=202612231330"></script>
+  <script src="/medit/cartes-textes.js?v=202612231330"></script>
 
   <script>
     var toutesLesReponses = {};
@@ -56,6 +56,7 @@
     var niveauEtudiant = 0;
     var nomEtudiant = '';
     var categorieActuelle = '';
+    var livretActuel = '';      // page d'un livret (?livret=…)
     var themesData = {};
 
     var CHAMPS_RESERVES = {
@@ -392,6 +393,7 @@
     function chargerTheme() {
       var params = new URLSearchParams(window.location.search);
       categorieActuelle = params.get('cat') || '';
+      livretActuel = params.get('livret') || '';
 
       if (!categorieActuelle) {
         document.getElementById('enteteTheme').innerHTML = `
@@ -464,7 +466,7 @@
 
     function afficherTheme() {
       var textesFiltres = textesData.filter(function(p) {
-        return (p.categorie || 'Sans catégorie') === categorieActuelle;
+        return (p.categorie || 'Sans catégorie') === categorieActuelle && (!livretActuel || p.livret === livretActuel);
       });
 
       textesFiltres.sort(function(a, b) {
@@ -481,7 +483,7 @@
           <div class="vide-textes" style="margin-top:20px;">
             <span class="icone">◈</span>
             <h4>Aucun texte</h4>
-            <p>Ce thème ne contient pas encore de textes accessibles à votre niveau.</p>
+            <p>${livretActuel ? 'Ce livret' : 'Ce thème'} ne contient pas encore de textes.</p>
             <a href="/medit/thèmes.html" style="display:inline-block;margin-top:12px;padding:8px 20px;background:transparent;border:1px solid var(--border);text-decoration:none;color:var(--text-secondary);">Retour aux thèmes</a>
           </div>
         `;
@@ -496,6 +498,12 @@
       textesFiltres.forEach(function(texte) {
         if (estTexteValide(texte.id)) validees++;
       });
+
+      if (livretActuel) {
+        afficherTeteLivret(totalTextes, validees);
+        afficherTextes(textesFiltres);
+        return;
+      }
 
       var themeInfo = themesData[categorieActuelle] || {};
       var description = themeInfo.description || 'Ce thème explore les thèmes de ' + categorieActuelle + ' à travers ' + totalTextes + ' textes.';
@@ -547,29 +555,45 @@
         return;
       }
 
-      // Thème divisé en livrets (dossiers du thème) : un bloc par livret, puis les textes hors livret
-      var groupes = groupesLivrets(textes), avecLivrets = groupes.some(function(g) { return g.livret; });
-      container.innerHTML = '<div class="section-textes"><h3 class="k-section">' + (avecLivrets ? 'Les livrets' : 'Sommaire des textes') + '</h3>'
-        + groupes.map(function(g) {
-          if (!avecLivrets) return sommaireNiveaux(g.textes);
-          return '<section class="th-livret" data-livret="' + echapperHtml(g.livret) + '">' + teteLivret(g) + sommaireNiveaux(g.textes, true) + '</section>';
-        }).join('') + '</div>';
-      CartesTextes.remplirVignettes(textes, container);
+      // Page d'un livret (?livret=…) : ses chapitres seulement
+      if (livretActuel) {
+        container.innerHTML = '<div class="section-textes"><h3 class="k-section">Les chapitres</h3>' + sommaireNiveaux(textes, true) + '</div>';
+        CartesTextes.remplirVignettes(textes, container);
+        return;
+      }
+      // Thème divisé en livrets (dossiers du thème) : leurs couvertures, puis les textes hors livret
+      var groupes = groupesLivrets(textes), livrets = groupes.filter(function(g) { return g.livret; });
+      var hors = groupes.filter(function(g) { return !g.livret; }).map(function(g) { return g.textes; })[0] || [];
+      container.innerHTML = (livrets.length ? '<div class="section-textes"><h3 class="k-section">Les livrets</h3><div class="th-livrets">' + livrets.map(carteLivret).join('') + '</div></div>' : '')
+        + (hors.length ? '<div class="section-textes"><h3 class="k-section">' + (livrets.length ? 'Autres textes' : 'Sommaire des textes') + '</h3>' + sommaireNiveaux(hors) + '</div>' : '');
+      CartesTextes.remplirVignettes(hors, container);
       if (typeof remplirCouvertures === 'function') remplirCouvertures(container);
-      // ?livret=… (lien de la bande d'un texte) : on descend jusqu'à ce livret
-      var voulu = new URLSearchParams(location.search).get('livret');
-      if (voulu) container.querySelectorAll('.th-livret').forEach(function(s) { if (s.getAttribute('data-livret') === voulu) s.scrollIntoView(); });
     }
 
-    function teteLivret(g) {
-      var nb = g.textes.length, compte = nb + ' chapitre' + (nb > 1 ? 's' : '');
-      if (!g.livret) return '<div class="th-livret-tete"><div><h4>Autres textes</h4><p>' + nb + ' texte' + (nb > 1 ? 's' : '') + ' hors livret</p></div></div>';
-      var cmd = lienCommande(categorieActuelle, g.livret), f = lienFeuilleter(categorieActuelle, g.livret);
-      return '<div class="th-livret-tete"><a class="th-couv" href="' + echapperHtml(cmd || f) + '">'
-        + htmlCouv({ cat: categorieActuelle, livret: g.livret, titre: g.livret, couleur: (themesData[categorieActuelle] || {}).couleur }) + '</a>'
-        + '<div><h4>' + echapperHtml(g.livret) + '</h4><p>' + compte + '</p>'
+    function couvLivret(livret) {
+      return htmlCouv({ cat: categorieActuelle, livret: livret, titre: livret, couleur: (themesData[categorieActuelle] || {}).couleur, bas: '#' + categorieActuelle });
+    }
+    function nbChapitres(n) { return n + ' chapitre' + (n > 1 ? 's' : ''); }
+
+    // Sur la page du thème : la couverture, cliquable → page du livret
+    function carteLivret(g) {
+      return '<a class="th-livret" href="' + lienPageLivret(categorieActuelle, g.livret) + '">' + couvLivret(g.livret)
+        + '<span class="th-livret-nom">' + echapperHtml(g.livret) + '</span><span class="th-livret-nb">' + nbChapitres(g.textes.length) + '</span></a>';
+    }
+
+    // En-tête de la page d'un livret
+    function afficherTeteLivret(nb, validees) {
+      var cmd = lienCommande(categorieActuelle, livretActuel), zone = document.getElementById('enteteTheme');
+      zone.innerHTML = '<div class="th-livret-tete"><div class="th-couv">' + couvLivret(livretActuel) + '</div><div>'
+        + '<h1>' + echapperHtml(livretActuel) + '</h1>'
+        + '<p>' + nbChapitres(nb) + (validees ? ' · ' + validees + ' validé' + (validees > 1 ? 's' : '') : '') + '</p>'
         + (cmd ? '<a class="k-btn" href="' + echapperHtml(cmd) + '" target="_blank" rel="noopener">Commander</a> ' : '')
-        + '<a class="k-btn" href="' + f + '">Feuilleter le livret</a></div></div>';
+        + '<a class="k-btn" href="' + lienFeuilleter(categorieActuelle, livretActuel) + '">Feuilleter le livret</a></div></div>';
+      remplirCouvertures(zone);
+      var retour = document.querySelector('.page-theme .btn-retour');
+      retour.href = '/medit/thème.html?cat=' + encodeURIComponent(categorieActuelle);
+      retour.textContent = '← #' + categorieActuelle;
+      document.title = livretActuel + ' - Kitab wa Hikmah';
     }
 
     // Division par niveau, comme le sommaire des livrets ; dans un livret, seulement s'il a plusieurs niveaux

@@ -224,12 +224,16 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Champ `livret` de chaque texte (colonne AF de Textes). RAPPELS / COURS : leurs dossiers sont des thèmes, pas des livrets.
 - Outils communs dans data-manager.js : `cleLivret` (« Thème » ou « Thème//Livret »), `groupesLivrets`, `comparerLivrets` (ordre des noms, hors livret à la fin).
   Même texte à plusieurs niveaux = même thème + **même livret** + même titre.
-- thème.html : un bloc par livret (couverture, Feuilleter/Commander) puis « Autres textes » ; `&livret=…` descend au livret. Page texte : bande thème · livret,
-  menu et flèches limités au livret, couverture du livret en bas (aucune pour un texte hors livret d'un thème divisé). Accueil : une couverture par livret.
+- **Couverture** = image `couverture` (ou `cover`) du dossier du livret (ou du thème sans livret) : au format A4 en hauteur → couverture entière telle quelle ;
+  autre format → illustration du cadre, titre écrit par le site ; aucune → couverture composée (images des textes). `couvertureDossier`, `chargerCouverture`
+  (data-manager.js), `remplirCouvertures` ; aussi en 1re page du livret imprimé (`.couv-image`). Données : colonne N « Livrets » de Thèmes (`livrets: [{nom, couverture}]`).
+- thème.html : les couvertures des livrets, cliquables, **sans leurs chapitres**, puis « Autres textes » ; **page d'un livret** = `thème.html?cat=…&livret=…`
+  (`lienPageLivret` : couverture, Commander/Feuilleter, chapitres). livret.html = le livret à feuilleter/imprimer. Page texte : bande thème · livret,
+  menu et flèches limités au livret, couverture du livret en bas (aucune pour un texte hors livret d'un thème divisé). Accueil : une couverture par livret → sa page.
   livret.html : `?cat=Thème&livret=Nom` ou `themes=A|B//Livret|C//` (« C// » = hors livret). creer-livret : une case par livret.
   Commande : `LIVRETS_COMMANDE['Thème//Livret']`. Suivi : filtre Livret (livret où le texte est rangé aujourd'hui), « tout le livret » dans l'ajout pour
   une classe, progression et bulletin par livret. Espace élève : « Mes textes » et bulletin par livret. `impression.js` inchangé (pas de livret sur les feuilles).
-- Scripts (« texte GS » V28 `dossiersDuTheme_`, `dossiersTextes_` ; « th gs » V3 ; Code.gs V7) : à remplacer ensemble. Un texte retiré puis remis reprend
+- Scripts (« texte GS » V28 `dossiersDuTheme_`, `dossiersTextes_` ; « th gs » V4 ; Code.gs V8). Un texte retiré puis remis reprend
   son ancien `post_…` (`idAncien_`, propriété `ancien_<fichier>`), donc ses notes. 1re synchro complète automatique (`STRUCTURE_LUE`).
 
 ## Synchronisation avec le Drive

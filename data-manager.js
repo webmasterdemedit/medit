@@ -58,6 +58,22 @@ function groupesLivrets(liste) {
     (liste || []).forEach(function(t) { var l = t.livret || ''; (g['/' + l] = g['/' + l] || { livret: l, textes: [] }).textes.push(t); });
     return Object.keys(g).map(function(k) { return g[k]; }).sort(function(a, b) { return comparerLivrets(a.livret, b.livret); });
 }
+// Couverture : l'image « couverture » du dossier du livret, ou du thème si aucun livret n'est demandé ('' = couverture composée par le site)
+function couvertureDossier(themes, cat, livret) {
+    var t = (themes || []).filter(function(x) { return x.titre === cat; })[0] || {};
+    if (!livret) return t.couverture || '';
+    return ((t.livrets || []).filter(function(l) { return l.nom === livret; })[0] || {}).couverture || '';
+}
+// Charge l'image → { url, entiere } ; entiere = format A4 en hauteur (vraie couverture, montrée telle quelle), sinon simple illustration
+function chargerCouverture(url) {
+    return new Promise(function(ok) {
+        if (!url) { ok(null); return; }
+        var im = new Image();
+        im.onload = function() { ok({ url: url, entiere: Math.abs(im.naturalWidth / im.naturalHeight - 210 / 297) < 0.035 }); };
+        im.onerror = function() { ok(null); };
+        im.src = url;
+    });
+}
 
 // Compatibilité : il n'y a plus de comptes
 function getIdUtilisateur() { return 'visiteur'; }

@@ -16,7 +16,7 @@
        Le livret est découpé en vraies pages A4 par le script :
        chaque page porte son en-tête et son numéro.
        ============================================================ -->
-  <link rel="stylesheet" href="/medit/page-livret.css?v=202612231310" />
+  <link rel="stylesheet" href="/medit/page-livret.css?v=202612231330" />
 </head>
 <body>
 
@@ -36,11 +36,11 @@
   </div>
   <div id="mesure"></div>
 
-  <script src="/medit/config.js?v=202612231310"></script>
-  <script src="/medit/session.js?v=202612231310"></script>
-  <script src="/medit/data-manager.js?v=202612231310"></script>
-  <script src="/medit/qcf.js?v=202612231310"></script>
-  <script src="/medit/impression.js?v=202612231310"></script>
+  <script src="/medit/config.js?v=202612231330"></script>
+  <script src="/medit/session.js?v=202612231330"></script>
+  <script src="/medit/data-manager.js?v=202612231330"></script>
+  <script src="/medit/qcf.js?v=202612231330"></script>
+  <script src="/medit/impression.js?v=202612231330"></script>
 
   <script>
     // ============================================================
@@ -383,7 +383,9 @@
           if (k >= textes.length) {
             promesseImages.then(function(images) {
               var polices = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
-              polices.then(function() { assembler(cat, infoTheme, complets, images || {}); });
+              // Couverture : l'image « couverture » du dossier (livret ou thème demandé)
+              Promise.all([chargerCouverture(seul[0] ? couvertureDossier(data.themes, seul[0], seul[1]) : ''), polices])
+                .then(function(r) { assembler(cat, infoTheme, complets, images || {}, r[0]); });
             });
             return;
           }
@@ -404,7 +406,7 @@
     // ============================================================
     // ASSEMBLAGE
     // ============================================================
-    async function assembler(cat, info, textes, images) {
+    async function assembler(cat, info, textes, images, couverture) {
       livretEl.innerHTML = '';
       pages = [];
       var mesure = document.getElementById('mesure');
@@ -466,13 +468,14 @@
       var bandeCouv = '<div class="c-bande"><span class="cb-signature">Kitab wa Hikmah</span>'
         + listeThemes.map(function(x) { return ' <span class="cb-sep">·</span> <span class="cb-theme">' + esc(x) + '</span>'; }).join('')
         + ' <span class="cb-sep">·</span> <span class="cb-niveau">' + esc(mentionNiveau || texteNiveaux) + '</span></div>';
-      pageSimple('couv', bandeCouv + '<div class="couv-cadre">'
+      if (couverture && couverture.entiere) pageSimple('couv couv-image', '<img src="' + esc(couverture.url) + '" alt="">');
+      else pageSimple('couv', bandeCouv + '<div class="couv-cadre">'
         + '<div><div class="c-auteur-haut">' + esc(AUTEUR) + '</div><div class="c-collection">' + esc(COLLECTION) + '</div></div>'
         + '<div>'
         +   '<div class="c-fleuron">❦</div>'
         +   '<div class="c-titre">' + titreHtml + '</div>'
         +   (sousTitreAutoHtml ? '<div class="c-sous-titre">' + sousTitreAutoHtml + '</div>' : '')
-        +   (info.couverture ? '<img class="c-image" src="' + esc(info.couverture) + '" alt="">' : '<div class="c-filet"></div>')
+        +   (couverture ? '<img class="c-image" src="' + esc(couverture.url) + '" alt="">' : '<div class="c-filet"></div>')
         +   (mentionNiveau ? '<div class="c-niveaux-mention">' + esc(mentionNiveau) + '</div>' : '')
         +   '<div class="c-niveaux">' + esc(serie) + '</div>'
         + '</div>'
