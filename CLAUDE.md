@@ -99,7 +99,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - **Accueil en deux parties** (`remplirPartie`, gabarit `<template id="accGabarit">`) : d'abord **« Rappels »** (textes `genre` = rappel : dossier RAPPELS du Drive,
   colonne AE de Textes / M de Thèmes, renvoyée par Code.gs), grand titre vert, phrase d'auteur + verset 51:55, « Le dernier rappel » en tête comme une page de livre,
   puis tous les cadres calculés sur les rappels seuls (éphéméride et vocable seulement ici) ; ensuite **« Les cours »** (tout le reste), mêmes cadres. Sans rappel, la partie est masquée. Dans les rappels, le cadre « Les livrets » devient « Les thèmes » (nuage comme thèmes.html, liens vers thème.html) ; livrets seulement dans les cours ; plus de cadre « Les thèmes · où j'en suis » (retiré des deux parties) ; tout en bas, bouton « Commander un livret » → creer-livret.html.
-- **Accueil = `accueil.html`** (`index.html` et l'ancienne adresse `textes.html` y renvoient ; `data-page="accueil"`) : bande verte fixe à gauche (seulement « Kitab wa Hikmah » ; menu Accueil · Thèmes · Textes en haut, hors bande, comme ailleurs),
+- **Accueil = `accueil.html`** (réservé aux personnes connectées ; l'ancienne adresse `textes.html` y renvoie ; `data-page="accueil"`) : bande verte fixe à gauche (seulement « Kitab wa Hikmah » ; menu Accueil · Thèmes · Textes en haut, hors bande, comme ailleurs),
   Deux cadres d'images en fondu (#accDiapo1 colonne droite, #accDiapo2 rangée du bas) : images tirées des lignes `img:` des textes via chargerImagesTheme, changent toutes les ~2 s ; clic = ouvre le texte ; cadres masqués s'il n'y a aucune image.
   en-tête avec date grégorienne + hégirienne ; à gauche « Les derniers textes » (filtre par #thème, défile dans son cadre, cadre
   collant en grand écran) ; à droite : Ces 7 derniers jours (nombre, proportion par thème, liste), En chiffres (textes, thèmes,
@@ -262,7 +262,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 
 ## Connexion et verrouillage (projet e-learning, étape 1)
 
-- **Tout le site est fermé sans connexion** ; le verrou est dans le script Google (`SITE_VERROUILLE` de Code.gs, `verrou_` au début de `doGet`) :
+- **Tout le site est fermé sans connexion, sauf le blog** (action `rappels`) ; le verrou est dans le script Google (`SITE_VERROUILLE` de Code.gs, `verrou_` au début de `doGet`) :
   sans jeton valable, réponse `{ success: false, connexion: true }` pour toutes les actions sauf `connexion`, `espaceEleve`,
   `messagesFamille`, `envoyerFamille` (qui vérifient elles-mêmes). Dépôt public : ne jamais y mettre de texte, de nom d'élève ni de code.
 - `connexion.html` : identifiant + mot de passe → `action=connexion` → jeton signé 30 jours. Comptes : `admin` + code secret (administrateur) ;
@@ -288,15 +288,15 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 - Pages autonomes restées ouvertes (rien de privé) : presentation*.html, aide*.html, fiche-suivi.html.
 - Étapes suivantes : 2. espace étudiant intégré ; 3. inscription + abonnement mensuel ; 4. finitions (exercices enregistrés, progression, certificat).
 
-## Blog public (`rappels.html`) — essai
+## Blog public = première page du site (`index.html`, adresse `/medit/`)
 
 - Ouvert à tous, **sans connexion** : seulement les rappels (genre `rappel`, publiés), un par texte (niveau le plus haut). **Rien de l'enseignement** : ni niveau, ni n° de chapitre,
   ni exercices, vocabulaire, livret, impression. Seul lien : bouton « Espace élève » en haut à droite (→ connexion.html ; « Mon espace » si déjà connecté).
 - Page autonome (styles dedans ; ni header.html, ni session.js, ni site.css) ; `qcf.js` pour les versets. Données : action publique `rappels` de Code.gs V9 (`actionRappels`, cache 5 min ;
-  ne renvoie que id, titre, thème, date, tags, texte et les images utilisées). Copie gardée : localStorage `kwh_blog`. Tant que V9 n'est pas installé : aperçu pour l'administrateur connecté (`apercuAdmin`, à retirer ensuite).
+  ne renvoie que id, titre, thème, date, tags, texte et les images utilisées). Copie gardée : localStorage `kwh_blog`.
 - Adresses : `?t=post_…` (article), `?theme=…`, `?tag=…`. Liste : date à gauche, thème, titre, extrait, tags, image. Partage : WhatsApp, Telegram, Facebook, X, lien, « Créer une image » (1080 × 1350, phrase
   au choix ou sélectionnée). Aperçu des liens partagés : le même pour tous (`icones/partage.png`), les réseaux ne lisent pas le JavaScript.
-- `index.html` renvoie toujours à l'accueil connecté : à basculer vers le blog quand l'essai est accepté.
+- `rappels.html` (première adresse) y renvoie. L'accueil connecté reste `accueil.html` (départ de l'application installée ; liens « Accueil » des pages connectées, jamais `index.html`).
 
 ## Organisation
 
