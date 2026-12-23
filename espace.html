@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — Kitab wa Hikmah</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/medit/config.js?v=202612231347"></script>
-  <script src="/medit/session.js?v=202612231347"></script>
-  <script src="/medit/data-manager.js?v=202612231347"></script>
+  <script src="/medit/config.js?v=202612231413"></script>
+  <script src="/medit/session.js?v=202612231413"></script>
+  <script src="/medit/data-manager.js?v=202612231413"></script>
   <style>
     :root { --vert: #2d6a4f; --vert-f: #1f4d39; --or: #9a7b3c; --or-c: #e0c27a; --encre: #1a1712; --doux: #7a705f; --filet: #d9d2c3;
       --rouge-p: #f2d3cb; --rouge: #b5503c; --gris-p: #f0ebe0; }
@@ -117,6 +117,7 @@
     .liv-nom { font: 600 20px/1.2 "Cormorant SC", serif; color: var(--vert); }
     .chapitres { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin-top: 10px; }
     .chap { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 13px; background: var(--gris-p); color: var(--doux); }
+    button.chap { border: 0; padding: 0; font-family: inherit; cursor: pointer; }
     .chap.ok { background: var(--vert); color: #fff; }
     .chap.encours { box-shadow: inset 0 0 0 1.5px var(--or); color: var(--or); background: #fff; }
     .grande-piste { height: 7px; background: var(--gris-p); margin: 8px 0 4px; }
@@ -357,15 +358,14 @@
     var LETTRES = { TB: 'Très bien', B: 'Bien', AB: 'Assez bien', P: 'Passable', I: 'Insuffisant' }, COMP = { LU: 'Lu', NL: 'Non lu', NF: 'Non fait' };
     function norm(v) {
       var t = String(v == null ? '' : v).trim(); if (!t) return '';
-      if (t.indexOf('|') !== -1) return t;
       var u = t.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[.\s]+/g, ' ').trim();
-      var al = { 'TRES BIEN': 'TB', 'BIEN': 'B', 'ASSEZ BIEN': 'AB', 'PASSABLE': 'P', 'INSUFFISANT': 'I', 'C': 'AB', 'AR': 'I', 'A REVOIR': 'I', 'NON LU': 'NL', 'NON FAIT': 'NF', 'ABSENT': 'ABS', 'ABSENTE': 'ABS', 'RENDU': 'R', 'RENDUE': 'R' };
+      var al = { 'TRES BIEN': 'TB', 'BIEN': 'B', 'ASSEZ BIEN': 'AB', 'PASSABLE': 'P', 'INSUFFISANT': 'I', 'C': 'AB', 'AR': 'I', 'A REVOIR': 'I', 'NON LU': 'NL', 'NON FAIT': 'NF', 'ABSENT': 'ABS', 'ABSENTE': 'ABS', 'RENDU': 'R', 'RENDUE': 'R', 'VALIDE': 'V', 'VALIDEE': 'V' };
       return al[u] || u.replace('.', ',');
     }
     // Fiche sans note = à rendre ; R = rendue, pas encore corrigée
     function etat(note) {   // ok · revoir · abs · arendre · rendu
       var n = norm(note);
-      if (!n) return 'arendre'; if (n === 'R') return 'rendu'; if (n === 'ABS') return 'abs';
+      if (!n) return 'arendre'; if (n === 'R') return 'rendu'; if (n === 'V') return 'ok'; if (n === 'ABS') return 'abs';
       if (LETTRES[n]) return n === 'I' ? 'revoir' : 'ok';
       if (COMP[n]) return n === 'LU' ? 'ok' : 'revoir';
       var x = parseFloat(n.replace(',', '.'));
@@ -375,7 +375,7 @@
     function groupe(note) { var e = etat(note); return e === 'arendre' || e === 'rendu' ? 'attente' : e; }   // graphique et bulletin
     function libNote(note) {
       var n = norm(note);
-      if (!n) return 'À rendre'; if (n === 'R') return 'Rendu'; if (n === 'ABS') return 'Absent';
+      if (!n) return 'À rendre'; if (n === 'R') return 'Rendu'; if (n === 'V') return 'Validé'; if (n === 'ABS') return 'Absent';
       if (LETTRES[n]) return LETTRES[n];
       if (COMP[n]) return COMP[n];
       return n + ' / 20';
@@ -724,7 +724,8 @@
       $('perso').innerHTML = perso ? '<span>Rien que pour toi</span>' + esc(perso).replace(/\n/g, '<br>') : '';
       $('classeLib').textContent = (MOI.classe && MOI.classe.nom ? MOI.classe.nom : el.classe || '') + ' · mes progrès dans les leçons';
       afficherJour();
-      var fiches = FICHES, livrets = mesLivrets();
+      // Chapitres d'un livret : seulement dans « Mes livrets », pas dans le relevé, le bulletin ni les chiffres
+      var fiches = FICHES.filter(function(e) { return !ficheDeLivret(e); }), livrets = mesLivrets();
 
       // Tuiles
       var notes = fiches.map(function(e) { var x = parseFloat(norm(e.note).replace(',', '.')); return /^\d/.test(norm(e.note)) ? x : null; }).filter(function(x) { return x !== null; });
@@ -742,7 +743,7 @@
 
       afficherARendre(); afficherCalendrier();
       afficherMesTextes();
-      $('graph').innerHTML = graphique(fiches);
+      $('graph').innerHTML = graphique(FICHES);
       $('themes').innerHTML = blocThemes(fiches);
       $('cadreLivrets').hidden = !livrets.length;
       $('mesLivrets').innerHTML = livrets.map(blocLivret).join('');
@@ -842,11 +843,15 @@
       }).join('');
     }
 
-    // Mes livrets : ceux dont j'ai reçu au moins un chapitre ; une case par chapitre
+    // Fiche donnée par un livret : id « liv_… » (« imp_…_ » + 5 signes : les toutes premières), texte rangé dans un livret
+    function ficheDeLivret(e) {
+      return /^liv_|^imp_\d+_[a-z0-9]{5}$/.test(e.id) && TEXTES.some(function(t) { return t.livret && String(t.id) === String(e.texteId); });
+    }
+    // Mes livrets : ceux que mon enseignant m'a donnés ; une case par chapitre, verte quand il est validé
     function mesLivrets() {
-      var recus = {}, l = {};
-      FICHES.forEach(function(e) { recus[e.texteId] = e; });
-      TEXTES.forEach(function(t) { if (t.livret && recus[t.id]) l[cleLivret(t)] = true; });
+      var recus = {}, donnes = {}, l = {};
+      FICHES.forEach(function(e) { recus[e.texteId] = e; if (ficheDeLivret(e)) donnes[e.texteId] = true; });
+      TEXTES.forEach(function(t) { if (donnes[t.id]) l[cleLivret(t)] = true; });
       return Object.keys(l).sort(trierThemes).map(function(k) {
         var num = function(t) { var x = parseFloat(t.titre); return isNaN(x) ? Infinity : x; };
         var ch = unSeulParNiveau(TEXTES.filter(function(t) { return cleLivret(t) === k; }))
@@ -859,9 +864,11 @@
       var cases = l.chapitres.map(function(t, i) {
         var e = l.recus[t.id], fait = e && ['ok', 'revoir'].indexOf(etat(e.note)) !== -1 && ['NL', 'NF'].indexOf(norm(e.note)) === -1, m = String(t.titre).match(/^\s*(\d+)(\.\d+)?\s/);
         if (fait) faits++; else if (e && !encours) encours = sansNum(t.titre);
-        return '<div class="chap' + (fait ? ' ok' : e ? ' encours' : '') + '" title="' + esc(sansNum(t.titre)) + '">' + (m ? (m[2] ? 'r' : m[1]) : i + 1) + '</div>';
+        // Chapitre reçu : un clic ouvre le texte
+        return '<' + (e ? 'button onclick="ouvrirTexte(\'' + esc(encodeURIComponent(t.id)) + '\')"' : 'div') + ' class="chap' + (fait ? ' ok' : e ? ' encours' : '') + '" title="' + esc(sansNum(t.titre)) + (fait ? ' · validé' : e ? ' · en cours' : '') + '">'
+          + (m ? (m[2] ? 'r' : m[1]) : i + 1) + '</' + (e ? 'button' : 'div') + '>';
       }).join('');
-      return '<div class="liv"><div class="liv-nom">' + esc(l.nom) + '</div><div class="sous">' + faits + ' chapitre' + (faits > 1 ? 's' : '') + ' sur ' + l.chapitres.length
+      return '<div class="liv"><div class="liv-nom">' + esc(l.nom) + '</div><div class="sous">' + faits + ' chapitre' + (faits > 1 ? 's' : '') + ' validé' + (faits > 1 ? 's' : '') + ' sur ' + l.chapitres.length
         + (encours ? ' · en cours : <b>' + esc(encours) + '</b>' : faits === l.chapitres.length ? ' · terminé, bravo !' : '') + '</div>'
         + '<div class="grande-piste"><span style="width:' + (faits / l.chapitres.length * 100) + '%"></span></div><div class="chapitres">' + cases + '</div></div>';
     }

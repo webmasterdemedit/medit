@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612231347', false);
+    xhr.open('GET', '/medit/header.html?v=202612231413', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -88,8 +88,8 @@
     </div>
   </div>
 
-  <script src="/medit/config.js?v=202612231347"></script>
-  <script src="/medit/data-manager.js?v=202612231347"></script>
+  <script src="/medit/config.js?v=202612231413"></script>
+  <script src="/medit/data-manager.js?v=202612231413"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -114,15 +114,16 @@
     var COMPETENCES = { Lu: 'Lu', Nl: 'Non lu', Nf: 'Non fait' };
 
     // ---------------- Livrets : un chapitre après l'autre ----------------
-    // Donner un livret = donner son premier chapitre (fiche de mode « livret ») ; quand cette fiche reçoit une note,
-    // le chapitre suivant est donné tout seul (suiteLivret). Clé : cleLivret (« Thème » ou « Thème//Livret »).
+    // Livret = dossier rangé dans un thème, jamais le thème lui-même. Le donner = donner son premier chapitre
+    // (fiche de mode « livret », id « liv_… » lu par espace.html) ; quand ce chapitre est validé (note « V »),
+    // le chapitre suivant est donné tout seul (suiteLivret). Clé : « Thème//Livret ».
     var MODE_LIVRET = 'livret';
-    function enLivret(e) { return e.mode === MODE_LIVRET; }
+    function enLivret(e) { return e.mode === MODE_LIVRET && !!livretDe(e); }
     // Chapitres dans l'ordre, sans les textes archivés ; un texte à plusieurs niveaux = un seul chapitre (niveau le plus haut)
     function chapitresLivret(cle) {
       return trierDansCategorie(unSeulParNiveau(textes.filter(function(t) { return t.statut !== 'archive' && cleLivret(t) === cle; })));
     }
-    function nomLivret(cle) { return cle.split('//')[1] || '#' + cle; }
+    function nomLivret(cle) { return cle.split('//')[1]; }
     function numChapitre(t, i) { var m = String(t.titre || '').match(/^\s*(\d+)(\.\d+)?\s/); return m ? (m[2] ? 'Rév.' : m[1]) : String(i + 1); }
     // Fiches d'un élève dans un livret, par texte (la dernière si un texte a été donné deux fois)
     function fichesLivret(el, cle) {
@@ -130,12 +131,12 @@
       toutes.filter(function(e) { return e.eleve === el && cleFiche(e) === cle; }).sort(ordreChrono).forEach(function(e) { f[e.texteId] = e; });
       return f;
     }
-    // Chapitre fait : une note, une lettre ou Lu (ni vide, ni Abs, R, Nl, Nf)
-    function chapitreFait(e) { var n = e ? normaliserNote(e.note) : '', t = typeNote(n); return t === 'note' || t === 'lettre' || n === 'Lu'; }
-    // Livrets d'un élève : ceux dont il a au moins une fiche (un thème sans livret ne compte que s'il a été donné en livret)
+    // Chapitre fait : validé, ou texte noté à part (note, lettre, Lu)
+    function chapitreFait(e) { var n = e ? normaliserNote(e.note) : '', t = typeNote(n); return t === 'valide' || t === 'note' || t === 'lettre' || n === 'Lu'; }
+    // Livrets d'un élève ou d'une classe : ceux qui ont été donnés
     function livretsDe(liste) {
       var l = {};
-      liste.forEach(function(e) { if (enLivret(e) || livretDe(e)) l[cleFiche(e)] = true; });
+      liste.forEach(function(e) { if (enLivret(e)) l[cleFiche(e)] = true; });
       return Object.keys(l).filter(function(k) { return chapitresLivret(k).length; }).sort(function(a, b) { return a.localeCompare(b, 'fr', { numeric: true }); });
     }
     function etatLivret(el, cle) {
@@ -144,7 +145,7 @@
       return { chapitres: ch, fiches: f, faits: faits, encours: encours, dernier: dernier, commence: Object.keys(f).length > 0 };
     }
     function ficheChapitre(el, t, date) {
-      return { id: 'imp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), date: date.toISOString(), compte: 'enseignant', eleve: el, classe: classeDe(el),
+      return { id: 'liv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), date: date.toISOString(), compte: 'enseignant', eleve: el, classe: classeDe(el),
         texteId: String(t.id), titre: t.titre || '', theme: t.categorie || '', niveau: String(t.niveau == null ? '' : t.niveau), mode: MODE_LIVRET, note: '', appreciation: '' };
     }
     // Premier chapitre à donner (à partir de tel chapitre) : null si le livret est déjà en cours ou entièrement donné
@@ -154,7 +155,7 @@
       var i = Math.max(0, et.chapitres.findIndex(function(t) { return String(t.id) === String(depuis || ''); }));
       return et.chapitres.slice(i).filter(function(t) { return !et.fiches[t.id]; })[0] || null;
     }
-    // Une fiche de livret vient d'être notée : le chapitre suivant pas encore donné arrive
+    // Un chapitre de livret vient d'être validé : le chapitre suivant pas encore donné arrive
     function suiteLivret(e) {
       if (!enLivret(e) || !chapitreFait(e)) return;
       var cle = cleFiche(e), ch = chapitresLivret(cle), i = ch.findIndex(function(t) { return String(t.id) === String(e.texteId); });
@@ -164,7 +165,7 @@
       var neuve = ficheChapitre(e.eleve, t, new Date());
       enregistrerLignes([neuve]);
       afficherQuandLibre();
-      afficherAvis('Note enregistrée. Chapitre suivant donné : ' + sansNum(t.titre) + '.');
+      afficherAvis('Validé. Chapitre suivant donné : ' + sansNum(t.titre) + '.');
     }
 
     function normaliserNote(v) {
@@ -174,7 +175,7 @@
       var alias = { 'TB': 'TB', 'T B': 'TB', 'TRES BIEN': 'TB', 'B': 'B', 'BIEN': 'B', 'AB': 'AB', 'A B': 'AB', 'ASSEZ BIEN': 'AB', 'P': 'P', 'PASSABLE': 'P', 'I': 'I', 'INSUFFISANT': 'I',
         'C': 'AB', 'AR': 'I', 'A REVOIR': 'I',   // anciens signes
         'LU': 'Lu', 'LUE': 'Lu', 'L': 'Lu',
-        'NL': 'Nl', 'NON LU': 'Nl', 'NON LUE': 'Nl', 'NF': 'Nf', 'NON FAIT': 'Nf', 'NON FAITE': 'Nf', 'ABS': 'ABS', 'ABSENT': 'ABS', 'ABSENTE': 'ABS', 'R': 'R', 'RENDU': 'R', 'RENDUE': 'R' };
+        'NL': 'Nl', 'NON LU': 'Nl', 'NON LUE': 'Nl', 'NF': 'Nf', 'NON FAIT': 'Nf', 'NON FAITE': 'Nf', 'ABS': 'ABS', 'ABSENT': 'ABS', 'ABSENTE': 'ABS', 'V': 'V', 'VALIDE': 'V', 'VALIDEE': 'V', 'R': 'R', 'RENDU': 'R', 'RENDUE': 'R' };
       if (alias[u]) return alias[u];
       var x = parseFloat(t.replace(',', '.'));
       if (!isNaN(x) && /^\d+([.,]\d+)?$/.test(t)) return String(Math.max(0, Math.min(20, x))).replace('.', ',');
@@ -187,6 +188,7 @@
       if (COMPETENCES[n]) return 'comp';
       if (n === 'ABS') return 'abs';
       if (n === 'R') return 'rendu';
+      if (n === 'V') return 'valide';
       if (/^\d/.test(n)) return 'note';
       return 'autre';
     }
@@ -199,6 +201,7 @@
       if (t === 'lettre') return '<span class="nt-lettre nt-' + n + '">' + n + '</span>';
       if (t === 'comp') return '<span class="nt-comp">' + COMPETENCES[n] + '</span>';
       if (t === 'abs') return '<span class="nt-abs">Absent</span>';
+      if (t === 'valide') return '<span class="ok">Validé</span>';
       if (t === 'rendu') return '<span class="nt-rendu">Rendu</span>';
       return esc(n);
     }
@@ -281,6 +284,7 @@
     function numerosFiches() {
       var carte = carteTypes(), compteurs = {}, num = {};
       toutes.slice().sort(ordreChrono).forEach(function(e) {
+        if (enLivret(e)) return;   // chapitre de livret : validé ou non, sans numéro
         var t = typeFiche(e, carte); if (!t) return;
         var c = compteurs[e.eleve] = compteurs[e.eleve] || {};
         c[t] = (c[t] || 0) + 1;
@@ -438,7 +442,7 @@
           var e = v.ficheId && trouver(v.ficheId);
           return '<div class="dv-ligne" data-id="' + esc(v.id) + '"><div class="dv-info"><b>' + esc(affNom(v.eleve, ' ')) + '</b> · ' + esc(libClasse(classeDe(v.eleve) || v.classe)) + ' · ' + esc(dateFr(v.date))
             + '<div>' + esc(sansNum(v.titre)) + ' ' + liensFichiers(v) + '</div>' + (v.message ? '<p>« ' + esc(v.message) + ' »</p>' : '') + '</div>'
-            + (e ? '<input class="dv-note" placeholder="Note" aria-label="Note"><input class="dv-appr" placeholder="Appréciation" aria-label="Appréciation" value="' + esc(e.appreciation || '') + '"><button class="k-btn" onclick="noterDevoir(this)">Enregistrer</button>'
+            + (e ? (enLivret(e) ? '<input type="hidden" class="dv-note" value="V">' : '<input class="dv-note" placeholder="Note" aria-label="Note">') + '<input class="dv-appr" placeholder="Appréciation" aria-label="Appréciation" value="' + esc(e.appreciation || '') + '"><button class="k-btn" onclick="noterDevoir(this)">' + (enLivret(e) ? 'Valider' : 'Enregistrer') + '</button>'
               : '<button class="k-btn" onclick="devoirVu(this)">Vu</button>') + '</div>';
         }).join('') : '<p class="suivi-vide">Aucun devoir en attente.</p>') + '</div></div>';
       if (!rafraichi) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -609,7 +613,7 @@
     // Une ligne enregistrée : on met juste à jour son type (Évaluation, Exercice…), sans toucher aux autres cases
     function majLigne(tr, e) {
       var inf = numerosFiches().num[e.id], td = tr.querySelector('.r-typefiche');
-      if (td) { td.textContent = libType(inf); td.className = 'r-typefiche' + (inf ? ' tf-' + inf.type : ''); }
+      if (td) { td.textContent = enLivret(e) ? 'Livret' : libType(inf); td.className = 'r-typefiche' + (inf ? ' tf-' + inf.type : ''); }
     }
     function afficher() {
       var liste = filtrees();
@@ -640,7 +644,7 @@
       liste.forEach(function(e) {
         var inf = N.num[e.id];
         html += '<tr data-id="' + esc(e.id) + '">'
-          + '<td class="r-typefiche' + (inf ? ' tf-' + inf.type : '') + '">' + esc(libType(inf)) + '</td>'
+          + '<td class="r-typefiche' + (inf ? ' tf-' + inf.type : '') + '">' + (enLivret(e) ? 'Livret' : esc(libType(inf))) + '</td>'
           + '<td class="r-date">' + esc(dateFr(e.date, true)) + '</td>'
           + '<td class="r-doux">' + filtreLien('fClasse', e.classe, esc(e.classe || '')) + '</td>'
           + '<td class="r-eleve">' + filtreLien('fEleve', e.eleve, esc(affNom(e.eleve))) + '</td>'
@@ -649,7 +653,7 @@
           + '<td>' + filtreLien('fTexte', e.texteId, esc(sansNum(e.titre)))
           +   ' <a class="r-ouvrir" href="/medit/texte.html?id=' + encodeURIComponent(e.texteId) + '" target="_blank" title="Ouvrir le texte">↗</a>' + liensDevoir(e.id) + '</td>'
           + '<td class="r-doux">' + filtreLien('fNiveau', e.niveau, esc(e.niveau)) + '</td>'
-          + '<td><input class="r-note nt-' + typeNote(e.note) + ' nt-' + esc(normaliserNote(e.note)) + '" value="' + esc(e.note || '') + '" placeholder="' + (enLivret(e) ? 'en cours' : '…') + '" onchange="enregistrerNote(this)"></td>'
+          + '<td>' + (enLivret(e) ? choixLivret(e) : '<input class="r-note nt-' + typeNote(e.note) + ' nt-' + esc(normaliserNote(e.note)) + '" value="' + esc(e.note || '') + '" placeholder="…" onchange="enregistrerNote(this)">') + '</td>'
           + '<td><input class="r-appr" value="' + esc(e.appreciation || '') + '" placeholder="…" onchange="enregistrerNote(this)"></td>'
           + '<td><button class="r-suppr" title="Supprimer" onclick="supprimer(\'' + esc(e.id) + '\')">×</button></td>'
           + '</tr>';
@@ -683,12 +687,21 @@
     function cleNom(n) { return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
     function trouver(id) { for (var i = 0; i < toutes.length; i++) if (toutes[i].id === id) return toutes[i]; return null; }
 
+    // Chapitre de livret : En cours / Validé (plus ce qui y est déjà : rendu, ancienne note)
+    function choixLivret(e) {
+      var n = normaliserNote(e.note), choix = [['', 'En cours'], ['V', 'Validé']];
+      if (n && n !== 'V') choix.push([n, n === 'R' ? 'Rendu' : n]);
+      return '<select class="r-note r-valide nt-' + typeNote(n) + '" onchange="enregistrerNote(this)" aria-label="Chapitre">' + choix.map(function(c) {
+        return '<option value="' + esc(c[0]) + '"' + (c[0] === n ? ' selected' : '') + '>' + esc(c[1]) + '</option>';
+      }).join('') + '</select>';
+    }
+
     function enregistrerNote(champ) {
       var tr = champ.closest('tr'), e = trouver(tr.getAttribute('data-id')); if (!e) return;
       e.appreciation = (tr.querySelector('.r-appr').value || '').trim();
       var champNote = tr.querySelector('.r-note');
       e.note = champNote.value = normaliserNote(champNote.value);
-      champNote.className = 'r-note nt-' + typeNote(e.note) + ' nt-' + e.note;
+      champNote.className = 'r-note ' + (enLivret(e) ? 'r-valide ' : '') + 'nt-' + typeNote(e.note) + ' nt-' + e.note;
       tr.classList.add('r-envoi');
       // Copie de ce navigateur à jour aussi (si la fiche n'est pas encore arrivée dans le Sheet)
       var l = lireImpressions(); l.forEach(function(x) { if (x.id === e.id) { x.note = e.note; x.appreciation = e.appreciation; } }); ecrireImpressions(l);
@@ -729,9 +742,7 @@
       var groupes = [];
       Object.keys(parTheme).sort(function(a, b) { return a.localeCompare(b, 'fr'); }).forEach(function(th) {
         groupesLivrets(parTheme[th]).forEach(function(g) {
-          // entier : clé du livret à donner chapitre après chapitre (pas pour les textes hors livret d'un thème divisé)
-          var cle = cleLivret({ categorie: th, livret: g.livret }), divise = !g.livret && parTheme[th].some(function(t) { return t.livret; });
-          groupes.push({ theme: th + (g.livret ? ' · ' + g.livret : ''), entier: !divise && chapitresLivret(cle).length > 1 ? cle : '',
+          groupes.push({ theme: th + (g.livret ? ' · ' + g.livret : ''), entier: g.livret && g.textes.some(function(t) { return t.statut !== 'archive'; }) ? cleLivret(g.textes[0]) : '',   // clé du livret à donner
             textes: g.textes.sort(function(a, b) { return String(a.titre).localeCompare(String(b.titre), 'fr', { numeric: true }); }) });
         });
       });
@@ -755,9 +766,10 @@
     function ouvrirAjout() {
       var el = fEleve.value, cl = el ? classeDe(el) : fClasse.value;
       var groupes = textesParTheme();
-      var optTextes = '<optgroup label="Livret entier, un chapitre après l\'autre">' + groupes.filter(function(g) { return g.entier; }).map(function(g) {
-        return '<option value="livret:' + esc(g.entier) + '">Livret · ' + esc(g.theme) + '</option>';
-      }).join('') + '</optgroup>' + groupes.map(function(g) {
+      var livrets = groupes.filter(function(g) { return g.entier; });
+      var optTextes = (livrets.length ? '<optgroup label="Livrets (un chapitre après l\'autre)">' + livrets.map(function(g) {
+        return '<option value="livret:' + esc(g.entier) + '">Livret · ' + esc(nomLivret(g.entier)) + '</option>';
+      }).join('') + '</optgroup>' : '') + groupes.map(function(g) {
         return '<optgroup label="' + esc(g.theme) + '">' + g.textes.map(function(t) {
           return '<option value="' + esc(t.id) + '">' + esc(sansNum(t.titre)) + '</option>';
         }).join('') + '</optgroup>';
@@ -778,7 +790,7 @@
         +   '<label data-texte>Note <input id="aNote" placeholder="15, TB, Lu, Abs…"></label>'
         +   '<label class="large" data-texte>Appréciation <input id="aAppr"></label>'
         + '</div>'
-        + '<p class="suivi-option" id="aInfoLivret" hidden>L\'élève reçoit ce chapitre ; le suivant est donné tout seul dès que vous le notez.</p>'
+        + '<p class="suivi-option" id="aInfoLivret" hidden>L\'élève reçoit ce chapitre ; le suivant est donné tout seul dès que vous le mettez « Validé ».</p>'
         + '<div class="suivi-encart-actions"><button class="k-btn bi-ok" onclick="enregistrerAjout()">Enregistrer</button></div>'
         + '</div>';
     }
@@ -970,7 +982,7 @@
     // ---------------- PDF pour la classe ----------------
     // Tableau des notes : élèves en lignes, textes en colonnes (paysage)
     function tableauNotesClasse() {
-      var c = classeChoisie(), noms = elevesDeClasse(c), tx = textesDeLaClasse(c), toutesC = lignesClasse(c);
+      var c = classeChoisie(), noms = elevesDeClasse(c), tx = textesDeLaClasse(c, true), toutesC = lignesHorsLivret(c);
       if (!tx.length) { alert('Aucune fiche enregistrée pour la classe ' + c + '.'); return; }
       var carte = carteTypes(), cpt = {};
       var etiquettes = tx.map(function(t) {
@@ -1117,8 +1129,8 @@
 
     // Relevé de notes : document au style de l'impression, à enregistrer en PDF
     function releveDeNotes() {
-      var el = fEleve.value, lignes = lignesEleve();
-      if (!lignes.length) { alert('Aucune impression pour cet élève.'); return; }
+      var el = fEleve.value, lignes = lignesEleve().filter(function(e) { return !enLivret(e); });   // les livrets ont leur PDF
+      if (!lignes.length) { alert('Aucune fiche notée hors livret pour cet élève.'); return; }
       var N = numerosFiches();
       var corps = lignes.slice().sort(ordreChrono).map(function(e) {
         return '<tr><td class="tf">' + esc(libType(N.num[e.id])) + '</td><td class="d">' + esc(dateFr(e.date, true)) + '</td>'
@@ -1144,13 +1156,10 @@
         return '<tr><td class="c">' + esc(numChapitre(t, i)) + '</td><td' + (e ? ' class="fait"' : '') + '>' + esc(ar ? ar[1] : sansNum(t.titre)) + (ar ? ' <span class="ar">' + esc(ar[2]) + '</span>' : '') + '</td>'
           + '<td class="d">' + (e ? esc(dateFr(e.date, true)) : '') + '</td><td class="n">' + (!e ? '' : normaliserNote(e.note) ? afficherNote(e) : '<span class="encours">En cours</span>') + '</td><td class="a">' + esc((e && e.appreciation) || '') + '</td></tr>';
       }).join('');
-      var bl = bilanLettres(l), rc = resumeCompetences(l);
-      var synthese = '<table class="synthese"><thead><tr><th>Chapitres faits</th><th>Avancement</th><th>Évaluations</th><th>Exercices</th><th>Lectures</th></tr></thead><tbody><tr>'
-        + '<td><b>' + et.faits + ' / ' + nb + '</b><div class="t">' + (et.encours ? 'en cours : ' + esc(sansNum(et.encours.titre)) : et.faits === nb ? 'livret terminé' : '') + '</div></td>'
+      var synthese = '<table class="synthese"><thead><tr><th>Chapitres validés</th><th>Avancement</th><th>En cours</th></tr></thead><tbody><tr>'
+        + '<td><b>' + et.faits + ' / ' + nb + '</b></td>'
         + '<td class="cbarre">' + barreSimple(et.faits / nb) + '<div class="t">' + Math.round(et.faits / nb * 100) + ' % du livret</div></td>'
-        + '<td><b>' + fmtMoyenne(moyenne(l)) + '</b></td>'
-        + '<td>' + (bl.mention ? mentionHtml(l) + '<div class="t">' + esc(bl.texte) + '</div>' : '—') + '</td>'
-        + '<td>' + (rc.texte ? esc(rc.texte) + '<div class="t">' + esc(rc.detail) + '</div>' : '—') + '</td></tr></tbody></table>';
+        + '<td>' + (et.encours ? esc(sansNum(et.encours.titre)) : et.faits === nb ? '<span class="ok">Livret terminé</span>' : '—') + '</td></tr></tbody></table>';
       documentPdf(nomLivret(cle), affNom(el, ' ') + ' - Livret ' + nomLivret(cle), ficheEleve(el, periodeDe(l)),
         '<th>N°</th><th>Chapitre</th><th>Donné le</th><th>Résultat</th><th>Appréciation</th>', corps,
         synthese + SIGNATURES_ELEVE, { compact: true, classe: ' large-a' + (nb > 18 ? ' long' : '') });   // jusqu'à une trentaine de chapitres sur une page
@@ -1159,13 +1168,13 @@
     function livretClassePdf(cle) {
       var c = classeChoisie(), noms = elevesDeClasse(c), nb = chapitresLivret(cle).length;
       var corps = noms.map(function(nom, i) {
-        var et = etatLivret(nom, cle), l = Object.keys(et.fiches).map(function(k) { return et.fiches[k]; });
+        var et = etatLivret(nom, cle);
         return '<tr><td class="c">' + (i + 1) + '</td><td><b>' + esc(affNom(nom, ' ')) + '</b></td><td class="n">' + (et.commence ? '<b>' + et.faits + ' / ' + nb + '</b>' : '—') + '</td>'
           + '<td class="cbarre" style="width:18%">' + barreSimple(et.faits / nb) + '</td><td>' + (et.encours ? esc(sansNum(et.encours.titre)) : et.commence && et.faits === nb ? '<span class="ok">Terminé</span>' : '—') + '</td>'
-          + '<td class="n">' + fmtMoy(moyenne(l)) + '</td><td class="n">' + mentionHtml(l) + '</td><td class="d">' + (et.dernier ? esc(dateFr(et.dernier, true)) : '—') + '</td></tr>';
+          + '<td class="d">' + (et.dernier ? esc(dateFr(et.dernier, true)) : '—') + '</td></tr>';
       }).join('');
       documentPdf(nomLivret(cle), libClasse(c) + ' - Livret ' + nomLivret(cle), ficheClasse(c, '—'),
-        '<th>N°</th><th>Élève</th><th>Chapitres</th><th>Avancement</th><th>En cours</th><th>Éval. /20</th><th>Exercices</th><th>Dernière fiche</th>', corps,
+        '<th>N°</th><th>Élève</th><th>Chapitres validés</th><th>Avancement</th><th>En cours</th><th>Dernière fiche</th>', corps,
         SIGNATURES_CLASSE, { compact: true });
     }
 

@@ -419,13 +419,12 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 
 ## Notation (suivi des élèves)
 
-- **Donner un livret** (`MODE_LIVRET`, remplace l'ancien suivi « Méthode Madaniyya » chapitre / lecture pratique, entièrement retiré ; ses lignes
-  `livret_madaniyya` restent dans le Sheet, masquées) : « Ajouter » → « Livret · … » (élève : chapitre de départ au choix ; classe : case « Livret entier, un chapitre
-  après l'autre »). L'élève reçoit **une** fiche, mode `livret` (colonne mode d'Impressions) ; dès qu'elle est notée (note, lettre ou Lu ; pas Abs, R, Nl, Nf),
-  `suiteLivret` donne le chapitre suivant pas encore reçu, daté du jour. Un texte donné seul n'entraîne pas la suite. Un thème sans dossier peut être donné en livret.
-  Chapitre en cours sans note = « En cours », jamais « Absent » ; hors de « Fiches non reçues » et du compte de fiches du bilan (chacun son rythme).
-  PDF « Livret · nom » sous le tableau : élève (une ligne par chapitre, date, résultat, appréciation, synthèse, 1 page) et classe (où en est chacun).
-  Espace élève : cadre « Mes livrets » (une case par chapitre).
+- **Donner un livret** (`MODE_LIVRET` ; remplace l'ancien suivi « Méthode Madaniyya », dont les lignes `livret_madaniyya` restent dans le Sheet, masquées) :
+  livret = **sous-dossier d'un thème seulement**, jamais un thème. « Ajouter » → « Livret · … » (élève : chapitre de départ au choix ; classe : case « Livret entier »).
+  L'élève reçoit **une** fiche (mode `livret`, id `liv_…`) ; dans le tableau du Suivi, sa case Note est un choix **En cours / Validé** (note `V`, `choixLivret`) ;
+  « Validé » donne le chapitre suivant (`suiteLivret`). Jamais « Absent ». Ces fiches sont hors du relevé, du tableau des notes, des fiches non reçues ; elles ont leur
+  PDF « Livret · nom » (élève : une ligne par chapitre, 1 page ; classe : où en est chacun). Un texte donné seul n'entraîne pas la suite.
+  Espace élève (`ficheDeLivret`) : **pas** dans le relevé, le bulletin ni les chiffres, seulement le cadre « Mes livrets » : tous les numéros de chapitre, vert = validé.
 
 - Une seule case « Note », reconnue automatiquement, **jamais de conversion** :
   Évaluations = note /20 → moyenne /20 ; Exercices = mentions TB · B · AB · P (passable) · I (insuffisant) (anciens C → AB, AR → I) →
