@@ -386,7 +386,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   (colonne « formation ») et la date d'inscription (colonne contenant « inscri »).
   **Cadre du jour** en haut (`afficherJour`, `situation`, toutes les 20 s) : date, état (cours à venir / en cours / terminé / pas de cours / vacances + reprise), sans compte à rebours (retiré à la demande),
   7 prochains jours, puis examens et réunion (dans les 60 jours) et prochaines vacances ; jours et heures lus dans `classe.horaires` ; caché si le script ne renvoie pas `agenda`.
-  **À lire, à réviser** (`afficherALire`) : chapitre de livret en cours, jamais « À rendre » ni bouton d'envoi (« À réviser » pour un chapitre `05.1`).
+  **Ordre** : jour, **à faire** (`.a-faire` : cadres pleins, « À rendre » vert et « À lire, à réviser » doré, volontairement plus voyants que le reste), **Mes livrets** en pleine largeur
+  (n/total, barre, numéros, 3 dernières appréciations), puis « Mon relevé de notes · textes » avec « Mes textes » juste dessous (même colonne).
+  **À lire, à réviser** (`afficherALire`, bouton « Lire / Réviser le chapitre ») : chapitre de livret en cours, jamais « À rendre » ni bouton d'envoi (« À réviser » pour un chapitre `05.1`).
   **À rendre** (`afficherARendre`) : fiches sans note, hors livret ; « Rendu, en attente de correction » = note `R`. Bouton « Envoyer mon devoir » (`ouvrirDevoir`) : photo (téléphone) ou fichiers
   (photo, PDF, Word ; 6 max, 20 Mo ; photos réduites à 1800 px), message facultatif → POST `action=envoyerDevoir` (Code.gs `doPost`) : fichiers privés dans Mon Drive > « Devoirs rendus - Kitab wa Hikmah » > classe > élève
   (jamais dans MES LIVRETS, lu par la synchro), ligne dans l'onglet **Devoirs**, fiche vide → `R` (une note déjà mise n'est jamais touchée). Sans `devoirs` dans la réponse du script : pas de bouton d'envoi.
