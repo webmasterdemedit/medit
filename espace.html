@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — Kitab wa Hikmah</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/medit/config.js?v=202612231426"></script>
-  <script src="/medit/session.js?v=202612231426"></script>
-  <script src="/medit/data-manager.js?v=202612231426"></script>
+  <script src="/medit/config.js?v=202612231432"></script>
+  <script src="/medit/session.js?v=202612231432"></script>
+  <script src="/medit/data-manager.js?v=202612231432"></script>
   <style>
     :root { --vert: #2d6a4f; --vert-f: #1f4d39; --or: #9a7b3c; --or-c: #e0c27a; --encre: #1a1712; --doux: #7a705f; --filet: #d9d2c3;
       --rouge-p: #f2d3cb; --rouge: #b5503c; --gris-p: #f0ebe0; }
@@ -114,6 +114,16 @@
 
     /* Mes livrets */
     #mesLivrets { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 26px 40px; }
+    /* Petite couverture à gauche (les cadres gardent leur taille) */
+    .mini-couv { container-type: inline-size; flex: none; box-sizing: border-box; width: 34px; aspect-ratio: 210 / 297; overflow: hidden; display: flex; flex-direction: column; align-items: center; background: #fbf6ea; box-shadow: 0 0 0 .5px var(--filet), 0 1px 4px rgba(0,0,0,.18); }
+    .mini-couv i { align-self: stretch; flex: none; height: 12cqw; background: var(--c); border-bottom: 1px solid #c9a95c; }
+    .mini-couv b { flex: 1; min-height: 0; display: flex; align-items: center; color: var(--c); font: 400 34cqw/1 "EB Garamond", serif; }
+    .mini-couv b img { width: 62cqw; height: 62cqw; object-fit: cover; }
+    .mini-couv em { padding: 0 4cqw 8cqw; font: 600 11cqw/1.1 "Cormorant SC", serif; text-align: center; color: var(--c); }
+    .mini-couv.entiere img { width: 100%; height: 100%; object-fit: cover; }
+    .ar-ligne .mini-couv { margin: -4px 0; } .ar-ligne .mini-couv em { display: none; }
+    .liv { position: relative; padding-left: 104px; min-height: 120px; } .liv .mini-couv { position: absolute; left: 0; top: 2px; width: 84px; }
+    .liv.long .chapitres { grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); }
     .liv-nom { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; font: 600 24px/1.2 "Cormorant SC", serif; color: var(--vert); }
     .liv-nom b { font-size: 26px; white-space: nowrap; } .liv-nom small { font-size: 16px; color: var(--doux); }
     .chapitres { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; margin-top: 12px; }
@@ -246,8 +256,10 @@
       .haut-btns { position: static; justify-content: center; margin-bottom: 14px; }
       .releve { max-height: 640px; }
       .a-faire, #mesLivrets { grid-template-columns: minmax(0, 1fr); }
+      .liv { padding-left: 0; } .liv .mini-couv { width: 60px; } .liv-tete { padding-left: 74px; min-height: 86px; } .liv-nom { font-size: 19px; } .liv-nom b { font-size: 22px; }
+      .liv.long .chapitres { grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); }
       .af-corps { padding: 4px 14px 14px; } .af-tete { padding: 8px 14px 10px; font-size: 23px; }
-      .af .ar-ligne { flex-wrap: wrap; } .af .ar-ligne > div { flex-basis: 100%; } .af .ar-ligne .k-btn, .af .ar-pied .k-btn { width: 100%; font-size: 17px; }
+      .af .ar-ligne { flex-wrap: wrap; } .af .ar-ligne > div { flex-basis: 60%; } .af .ar-ligne .k-btn, .af .ar-pied .k-btn { width: 100%; font-size: 17px; }
       .synthese { grid-template-columns: 1fr 1fr; }
       .jour { grid-template-columns: minmax(0, 1fr); }
       .j-date { flex-direction: row; gap: 10px; align-items: baseline; padding: 8px; } .j-date b { font-size: 26px; line-height: 1; }
@@ -370,7 +382,7 @@
 
   <script>
     // ---------------- Données ----------------
-    var MOI = null, FICHES = [], TEXTES = [];
+    var MOI = null, FICHES = [], TEXTES = [], THEMES = [];
     var CLE_COPIE = 'espace_cache';   // dernier affichage, montré tout de suite
     function $(id) { return document.getElementById(id); }
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -422,7 +434,7 @@
       var copie = null;
       try { copie = JSON.parse(localStorage.getItem(CLE_COPIE) || 'null'); } catch (e) {}
       var garde = DataManager.getCacheForce();
-      if (garde) TEXTES = garde.tousNiveaux || [];
+      if (garde) { TEXTES = garde.tousNiveaux || []; THEMES = garde.themes || []; }
       if (copie) montrer(copie.donnees);
       // Copie toute fraîche (on vient de se connecter) : rien à redemander
       if (!copie || Date.now() - copie.date > 60000) appel({ action: 'espaceEleve' }).then(function(d) {
@@ -434,7 +446,7 @@
       });
       chargerMessages();
       // Les textes, en arrière-plan : totaux par thème, et ouverture immédiate dans la fenêtre
-      DataManager.charger(true).then(function(d) { TEXTES = d.tousNiveaux || []; if (MOI) afficher(); }).catch(function() {});
+      DataManager.charger(true).then(function(d) { TEXTES = d.tousNiveaux || []; THEMES = d.themes || []; if (MOI) afficher(); }).catch(function() {});
     }
 
     // ---------------- Un texte dans une fenêtre (lecture + exercices, rien d'enregistré) ----------------
@@ -452,6 +464,28 @@
     });
     function lienTexte(id, libelle) {
       return '<button class="lien-texte" onclick="ouvrirTexte(\'' + esc(encodeURIComponent(id)) + '\')" title="Lire le texte et faire les exercices">' + esc(libelle) + '</button>';
+    }
+
+    // Petite couverture : image « couverture » du dossier (entière au format A4, sinon illustration), sans image couverture dessinée
+    var COUVS = {};
+    function miniCouv(cat, livret) {
+      var t = THEMES.filter(function(x) { return x.titre === cat; })[0] || {};
+      return '<span class="mini-couv" aria-hidden="true" data-url="' + esc(couvertureDossier(THEMES, cat, livret)) + '" style="--c:' + esc(t.couleur || '#2d6a4f') + '"><i></i><b>❦</b><em>' + esc(livret || '#' + (cat || '')) + '</em></span>';
+    }
+    function miniCouvFiche(e) {
+      var t = TEXTES.filter(function(t) { return String(t.id) === String(e.texteId); })[0];
+      return miniCouv(t ? t.categorie : e.theme, t ? t.livret : '');
+    }
+    function poserCouvertures() {
+      document.querySelectorAll('.mini-couv').forEach(function(c) {
+        var u = c.dataset.url; if (!u) return;
+        (COUVS[u] = COUVS[u] || chargerCouverture(u)).then(function(im) {
+          if (!im) return;
+          if (im.entiere) c.innerHTML = '<img src="' + esc(u) + '" alt="">';
+          else c.querySelector('b').innerHTML = '<img src="' + esc(u) + '" alt="">';
+          c.classList.add(im.entiere ? 'entiere' : 'illustree');
+        });
+      });
     }
 
     // Clé « Thème » ou « Thème//Livret » : tri (livrets dans l'ordre, textes hors livret à la fin) et affichage
@@ -527,7 +561,7 @@
       $('cadreARendre').hidden = !suivis.length && !envoiPossible();
       $('nbARendre').textContent = l.length || '';
       $('aRendre').innerHTML = (l.length ? l.map(function(e) {
-        return '<div class="ar-ligne"><div>' + lienTexte(e.texteId, sansNum(e.titre)) + '<small>' + esc((e.theme ? e.theme + ' · ' : '') + depuis(e.date)) + '</small></div>' + btnDevoir(e) + '</div>';
+        return '<div class="ar-ligne">' + miniCouvFiche(e) + '<div>' + lienTexte(e.texteId, sansNum(e.titre)) + '<small>' + esc((e.theme ? e.theme + ' · ' : '') + depuis(e.date)) + '</small></div>' + btnDevoir(e) + '</div>';
       }).join('') : '<p class="vide">Tout est rendu, bravo !</p>')
         + '<div class="ar-pied"><p class="ar-rendus">' + (r.length ? 'Rendu, en attente de correction : ' + r.map(function(e) { return esc(sansNum(e.titre)); }).join(' · ') : '') + '</p>' + btnDevoir(null, true) + '</div>';
     }
@@ -553,7 +587,7 @@
       $('nbALire').textContent = l.length;
       $('aLire').innerHTML = l.map(function(e) {
         var t = TEXTES.filter(function(t) { return String(t.id) === String(e.texteId); })[0];
-        return '<div class="ar-ligne"><div>' + lienTexte(e.texteId, sansNum(e.titre)) + '<small>' + esc((t ? t.livret + ' · ' : '') + depuis(e.date)) + '</small></div><button class="k-btn" onclick="ouvrirTexte(\'' + esc(encodeURIComponent(e.texteId)) + '\')">' + (aFaireLivret(e) === 'À lire' ? 'Lire' : 'Réviser') + ' le chapitre</button></div>';
+        return '<div class="ar-ligne">' + miniCouvFiche(e) + '<div>' + lienTexte(e.texteId, sansNum(e.titre)) + '<small title="' + esc(depuis(e.date)) + '">' + esc(t ? t.livret : '') + '</small></div><button class="k-btn" onclick="ouvrirTexte(\'' + esc(encodeURIComponent(e.texteId)) + '\')">' + (aFaireLivret(e) === 'À lire' ? 'Lire' : 'Réviser') + ' le chapitre</button></div>';
       }).join('');
     }
     function ouvrirDevoir(id) {
@@ -785,6 +819,7 @@
       $('themes').innerHTML = blocThemes(fiches);
       $('cadreLivrets').hidden = !livrets.length;
       $('mesLivrets').innerHTML = livrets.map(blocLivret).join('');
+      poserCouvertures();
       var num = {};
       var lignes = fiches.map(function(e) {
         var ty = typeNote(e.note); num[ty] = (num[ty] || 0) + 1;
@@ -894,7 +929,7 @@
         var num = function(t) { var x = parseFloat(t.titre); return isNaN(x) ? Infinity : x; };
         var ch = unSeulParNiveau(TEXTES.filter(function(t) { return cleLivret(t) === k; }))
           .sort(function(a, b) { var x = num(a), y = num(b); return x === y ? String(a.titre).localeCompare(String(b.titre), 'fr') : x - y; });
-        return { nom: k.split('//')[1], chapitres: ch, recus: recus };
+        return { nom: k.split('//')[1], cat: k.split('//')[0], chapitres: ch, recus: recus };
       });
     }
     function blocLivret(l) {
@@ -907,8 +942,8 @@
           + (m ? (m[2] ? 'r' : m[1]) : i + 1) + '</' + (e ? 'button' : 'div') + '>';
       }).join('');
       var nb = l.chapitres.length, appr = l.chapitres.filter(function(t) { return l.recus[t.id] && l.recus[t.id].appreciation; }).slice(-3).reverse();
-      return '<div class="liv"><div class="liv-nom"><span>' + esc(l.nom) + '</span><b>' + faits + ' <small>/ ' + nb + '</small></b></div><div class="sous">' + (faits === nb ? 'Livret terminé, bravo !' : (faits > 1 ? faits + ' chapitres validés' : faits + ' chapitre validé') + (encours ? ' · en cours : <b>' + esc(encours) + '</b>' : '')) + '</div>'
-        + '<div class="grande-piste"><span style="width:' + (faits / nb * 100) + '%"></span></div><div class="chapitres">' + cases + '</div>'
+      return '<div class="liv' + (nb > 20 ? ' long' : '') + '">' + miniCouv(l.cat, l.nom) + '<div class="liv-tete"><div class="liv-nom"><span>' + esc(l.nom) + '</span><b>' + faits + ' <small>/ ' + nb + '</small></b></div><div class="sous">' + (faits === nb ? 'Livret terminé, bravo !' : (faits > 1 ? faits + ' chapitres validés' : faits + ' chapitre validé') + (encours ? ' · en cours : <b>' + esc(encours) + '</b>' : '')) + '</div>'
+        + '<div class="grande-piste"><span style="width:' + (faits / nb * 100) + '%"></span></div></div><div class="chapitres">' + cases + '</div>'
         + (appr.length ? '<ul class="b-appr">' + appr.map(function(t) { return '<li>' + esc(sansNum(t.titre) + ' : ' + l.recus[t.id].appreciation) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
     }
 
