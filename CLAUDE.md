@@ -198,6 +198,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Au-dessus du cadre, source en italique gris gras « Sourate Ar-Rahman (55), versets 1 à 13 » (`qcfSource`, noms `QCF_NOMS`) ; en bas « Extrait de la page 531 du Mushaf »
   (« Page 531 du Mushaf » si la page est entière) ; écran, impression et livret ; pas sur `{grand:…}`.
   À l'écran seulement (texte.html, blog) : cadre réduit pour tenir dans la largeur (`qcfSuivreCadres`, `qcfAjusterCadres`) ; impression et livret inchangés.
+- **Sources du Coran** : `[Sourate 15, verset 19]` (n° ou nom, `versets 4-5`, `Coran 2:255`, aussi `(source: …)`) → « , p. 263 » ajouté tout seul à l'affichage, l'impression, le livret et le blog
+  (`qcfPagesSources` au début de `qcfConvertir`, tables `QCF_DEBUT_PAGES`, `QCF_NB_VERSETS`) ; rien si la sourate ou le verset n'existe pas, (sourate seule = toutes ses pages) ou si une page est déjà écrite.
 - **Signes simplifiés** (en option, les codes ci-dessus restent le vrai texte du Mushaf) : `:simple` à la fin d'un code (`{2:32:simple}`, `{2:32:2-8:simple}`,
   `{cadre:35:1-45:simple}`, `{page:434:simple}`) ; `{grand:35:1-45}` = feuille de lecture en gros, rangées réglées, basmala seule au verset 1 (modèle : PDF « Pratique n°4 Sourate Fatir »).
   Même calligraphie (police KFGQPC Hafs, `kwh-hafs`). Règles : soukoun remis sur toute consonne nue, tanwin décalés ou d'iqlab → ordinaires, chadda d'idghâm retirée
