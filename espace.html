@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — Kitab wa Hikmah</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/medit/config.js?v=202612222241"></script>
-  <script src="/medit/session.js?v=202612222241"></script>
-  <script src="/medit/data-manager.js?v=202612222241"></script>
+  <script src="/medit/config.js?v=202612231310"></script>
+  <script src="/medit/session.js?v=202612231310"></script>
+  <script src="/medit/data-manager.js?v=202612231310"></script>
   <style>
     :root { --vert: #2d6a4f; --vert-f: #1f4d39; --or: #9a7b3c; --or-c: #e0c27a; --encre: #1a1712; --doux: #7a705f; --filet: #d9d2c3;
       --rouge-p: #f2d3cb; --rouge: #b5503c; --gris-p: #f0ebe0; }
@@ -187,6 +187,7 @@
     .cherche { width: 100%; max-width: 340px; border: 0; border-bottom: 1px solid var(--filet); padding: 6px 2px; margin-bottom: 18px; font: 17px "EB Garamond", serif; outline: none; }
     .cherche:focus { border-color: var(--vert); }
     .mes-textes { columns: 3; column-gap: 34px; }
+    .nom-livret { display: block; font: italic 16px/1.25 "EB Garamond", serif; color: #7a705f; }
     .mt-theme { break-inside: avoid; margin-bottom: 20px; }
     .mt-theme h3 { margin: 0 0 6px; font: 600 18px "Cormorant SC", serif; color: var(--vert); } .mt-theme h3 span { color: var(--or); }
     .mt-theme p { margin: 0 0 4px; }
@@ -431,7 +432,14 @@
       return '<button class="lien-texte" onclick="ouvrirTexte(\'' + esc(encodeURIComponent(id)) + '\')" title="Lire le texte et faire les exercices">' + esc(libelle) + '</button>';
     }
 
-    // Les textes donnés à cet élève (ses fiches), par thème ; une ligne par texte, un lien par niveau
+    // Clé « Thème » ou « Thème//Livret » : tri (livrets dans l'ordre, textes hors livret à la fin) et affichage
+    function trierThemes(a, b) {
+      a = a.split('//'); b = b.split('//');
+      return a[0].localeCompare(b[0], 'fr') || comparerLivrets(a[1], b[1]);
+    }
+    function nomTheme(k) { k = k.split('//'); return '<span>#</span>' + esc(k[0]) + (k[1] ? '<em class="nom-livret">' + esc(k[1]) + '</em>' : ''); }
+
+    // Les textes donnés à cet élève (ses fiches), par thème et par livret ; une ligne par texte, un lien par niveau
     function afficherMesTextes() {
       var simple = function(x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
       var mots = simple($('cherche').value).split(/\s+/).filter(Boolean), themes = {}, nb = 0;
@@ -440,18 +448,19 @@
         if (estLivret(e) || !e.texteId || vus[e.texteId]) return;
         vus[e.texteId] = 1;
         var t = parId[e.texteId] || { id: e.texteId, titre: e.titre, categorie: e.theme, niveau: parseInt(e.niveau, 10) || 1 };
-        var cle = simple(t.titre + ' ' + t.categorie + ' ' + (t.tags || []).join(' '));
+        var cle = simple(t.titre + ' ' + t.categorie + ' ' + (t.livret || '') + ' ' + (t.tags || []).join(' '));
         if (!mots.every(function(m) { return cle.indexOf(m) !== -1; })) return;
-        var th = themes[t.categorie || 'Autre'] = themes[t.categorie || 'Autre'] || {}, k = cleTexteNiveaux(t);
+        var ct = cleLivret({ categorie: t.categorie || 'Autre', livret: t.livret });
+        var th = themes[ct] = themes[ct] || {}, k = cleTexteNiveaux(t);
         if (!th[k]) nb++;
         (th[k] = th[k] || []).push(t);
       });
       var num = function(t) { var x = parseFloat(t.titre); return isNaN(x) ? Infinity : x; };
       $('nbMesTextes').textContent = nb ? nb + ' texte' + (nb > 1 ? 's' : '') : '';
-      $('mesTextes').innerHTML = Object.keys(themes).sort(function(a, b) { return a.localeCompare(b, 'fr'); }).map(function(c) {
+      $('mesTextes').innerHTML = Object.keys(themes).sort(trierThemes).map(function(c) {
         var liste = Object.keys(themes[c]).map(function(k) { return themes[c][k].sort(function(a, b) { return (a.niveau || 0) - (b.niveau || 0); }); });
         liste.sort(function(a, b) { var x = num(a[0]), y = num(b[0]); return x === y ? sansNum(a[0].titre).localeCompare(sansNum(b[0].titre), 'fr') : x - y; });
-        return '<div class="mt-theme"><h3><span>#</span>' + esc(c) + '</h3>' + liste.map(function(v) {
+        return '<div class="mt-theme"><h3>' + nomTheme(c) + '</h3>' + liste.map(function(v) {
           return '<p>' + (v.length === 1 ? lienTexte(v[0].id, sansNum(v[0].titre))
             : esc(sansNum(v[0].titre)) + ' <span class="mt-niv">niveau ' + v.map(function(t) { return lienTexte(t.id, t.niveau || 1); }).join(' · ') + '</span>') + '</p>';
         }).join('') + '</div>';
@@ -816,18 +825,21 @@
     }
 
     function blocThemes(fiches) {
-      var tot = {}; TEXTES.forEach(function(t) { if (t.categorie) tot[t.categorie] = (tot[t.categorie] || 0) + 1; });
+      // Par thème, et par livret quand le texte est dans un livret
+      var tot = {}, liv = {};
+      TEXTES.forEach(function(t) { liv[t.id] = t.livret; if (t.categorie) { var k = cleLivret(t); tot[k] = (tot[k] || 0) + 1; } });
+      var cle = function(e) { return cleLivret({ categorie: e.theme || 'Autre', livret: liv[e.texteId] }); };
       var parTheme = {};
-      fiches.forEach(function(e) { var k = e.theme || 'Autre'; (parTheme[k] = parTheme[k] || {})[e.texteId] = groupe(e.note); });
-      var noms = Object.keys(parTheme).sort(function(a, b) { return a.localeCompare(b, 'fr'); });
+      fiches.forEach(function(e) { var k = cle(e); (parTheme[k] = parTheme[k] || {})[e.texteId] = groupe(e.note); });
+      var noms = Object.keys(parTheme).sort(trierThemes);
       if (!noms.length) return '<p class="vide">Pas encore de thème.</p>';
       return noms.map(function(k) {
         var t = parTheme[k], ids = Object.keys(t), total = Math.max(tot[k] || 0, ids.length), c = { ok: 0, revoir: 0, attente: 0, abs: 0 };
         ids.forEach(function(id) { c[t[id]]++; });
         var seg = ['ok', 'revoir', 'attente', 'abs'].map(function(x) { return c[x] ? '<span class="c-' + x + '" style="width:' + (c[x] / total * 100) + '%"></span>' : ''; }).join('');
-        var ev = []; fiches.forEach(function(e) { if ((e.theme || 'Autre') === k && typeNote(e.note) === 'Évaluation') ev.push(parseFloat(norm(e.note).replace(',', '.'))); });
-        var apprs = fiches.filter(function(e) { return (e.theme || 'Autre') === k && e.appreciation; }).slice(-3).map(function(e) { return '<li>' + esc(e.appreciation) + '</li>'; }).join('');
-        return '<div class="b-theme"><div class="b-nom"><span>#</span>' + esc(k) + '</div><div class="b-nb"><b>' + ids.length + '</b> texte' + (ids.length > 1 ? 's' : '') + ' sur ' + total
+        var ev = []; fiches.forEach(function(e) { if (cle(e) === k && typeNote(e.note) === 'Évaluation') ev.push(parseFloat(norm(e.note).replace(',', '.'))); });
+        var apprs = fiches.filter(function(e) { return cle(e) === k && e.appreciation; }).slice(-3).map(function(e) { return '<li>' + esc(e.appreciation) + '</li>'; }).join('');
+        return '<div class="b-theme"><div class="b-nom">' + nomTheme(k) + '</div><div class="b-nb"><b>' + ids.length + '</b> texte' + (ids.length > 1 ? 's' : '') + ' sur ' + total
           + (ev.length ? ' · moyenne <b>' + String(Math.round(ev.reduce(function(a, b) { return a + b; }, 0) / ev.length * 10) / 10).replace('.', ',') + '/20</b>' : '') + '</div><div class="piste">' + seg + '</div>'
           + (apprs ? '<ul class="b-appr">' + apprs + '</ul>' : '') + '</div>';
       }).join('');

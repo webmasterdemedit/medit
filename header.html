@@ -5,9 +5,9 @@
 <link rel="apple-touch-icon" href="/medit/icones/icone-192.png" />
 <script>
   // Application installable (Chrome / Edge : « Installer Kitab wa Hikmah ») + pages consultables sans internet
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612222241', { scope: '/medit/' }).catch(function() {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/medit/sw.js?v=202612231310', { scope: '/medit/' }).catch(function() {});
 </script>
-<link rel="stylesheet" href="/medit/site.css?v=202612222241" />
+<link rel="stylesheet" href="/medit/site.css?v=202612231310" />
 
 <script>
   // Site simplifié : tout le site est épuré (pas d'en-tête, menus au survol des bords).
@@ -31,7 +31,7 @@
     window._stockageBloque = true;
   })();
 </script>
-<script src="/medit/session.js?v=202612222241"></script>
+<script src="/medit/session.js?v=202612231310"></script>
 <script>
   (function() {
     try {
@@ -75,8 +75,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612222241'))
-    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612222241'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/medit/config.js?v=202612231310'))
+    .then(function() { return window.DataManager ? null : chargerScript('/medit/data-manager.js?v=202612231310'); });
 }
 
 
@@ -125,7 +125,7 @@ function ouvrirRecherche() {
     var textes = (typeof unSeulParNiveau === 'function' ? unSeulParNiveau(window._textesChrono || []) : (window._textesChrono || [])).slice().reverse();
     if (!mots.length) { res.innerHTML = ''; return; }
     var trouves = textes.filter(function(t) {
-      var cle = sansAccentsSom([t.titre, t.categorie, [].concat(t.tags || []).join(' ')].join(' '));
+      var cle = sansAccentsSom([t.titre, t.categorie, t.livret, [].concat(t.tags || []).join(' ')].join(' '));
       return mots.every(function(m) { return cle.indexOf(m) !== -1; });
     }).slice(0, 30);
     res.innerHTML = trouves.length ? trouves.map(function(t) {
@@ -192,10 +192,11 @@ function trierDansCategorie(liste) {
 
 // Précédent / suivant selon le choix du menu de gauche :
 // - Par date  : tous les textes du plus ancien au plus récent
-// - Par thème : les textes de la catégorie, dans l'ordre des chapitres
+// - Par thème : les textes du thème (ou du livret, si le texte est dans un livret), dans l'ordre des chapitres
 // Le filtre de niveau s'applique aussi. On s'arrête au premier et au dernier.
 // Même texte en plusieurs fichiers (même thème, même titre, niveaux différents) : une seule entrée
-function cleVersion(t) { return (t.categorie || '') + '|' + sansAccentsSom(titreSansNum(t.titre)).replace(/\s+/g, ' ').trim(); }
+function cleVersion(t) { return (t.categorie || '') + '|' + (t.livret || '') + '|' + sansAccentsSom(titreSansNum(t.titre)).replace(/\s+/g, ' ').trim(); }
+function memeLivret(a, b) { return (a.categorie || '') === (b.categorie || '') && (a.livret || '') === (b.livret || ''); }
 function versionsDuTexte(t) {
   var k = cleVersion(t);
   return (window._textesChrono || []).filter(function(x) { return cleVersion(x) === k; })
@@ -222,8 +223,7 @@ function calculerNav() {
   var mode = 'theme';   // sur un texte : on navigue dans son thème
   var liste = textes;
   if (mode === 'theme') {
-    var cat = actuel.categorie || '';
-    liste = unParTexte(trierDansCategorie(liste.filter(function(t) { return (t.categorie || '') === cat; })), id);
+    liste = unParTexte(trierDansCategorie(liste.filter(function(t) { return memeLivret(t, actuel); })), id);
   }
   var tPrec = null, tSuiv = null;
   for (var i = 0; i < liste.length; i++) {
@@ -237,8 +237,8 @@ function calculerNav() {
   navGlobale.suivant = tSuiv ? '/medit/texte.html?id=' + encodeURIComponent(tSuiv.id) : null;
   afficherNavArticles(tPrec, tSuiv, mode, actuel);
   var g = document.getElementById('simpleFlecheGauche'), d = document.getElementById('simpleFlecheDroite');
-  if (g) g.title = mode === 'theme' ? 'Chapitre précédent (' + (actuel.categorie || 'thème') + ')' : 'Texte plus ancien';
-  if (d) d.title = mode === 'theme' ? 'Chapitre suivant (' + (actuel.categorie || 'thème') + ')' : 'Texte plus récent';
+  if (g) g.title = mode === 'theme' ? 'Chapitre précédent (' + (actuel.livret || actuel.categorie || 'thème') + ')' : 'Texte plus ancien';
+  if (d) d.title = mode === 'theme' ? 'Chapitre suivant (' + (actuel.livret || actuel.categorie || 'thème') + ')' : 'Texte plus récent';
   majFleches();
 }
 
@@ -268,7 +268,7 @@ function afficherSommaire() {
   var textes = window._textesChrono || [];
   var idActuel = estSurUnTexte() ? new URLSearchParams(location.search).get('id') : null;
   function lien(t) {
-    var cle = [t.titre, t.categorie, [].concat(t.tags || []).join(' ')].join(' ');
+    var cle = [t.titre, t.categorie, t.livret, [].concat(t.tags || []).join(' ')].join(' ');
     return '<a data-rech="' + echapSom(sansAccentsSom(cle)) + '" href="/medit/texte.html?id=' + encodeURIComponent(t.id) + '"'
       + (String(t.id) === String(idActuel) ? ' class="actuel"' : '') + '>' + echapSom(titreMenu(t.titre)) + '</a>';
   }
@@ -279,8 +279,9 @@ function afficherSommaire() {
   if (actuelT) {
     var catA = actuelT.categorie || '';
     html += '<div class="som-entete">Table des chapitres</div><div class="som-liste som-theme"><a class="som-cat" href="/medit/thème.html?cat=' + encodeURIComponent(catA) + '">'
-      + '<span class="d">#</span>' + echapSom(catA || 'Sans thème') + '</a>';
-    unParTexte(trierDansCategorie(textes.filter(function(t) { return (t.categorie || '') === catA; })), idActuel).forEach(function(t) { html += lien(t); });
+      + '<span class="d">#</span>' + echapSom(catA || 'Sans thème') + '</a>'
+      + (actuelT.livret ? '<div class="som-livret">' + echapSom(actuelT.livret) + '</div>' : '');
+    unParTexte(trierDansCategorie(textes.filter(function(t) { return memeLivret(t, actuelT); })), idActuel).forEach(function(t) { html += lien(t); });
     html += '<a class="som-tous" href="/medit/accueil.html#derniers">Tous les textes →</a></div>';
   }
   box.innerHTML = html + '<div class="som-offre-pied">' + LIEN_OFFRE + '</div>';
@@ -823,7 +824,7 @@ function envoyerImpression(e) {
 function ouvrirFichierPC() {
   var t = window.texteActuel || {};
   if (!t.fichier) { afficherAvis('Nom du fichier inconnu : mettez à jour les scripts Google (texte GS et Code.gs), puis faites une synchronisation.'); return; }
-  location.href = 'kwh-ouvrir:' + encodeURIComponent((t.categorie || '') + '/' + t.fichier);
+  location.href = 'kwh-ouvrir:' + encodeURIComponent((t.categorie || '') + '/' + (t.livret ? t.livret + '/' : '') + t.fichier);
 }
 
 function ouvrirInfosMiseEnPage() {
@@ -917,19 +918,20 @@ document.addEventListener('keydown', function(e) {
 });
 
 // ---- Couverture de livret (format A4) : bandeau couleur du thème, 4 images du thème en carré, titre ----
-// htmlCouv({ titre, couleur, haut, bas, cat }) → <span class="couv-a4"> ; remplirCouvertures() pose ensuite les images.
+// htmlCouv({ titre, couleur, haut, bas, cat, livret }) → <span class="couv-a4"> ; remplirCouvertures() pose ensuite les images.
 function htmlCouv(o) {
-  return '<span class="couv-a4" style="--c:' + (o.couleur || '#2d6a4f') + '"' + (o.cat ? ' data-couv-cat="' + echapSom(o.cat) + '"' : '') + '>'
+  function attr(x) { return echapSom(x).replace(/"/g, '&quot;'); }
+  return '<span class="couv-a4" style="--c:' + (o.couleur || '#2d6a4f') + '"' + (o.cat ? ' data-couv-cat="' + attr(o.cat) + '"' : '') + (o.livret ? ' data-couv-livret="' + attr(o.livret) + '"' : '') + '>'
     + '<span class="ca-bande">' + echapSom(o.haut || 'Kitab wa Hikmah') + '</span>'
     + '<span class="ca-mosaique"><span class="ca-orn">❦</span></span>'
-    + '<span class="ca-titre">' + (o.cat ? '<i>#</i>' : '') + echapSom(o.titre || '') + '</span>'
+    + '<span class="ca-titre">' + (o.cat && !o.livret ? '<i>#</i>' : '') + echapSom(o.titre || '') + '</span>'
     + (o.bas ? '<span class="ca-bas">' + echapSom(o.bas) + '</span>' : '')
     + '<span class="ca-pied">W. Khan</span></span>';
 }
 // Images de la couverture : la 1re image des premiers posts du thème (ordre des chapitres)
-function imagesCouverture(cat) {
+function imagesCouverture(cat, livret) {
   return assurerDataManager().then(function() { return DataManager.charger(); }).then(function(d) {
-    var textes = trierDansCategorie(((d && (d.tousLesTextes || d.textes)) || []).filter(function(t) { return t.categorie === cat; }));
+    var textes = trierDansCategorie(((d && (d.tousLesTextes || d.textes)) || []).filter(function(t) { return t.categorie === cat && (!livret || t.livret === livret); }));
     // La 1re image de chaque post (dans l'ordre des chapitres), puis les autres images s'il en manque
     var premieres = [], autres = [];
     textes.forEach(function(t) {
@@ -946,10 +948,17 @@ function imagesCouverture(cat) {
     });
   }).catch(function() { return []; });
 }
+// Adresse et lien de commande d'un livret (CONFIG.LIVRETS_COMMANDE : « Thème » ou « Thème//Livret »)
+function lienFeuilleter(cat, livret) {
+  return '/medit/livret.html?cat=' + encodeURIComponent(cat) + (livret ? '&livret=' + encodeURIComponent(livret) : '');
+}
+function lienCommande(cat, livret) {
+  return (window.CONFIG && CONFIG.LIVRETS_COMMANDE && CONFIG.LIVRETS_COMMANDE[cat + (livret ? '//' + livret : '')]) || '';
+}
 function remplirCouvertures(racine) {
   (racine || document).querySelectorAll('.couv-a4[data-couv-cat]:not([data-rempli])').forEach(function(c) {
     c.setAttribute('data-rempli', '1');
-    imagesCouverture(c.getAttribute('data-couv-cat')).then(function(urls) {
+    imagesCouverture(c.getAttribute('data-couv-cat'), c.getAttribute('data-couv-livret')).then(function(urls) {
       if (!urls.length) return;
       var m = c.querySelector('.ca-mosaique');
       m.className = 'ca-mosaique n' + urls.length;
@@ -962,18 +971,22 @@ function remplirCouvertures(racine) {
 function afficherBlocLivret() {
   var t = window.texteActuel, cont = document.getElementById('texteContainer');
   if (!t || !t.categorie || !cont || KwhSession.feuille) return;
-  var cat = t.categorie;
+  var cat = t.categorie, livret = t.livret || '';
   var info = (window.themesData && window.themesData[cat]) || {};
-  var duTheme = (window._textesChrono || window.textesData || []).filter(function(x) { return x.categorie === cat; });
+  var liste = window._textesChrono || window.textesData || [];
+  // Texte resté hors des livrets de son thème : pas de livret à proposer
+  var vieuxBloc = document.getElementById('blocLivret');
+  if (!livret && liste.some(function(x) { return x.categorie === cat && x.livret; })) { if (vieuxBloc) vieuxBloc.remove(); return; }
+  var duTheme = unParTexte(liste.filter(function(x) { return memeLivret(x, t); }), t.id);
   var niveaux = [];
   duTheme.forEach(function(x) { var n = parseInt(x.niveau, 10); if (!isNaN(n) && niveaux.indexOf(n) === -1) niveaux.push(n); });
   niveaux.sort(function(a, b) { return a - b; });
   var txtNiv = !niveaux.length ? '' : (niveaux.length === 1 ? 'niveau ' + niveaux[0] : 'niveaux ' + niveaux[0] + ' à ' + niveaux[niveaux.length - 1]);
   var nb = duTheme.length;
-  var lien = (window.CONFIG && CONFIG.LIVRETS_COMMANDE && CONFIG.LIVRETS_COMMANDE[cat]) || '';
-  var feuilleter = '/medit/livret.html?cat=' + encodeURIComponent(cat);
-  var desc = info.sousTitre || info.description || '';
-  var bloc = document.getElementById('blocLivret');
+  var lien = lienCommande(cat, livret);
+  var feuilleter = lienFeuilleter(cat, livret);
+  var desc = livret ? '' : (info.sousTitre || info.description || '');   // la description est celle du thème
+  var bloc = vieuxBloc;
   if (!bloc) {
     bloc = document.createElement('section'); bloc.id = 'blocLivret'; bloc.className = 'bloc-livret';
     cont.parentNode.insertBefore(bloc, cont.nextSibling);
@@ -982,10 +995,10 @@ function afficherBlocLivret() {
   bloc.innerHTML = '<div class="bl-entete">ce texte est extrait du livret</div>'
     + '<div class="bl-corps">'
     +   '<a class="bl-couv" href="' + (lien || feuilleter) + '"' + (lien ? ' target="_blank" rel="noopener"' : '') + '>'
-    +     htmlCouv({ cat: cat, titre: cat, couleur: info.couleur, bas: txtNiv })
+    +     htmlCouv({ cat: cat, livret: livret, titre: livret || cat, couleur: info.couleur, bas: livret ? '#' + cat : txtNiv })
     +   '</a>'
     +   '<div class="bl-texte">'
-    +     '<div class="bl-titre"><span class="d">#</span>' + echapSom(cat) + '</div>'
+    +     '<div class="bl-titre">' + (livret ? '' : '<span class="d">#</span>') + echapSom(livret || cat) + '</div>'
     +     (desc ? '<p class="bl-desc">' + echapSom(desc) + '</p>' : '')
     +     '<div class="bl-meta">' + nb + ' chapitre' + (nb > 1 ? 's' : '') + (txtNiv ? ' · ' + echapSom(txtNiv) : '')
     +       ' · texte et exercices, prêt à imprimer</div>'
@@ -1041,6 +1054,7 @@ function afficherBandeTexte() {
   b.innerHTML = '<span class="bande-signature">Kitab wa Hikmah</span><br class="bande-br">'
     + (htmlNiv ? htmlNiv + '<span class="bande-sep2">' + sep + '</span>' : '')
     + (t.categorie ? '<a class="bande-theme" href="/medit/thème.html?cat=' + encodeURIComponent(t.categorie) + '">' + echapSom(t.categorie) + '</a>' : '')
+    + (t.livret ? sep + '<a class="bande-livret" href="/medit/thème.html?cat=' + encodeURIComponent(t.categorie) + '&livret=' + encodeURIComponent(t.livret) + '">' + echapSom(t.livret) + '</a>' : '')
     + (tags.length ? sep + tags.map(function(x) {
         return '<a class="bande-tag" href="/medit/tag.html?tag=' + encodeURIComponent(x) + '">#' + echapSom(x) + '</a>';
       }).join(' ') : '');

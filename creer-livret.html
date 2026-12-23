@@ -8,7 +8,7 @@
 
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612222241', false);
+    xhr.open('GET', '/medit/header.html?v=202612231310', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) document.write(xhr.responseText);
@@ -18,7 +18,7 @@
 
   <div class="page page-creer">
     <h1 class="k-titre">Composer un livret</h1>
-    <p class="sous-titre-page k-sous-titre">Choisissez les thèmes et les niveaux, retirez au besoin des textes un par un, puis générez un livret prêt à imprimer.</p>
+    <p class="sous-titre-page k-sous-titre">Choisissez les thèmes, les livrets et les niveaux, retirez au besoin des textes un par un, puis générez un livret prêt à imprimer.</p>
 
     <div id="contenu">
       <div class="loader"><div class="spinner"></div><p>Chargement des thèmes…</p></div>
@@ -26,8 +26,8 @@
   </div>
 
 
-  <script src="/medit/config.js?v=202612222241"></script>
-  <script src="/medit/data-manager.js?v=202612222241"></script>
+  <script src="/medit/config.js?v=202612231310"></script>
+  <script src="/medit/data-manager.js?v=202612231310"></script>
 
   <script>
     var textes = [];
@@ -39,9 +39,9 @@
     }
 
 
-    // Un texte présent à plusieurs niveaux (même thème + même titre sans n°) : on ne garde que le niveau le plus haut
+    // Un texte présent à plusieurs niveaux (même livret + même titre sans n°) : on ne garde que le niveau le plus haut
     function plusHautNiveau(liste, toutes) {
-      function cle(t) { return (t.categorie || '').trim() + '|' + String(t.titre || '').replace(/^\s*[\d.]+\s*/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+      function cle(t) { return cleLivret(t) + '|' + String(t.titre || '').replace(/^\s*[\d.]+\s*/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
       var garde = {}, niv = {};
       liste = liste.filter(function(t) { return !(t.tags || []).some(function(x) { return /^#?examens?$/i.test(String(x).trim()); }); }); // tag examen : jamais dans un livret
       (toutes || liste).forEach(function(t) { var k = cle(t); (niv[k] = niv[k] || []).push(parseInt(t.niveau, 10) || 1); });
@@ -85,9 +85,17 @@
         + '<span class="actions-mini"><button onclick="cocherTout(\'theme\', true)">tout cocher</button>'
         + '<button onclick="cocherTout(\'theme\', false)">tout décocher</button></span></h2>'
         + '<div class="liste-cases">';
+      function caseTheme(valeur, nom, nb, classe) {
+        return '<label class="case' + (classe || '') + '"><input type="checkbox" class="c-theme" value="' + esc(valeur) + '" onchange="majResume()">'
+          + '<span class="nom">' + esc(nom) + '</span><span class="nb">' + nb + ' texte' + (nb > 1 ? 's' : '') + '</span></label>';
+      }
+      // Un thème divisé en livrets : une case par livret (valeur « Thème//Livret », « Thème// » = hors livret)
       themes.forEach(function(th) {
-        html += '<label class="case" data-theme="' + esc(th) + '"><input type="checkbox" class="c-theme" value="' + esc(th) + '" onchange="majResume()">'
-          + '<span class="nom">' + esc(th) + '</span><span class="nb">' + compte[th] + ' texte' + (compte[th] > 1 ? 's' : '') + '</span></label>';
+        var groupes = groupesLivrets(textes.filter(function(t) { return (t.categorie || '').trim() === th; }));
+        if (!groupes.some(function(g) { return g.livret; })) { html += caseTheme(th, th, compte[th]); return; }
+        html += '</div><div class="cl-theme"><span>#</span>' + esc(th) + ' <small>choisissez un ou plusieurs livrets</small></div><div class="liste-cases cl-livrets">'
+          + groupes.map(function(g) { return caseTheme(th + '//' + g.livret, g.livret || 'Textes hors livret', g.textes.length); }).join('')
+          + '</div><div class="liste-cases">';
       });
       html += '</div></div>';
 
@@ -103,7 +111,7 @@
 
       html += '<div class="bloc-filtre"><h2 class="k-section">Organisation</h2><div class="liste-cases">'
         + '<label class="case"><input type="radio" name="ordre" value="niveau" checked onchange="majResume()"><span class="nom">Par niveau</span><span class="nb">Niveau 1, puis 2…</span></label>'
-        + '<label class="case"><input type="radio" name="ordre" value="theme" onchange="majResume()"><span class="nom">Par thème</span><span class="nb">un thème après l\'autre</span></label>'
+        + '<label class="case"><input type="radio" name="ordre" value="theme" onchange="majResume()"><span class="nom">Par thème</span><span class="nb">un thème (ou un livret) après l\'autre</span></label>'
         + '</div></div>';
 
       html += '<div class="bloc-filtre" id="blocTextes"><h2 class="k-section">Textes'
@@ -143,11 +151,12 @@
       var tries = filtres.slice().sort(function(a, b) {
         var na = parseInt(a.niveau, 10) || 1, nb = parseInt(b.niveau, 10) || 1;
         var ta = themes.indexOf((a.categorie || '').trim()), tb = themes.indexOf((b.categorie || '').trim());
-        return (parTheme ? (ta - tb || na - nb) : (na - nb || ta - tb)) || numero(a) - numero(b);
+        var li = ta - tb || comparerLivrets(a.livret, b.livret);
+        return (parTheme ? (li || na - nb) : (na - nb || li)) || numero(a) - numero(b);
       });
       var html = '', prec = null;
       tries.forEach(function(t) {
-        var n = parseInt(t.niveau, 10) || 1, th = (t.categorie || '').trim();
+        var n = parseInt(t.niveau, 10) || 1, th = (t.categorie || '').trim() + (t.livret ? ' · ' + t.livret : '');
         var g = parTheme ? th : 'Niveau ' + n;
         if (g !== prec) { html += '<div class="lt-groupe">' + esc(g) + '</div>'; prec = g; }
         html += '<label class="lt-ligne"><input type="checkbox" class="c-texte" value="' + esc(t.id) + '"' + (retires[t.id] ? '' : ' checked') + ' onchange="basculerTexte(this)">'
@@ -157,12 +166,18 @@
       document.getElementById('listeTextes').innerHTML = html || '<small>Aucun texte.</small>';
     }
 
+    // Le texte fait-il partie des thèmes / livrets cochés ?
+    function choisi(t, ths) {
+      var c = (t.categorie || '').trim();
+      return ths.indexOf(c) !== -1 || ths.indexOf(c + '//' + (t.livret || '')) !== -1;
+    }
+
     function selection() {
       var tout = document.getElementById('caseTout').checked;
       var ths = Array.prototype.map.call(document.querySelectorAll('.c-theme:checked'), function(c) { return c.value; });
       var nvs = Array.prototype.map.call(document.querySelectorAll('.c-niveau:checked'), function(c) { return parseInt(c.value, 10); });
       var filtres = textes.filter(function(t) {
-        if (!tout && ths.indexOf((t.categorie || '').trim()) === -1) return false;
+        if (!tout && !choisi(t, ths)) return false;
         if (nvs.indexOf(parseInt(t.niveau, 10) || 1) === -1) return false;
         return true;
       });
@@ -180,7 +195,7 @@
       // Grise les niveaux qui n'existent pas dans les thèmes cochés
       var niveauxDispo = {};
       textes.forEach(function(t) {
-        if (sel.tout || sel.themes.indexOf((t.categorie || '').trim()) !== -1) niveauxDispo[parseInt(t.niveau, 10) || 1] = true;
+        if (sel.tout || choisi(t, sel.themes)) niveauxDispo[parseInt(t.niveau, 10) || 1] = true;
       });
       document.querySelectorAll('.c-niveau').forEach(function(c) {
         c.closest('.case').classList.toggle('desactive', !niveauxDispo[parseInt(c.value, 10)]);

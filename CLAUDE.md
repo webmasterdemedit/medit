@@ -158,7 +158,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   de l'arabe (`copier-fr`) ; les cases laissent la place de l'arabe ET du français (le français y est en transparent).
 - Les mots arabes de `i:` et des cases `c:` ne reçoivent pas le ×1,5 de l'arabe à l'impression (même taille qu'à l'écran).
 - Arabe dans toutes les questions (`.exo .arabe`) : même taille que Recopier (1,3em ; 1,54em dans un texte qui cite le Coran) ; numéros d'exercice inchangés (1,9em).
-- Bouton **✎** (outils à droite, mode enseignant) : ouvre le fichier texte sur le PC via le lien `kwh-ouvrir:Thème/fichier.txt`
+- Bouton **✎** (outils à droite, mode enseignant) : ouvre le fichier texte sur le PC via le lien `kwh-ouvrir:Thème/fichier.txt` (ou `Thème/Livret/fichier.txt`)
   (`ouvrirFichierPC`, champ `fichier` = colonne AD NomFichier, renvoyé par Code.gs). Windows le reconnaît après avoir lancé une fois
   `installer-bouton-ouvrir.cmd` + `ouvrir-kwh.ps1` (hors dépôt, envoyés à l'enseignant) : dossier `G:\Mon Drive\MES LIVRETS`,
   seulement .txt/.md, ouvert avec le logiciel habituel.
@@ -216,6 +216,21 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 
 - Sommaire divisé par niveau, comme le sommaire des livrets (`livret.html`).
 - `thèmes.html` (« Thèmes » du menu du haut) : seulement les #thèmes à la suite (`.nuage-themes`, Cormorant SC vert, # doré).
+
+## Livrets (dossiers d'un thème)
+
+- **Un dossier rangé dans un dossier de thème = un livret** (son nom = celui du dossier) ; un seul étage ; dossier contenant « _ » ignoré
+  (ex. `_recherches`) ; les fichiers laissés dans le thème = « hors livret ». Un thème sans dossier marche comme avant (thème entier = livret).
+  Champ `livret` de chaque texte (colonne AF de Textes). RAPPELS / COURS : leurs dossiers sont des thèmes, pas des livrets.
+- Outils communs dans data-manager.js : `cleLivret` (« Thème » ou « Thème//Livret »), `groupesLivrets`, `comparerLivrets` (ordre des noms, hors livret à la fin).
+  Même texte à plusieurs niveaux = même thème + **même livret** + même titre.
+- thème.html : un bloc par livret (couverture, Feuilleter/Commander) puis « Autres textes » ; `&livret=…` descend au livret. Page texte : bande thème · livret,
+  menu et flèches limités au livret, couverture du livret en bas (aucune pour un texte hors livret d'un thème divisé). Accueil : une couverture par livret.
+  livret.html : `?cat=Thème&livret=Nom` ou `themes=A|B//Livret|C//` (« C// » = hors livret). creer-livret : une case par livret.
+  Commande : `LIVRETS_COMMANDE['Thème//Livret']`. Suivi : filtre Livret (livret où le texte est rangé aujourd'hui), « tout le livret » dans l'ajout pour
+  une classe, progression et bulletin par livret. Espace élève : « Mes textes » et bulletin par livret. `impression.js` inchangé (pas de livret sur les feuilles).
+- Scripts (« texte GS » V28 `dossiersDuTheme_`, `dossiersTextes_` ; « th gs » V3 ; Code.gs V7) : à remplacer ensemble. Un texte retiré puis remis reprend
+  son ancien `post_…` (`idAncien_`, propriété `ancien_<fichier>`), donc ses notes. 1re synchro complète automatique (`STRUCTURE_LUE`).
 
 ## Synchronisation avec le Drive
 

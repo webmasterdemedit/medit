@@ -10,7 +10,7 @@
 
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612222241', false);
+    xhr.open('GET', '/medit/header.html?v=202612231310', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) {
@@ -42,13 +42,13 @@
 
 
 
-  <script src="/medit/config.js?v=202612222241"></script>
-  <script src="/medit/data-manager.js?v=202612222241"></script>
-  <script src="/medit/qcf.js?v=202612222241"></script>
-  <script src="/medit/impression.js?v=202612222241"></script>
-  <script src="/medit/couverture.js?v=202612222241"></script>
-  <script src="/medit/carnet.js?v=202612222241"></script>
-  <script src="/medit/cartes-textes.js?v=202612222241"></script>
+  <script src="/medit/config.js?v=202612231310"></script>
+  <script src="/medit/data-manager.js?v=202612231310"></script>
+  <script src="/medit/qcf.js?v=202612231310"></script>
+  <script src="/medit/impression.js?v=202612231310"></script>
+  <script src="/medit/couverture.js?v=202612231310"></script>
+  <script src="/medit/carnet.js?v=202612231310"></script>
+  <script src="/medit/cartes-textes.js?v=202612231310"></script>
 
   <script>
     var toutesLesReponses = {};
@@ -547,14 +547,40 @@
         return;
       }
 
-      // Division par niveau, comme le sommaire des livrets (livret.html)
+      // Thème divisé en livrets (dossiers du thème) : un bloc par livret, puis les textes hors livret
+      var groupes = groupesLivrets(textes), avecLivrets = groupes.some(function(g) { return g.livret; });
+      container.innerHTML = '<div class="section-textes"><h3 class="k-section">' + (avecLivrets ? 'Les livrets' : 'Sommaire des textes') + '</h3>'
+        + groupes.map(function(g) {
+          if (!avecLivrets) return sommaireNiveaux(g.textes);
+          return '<section class="th-livret" data-livret="' + echapperHtml(g.livret) + '">' + teteLivret(g) + sommaireNiveaux(g.textes, true) + '</section>';
+        }).join('') + '</div>';
+      CartesTextes.remplirVignettes(textes, container);
+      if (typeof remplirCouvertures === 'function') remplirCouvertures(container);
+      // ?livret=… (lien de la bande d'un texte) : on descend jusqu'à ce livret
+      var voulu = new URLSearchParams(location.search).get('livret');
+      if (voulu) container.querySelectorAll('.th-livret').forEach(function(s) { if (s.getAttribute('data-livret') === voulu) s.scrollIntoView(); });
+    }
+
+    function teteLivret(g) {
+      var nb = g.textes.length, compte = nb + ' chapitre' + (nb > 1 ? 's' : '');
+      if (!g.livret) return '<div class="th-livret-tete"><div><h4>Autres textes</h4><p>' + nb + ' texte' + (nb > 1 ? 's' : '') + ' hors livret</p></div></div>';
+      var cmd = lienCommande(categorieActuelle, g.livret), f = lienFeuilleter(categorieActuelle, g.livret);
+      return '<div class="th-livret-tete"><a class="th-couv" href="' + echapperHtml(cmd || f) + '">'
+        + htmlCouv({ cat: categorieActuelle, livret: g.livret, titre: g.livret, couleur: (themesData[categorieActuelle] || {}).couleur }) + '</a>'
+        + '<div><h4>' + echapperHtml(g.livret) + '</h4><p>' + compte + '</p>'
+        + (cmd ? '<a class="k-btn" href="' + echapperHtml(cmd) + '" target="_blank" rel="noopener">Commander</a> ' : '')
+        + '<a class="k-btn" href="' + f + '">Feuilleter le livret</a></div></div>';
+    }
+
+    // Division par niveau, comme le sommaire des livrets ; dans un livret, seulement s'il a plusieurs niveaux
+    function sommaireNiveaux(textes, dansLivret) {
       var parNiveau = {};
       textes.forEach(function(t) { var n = parseInt(t.niveau, 10) || 1; (parNiveau[n] = parNiveau[n] || []).push(t); });
       var niveaux = Object.keys(parNiveau).map(Number).sort(function(a, b) { return a - b; });
 
-      var html = '<div class="section-textes"><h3 class="k-section">Sommaire des textes</h3>';
+      var html = '';
       niveaux.forEach(function(n) {
-        html += '<div class="s-partie">Niveau ' + n
+        if (!dansLivret || niveaux.length > 1) html += '<div class="s-partie">Niveau ' + n
           + '<span class="s-partie-compte">' + parNiveau[n].length + ' leçon' + (parNiveau[n].length > 1 ? 's' : '') + '</span></div>';
         parNiveau[n].forEach(function(texte) {
           var valide = estTexteValide(texte.id);
@@ -566,9 +592,7 @@
           });
         });
       });
-      html += '</div>';
-      container.innerHTML = html;
-      CartesTextes.remplirVignettes(textes, container);
+      return html;
     }
 
     // ============================================================

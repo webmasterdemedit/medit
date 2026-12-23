@@ -22,11 +22,11 @@ function estVersionAlternative(titre) {
     return /\s*\((?!\s*\d+\s*\))[^)]*\)\s*$/.test(titre);
 }
 
-// Même texte en plusieurs fichiers (même thème, même titre sans n° de chapitre, niveaux différents) :
+// Même texte en plusieurs fichiers (même thème, même livret, même titre sans n° de chapitre, niveaux différents) :
 // dans les listes du site, un seul — celui du niveau le plus haut. La liste complète reste dans d.tousNiveaux
 // (page d'un texte, choix du niveau). Propriété non enregistrée dans le cache (non énumérable).
 function cleTexteNiveaux(t) {
-    return (t.categorie || '') + '|' + String(t.titre || '').replace(/^\s*\d+(?:\.\d+)?\s+/, '')
+    return (t.categorie || '') + '|' + (t.livret || '') + '|' + String(t.titre || '').replace(/^\s*\d+(?:\.\d+)?\s+/, '')
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘'`´ʼ\-–—_.,;:!?«»"()]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 }
 function unSeulParNiveau(liste) {
@@ -43,6 +43,20 @@ function appliquerUnSeulNiveau(d) {
     d.textes = unSeulParNiveau(d.textes);
     d.tousLesTextes = unSeulParNiveau(d.tousLesTextes);
     return d;
+}
+
+// LIVRETS : dossiers rangés dans un dossier de thème (champ « livret » du texte ; vide = texte resté dans le thème).
+// cleLivret : « Thème » ou « Thème//Livret » ; groupesLivrets : les textes d'un thème regroupés par livret,
+// livrets dans l'ordre des noms (Partie 1, Partie 2…), textes hors livret à la fin (livret '').
+function cleLivret(t) { return (t.categorie || '').trim() + (t.livret ? '//' + t.livret : ''); }
+function comparerLivrets(a, b) {
+    a = a || ''; b = b || '';
+    return a === b ? 0 : !a ? 1 : !b ? -1 : a.localeCompare(b, 'fr', { numeric: true, sensitivity: 'base' });
+}
+function groupesLivrets(liste) {
+    var g = {};
+    (liste || []).forEach(function(t) { var l = t.livret || ''; (g['/' + l] = g['/' + l] || { livret: l, textes: [] }).textes.push(t); });
+    return Object.keys(g).map(function(k) { return g[k]; }).sort(function(a, b) { return comparerLivrets(a.livret, b.livret); });
 }
 
 // Compatibilité : il n'y a plus de comptes
