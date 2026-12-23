@@ -231,8 +231,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   (`lienPageLivret` : couverture, Commander/Feuilleter, chapitres). livret.html = le livret à feuilleter/imprimer. Page texte : bande thème · livret,
   menu et flèches limités au livret, couverture du livret en bas (aucune pour un texte hors livret d'un thème divisé). Accueil : une couverture par livret → sa page.
   livret.html : `?cat=Thème&livret=Nom` ou `themes=A|B//Livret|C//` (« C// » = hors livret). creer-livret : une case par livret.
-  Commande : `LIVRETS_COMMANDE['Thème//Livret']`. Suivi : filtre Livret (livret où le texte est rangé aujourd'hui), « tout le livret » dans l'ajout pour
-  une classe, progression et bulletin par livret. Espace élève : « Mes textes » et bulletin par livret. `impression.js` inchangé (pas de livret sur les feuilles).
+  Commande : `LIVRETS_COMMANDE['Thème//Livret']`. Suivi : filtre Livret (livret où le texte est rangé aujourd'hui), livret donné chapitre par chapitre (voir Notation), progression et bulletin par livret. Espace élève : « Mes textes » et bulletin par livret. `impression.js` inchangé (pas de livret sur les feuilles).
 - Scripts (« texte GS » V28 `dossiersDuTheme_`, `dossiersTextes_` ; « th gs » V4 ; Code.gs V8). Un texte retiré puis remis reprend
   son ancien `post_…` (`idAncien_`, propriété `ancien_<fichier>`), donc ses notes. 1re synchro complète automatique (`STRUCTURE_LUE`).
 
@@ -312,7 +311,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
     l'ancien « Progression par thème » y est fusionné, aperçu gardé), **Fiches non reçues** (`fichesManquantes` : fiches
     distribuées à sa classe qu'il n'a pas eues — pas de ligne, Abs ou sans note —, « reçue par N/M » élèves, comparaison
     avec la moyenne de la classe). Raccourci **Ctrl+Maj++ ou Alt++** = bouton « Ajouter ». Formulaires d'ajout :
-    date vide par défaut (vide = aujourd'hui), plus de case lecture pratique (réservée au bouton Leçon Madaniyya).
+    date vide par défaut (vide = aujourd'hui).
     Barre : piste = textes du thème, remplie jusqu'aux distribués ; vert = points acquis
     (moyenne des évaluations /20), rouge pâle = non atteints, gris = sans évaluation.
     Toujours des PDF, jamais de tableur ; pas de vocabulaire dans le suivi.
@@ -373,11 +372,11 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   (en ligne / enseignant de l'école partenaire / parents), formulaire « S'abonner » → e-mail (mailto) à
   assvavie@gmail.com, FAQ. Style plus commercial mais sobre : bandeau vert dégradé en tête (« Je m'abonne » doré), cartes à ombre légère, formule partenaire sur fond vert pâle, coches ✓. Liens (`LIEN_OFFRE` dans header.html) en bas de chaque article et en fin du menu gauche.
 - `espace.html` = **espace élève** (abonnés, lien à partager par l'enseignant) : page autonome, sans header.html ;
-  sans connexion → connexion.html ; action `espaceEleve` (Code.gs) qui ne renvoie que les fiches de cet élève (+ `rythme` Madaniyya).
+  sans connexion → connexion.html ; action `espaceEleve` (Code.gs) qui ne renvoie que les fiches de cet élève.
   **Même style que l'accueil** (bande verte fixe à gauche « Kitab wa Hikmah · Mon espace · date », cadres à filet fin,
   titres Cormorant SC + ❧, EB Garamond, zoom 1,05 ; plus de Nunito ni d'emoji). Cadres : **Mon relevé de notes** (synthèse en
   4 encadrés Évaluations/Exercices/Lectures/Absences comme le PDF, tableau Type numéroté · date · thème · texte · résultat ·
-  appréciation, défile), En chiffres, Méthode Madaniyya (30 cases, lecture pratique), Messages, **Mon bulletin de suivi**
+  appréciation, défile), En chiffres, Mes livrets, Messages, **Mon bulletin de suivi**
   (par thème : barre, textes faits / total, moyenne, 3 dernières appréciations), Mes textes au fil du temps (graphique par mois :
   réussi vert / à revoir rose / absent gris ; réussi = note ≥ 10, TB/B/AB/P, Lu). Connexion gardée = jeton de session.js (plus de mot de passe dans le navigateur).
   Lien « Mon profil » (ordre : Mes informations, Ma classe, Ma formule en bas) : fiche avec Ma formule (colonnes formule/année du parcours/école si présentes, sinon
@@ -420,28 +419,13 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
 
 ## Notation (suivi des élèves)
 
-- **Livret « Méthode Madaniyya »** (W. Khan, 30 chapitres + lecture pratique pages 41-45, 42 lignes) :
-  proposé en tête des textes dans « Ajouter pour une classe / un élève » (`ID_LIVRET = 'livret_madaniyya'`,
-  `CHAPITRES_LIVRET`, `PAGES_LECTURE`). Dans le tableau, deux cases : **dernier chapitre réussi** et
-  **lecture pratique** « page-lignes » (ex. 43-5) ; stocké dans la case Note sous la forme « 14|43-5 ».
-  Jamais compté dans les notes ni les absences, exclu des relevés/bulletins/tableaux de notes.
-  PDF « Méthode Madaniyya » : élève (30 chapitres en 2 colonnes, Réussi + date / En cours, barres
-  chapitres et lecture, suivi daté, appréciation, signatures, 1 page) et classe (paysage : chapitre, barre,
-  lecture, mise à jour, observation ; synthèse). État = dernière valeur saisie par date (`etatLivret`).
-  Barres économes : vert clair + trait vert foncé en bout (`b-clair`). Date affichée seulement pour le
-  chapitre saisi ce jour-là (sinon « Réussi » seul). Lecture absente : « pas encore commencée ».
-  Synthèse élève : Chapitres réussis | Avancement (barre, % des leçons) | Progression | Lecture pratique (sans barre).
-  Rythme / progression **bonne · moyenne · lente** selon l'écart au chapitre moyen de la classe
-  (écart ≥ max(2, 15 %) ; au moins 2 élèves suivis). PDF classe en portrait, une ligne par élève.
-  Format `compact` : encadré d'appréciation à gauche et signatures à droite → tout tient sur 1 page.
-  Élève choisi : bouton **« ＋ Leçon Madaniyya finie »** (`ouvrirLeconLivret`) : état actuel, liste des 30
-  leçons (la suivante présélectionnée, « déjà réussi » signalé), **date modifiable**, lecture pratique,
-  appréciation ; chaque saisie = nouvelle ligne « Livret » (étapes dans le PDF).
-  **Date vide par défaut** (sauf la 1re étape de l'élève) → « Réussi » sans date : case Note « 14|43-5|nd »
-  (nd = sans date ; la ligne garde une date interne pour l'ordre). Liste « Étapes déjà saisies » : date
-  modifiable ou effaçable (`modifierDateEtape` : ligne gardée dans le navigateur, supprimée du Sheet puis
-  réenregistrée, le script ne sachant pas changer une date). Lignes gardées localement et absentes du
-  Sheet (non envoyées) : renvoyées au chargement suivant.
+- **Donner un livret** (`MODE_LIVRET`, remplace l'ancien suivi « Méthode Madaniyya » chapitre / lecture pratique, entièrement retiré ; ses lignes
+  `livret_madaniyya` restent dans le Sheet, masquées) : « Ajouter » → « Livret · … » (élève : chapitre de départ au choix ; classe : case « Livret entier, un chapitre
+  après l'autre »). L'élève reçoit **une** fiche, mode `livret` (colonne mode d'Impressions) ; dès qu'elle est notée (note, lettre ou Lu ; pas Abs, R, Nl, Nf),
+  `suiteLivret` donne le chapitre suivant pas encore reçu, daté du jour. Un texte donné seul n'entraîne pas la suite. Un thème sans dossier peut être donné en livret.
+  Chapitre en cours sans note = « En cours », jamais « Absent » ; hors de « Fiches non reçues » et du compte de fiches du bilan (chacun son rythme).
+  PDF « Livret · nom » sous le tableau : élève (une ligne par chapitre, date, résultat, appréciation, synthèse, 1 page) et classe (où en est chacun).
+  Espace élève : cadre « Mes livrets » (une case par chapitre).
 
 - Une seule case « Note », reconnue automatiquement, **jamais de conversion** :
   Évaluations = note /20 → moyenne /20 ; Exercices = mentions TB · B · AB · P (passable) · I (insuffisant) (anciens C → AB, AR → I) →
