@@ -348,10 +348,29 @@ function qcfPagesSources(html) {
     .replace(/\[([^\[\]<>{}]{4,120})\]/g, function(m, source) { return '[' + qcfSourceAvecPage(source) + ']'; });
 }
 
+// Extrait du Coran suivi d'un paragraphe entre guillemets : petit titre « Traduction » entre les deux
+function qcfTraductions(html) {
+  function sansSources(h) { return h.replace(/<(span|cite)[^>]*>[^<]*<\/\1>/g, '').replace(/<[^>]+>/g, '').trim(); }
+  function estExtrait(h) { return /^(\{(?!hafs|v1-)[^{}]*\d[^{}]*\}[\s.]*)+$/.test(sansSources(h)); }
+  function estTraduction(h) { h = sansSources(h); return /^[«"“]/.test(h) && /[»"”]\s*[.,;]?$/.test(h) && /[A-Za-zÀ-ÿ]/.test(h); }
+  function titre(b) { return '<' + b + ' class="qcf-traduction"><span>Traduction</span></' + b + '>'; }
+  var avant = false, fin = 0;   // fin du dernier extrait : rien d'autre que des balises jusqu'à la citation
+  return html.replace(/<p(?=[\s>])[^>]*>([\s\S]*?)<\/p>/g, function(p, dedans, i) {
+    var suit = avant && !/[^\s]/.test(html.slice(fin, i).replace(/<\/?div[^>]*>/g, ''));
+    avant = estExtrait(dedans); fin = i + p.length;
+    if (suit && estTraduction(dedans)) return titre('div') + p;
+    // Blog : l'extrait et sa traduction, sans ligne vide entre eux, sont dans le même paragraphe
+    var k = dedans.indexOf('<br>');
+    if (k > 0 && estExtrait(dedans.slice(0, k)) && estTraduction(dedans.slice(k + 4))) return p.replace('<br>', titre('span'));
+    return p;
+  });
+}
+
 function qcfConvertir(html) {
   if (!html) return html;
   html = qcfPagesSources(html);
   if (html.indexOf('{') === -1) return html;
+  html = qcfTraductions(html);
   html = String(html).replace(QCF_CORRIGE_RE, function(m, code) {
     var h = qcfConvertir('{' + code + '}');
     return h.indexOf('<span') === 0 ? qcfCorriger(h) : m;
@@ -454,6 +473,12 @@ var QCF_STYLE =
   // flex : la lettrine du paragraphe ne prend pas la première lettre
   '.qcf-source span{color:inherit !important}.qcf-source,.qcf-source span,.qcfp-num{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}.qcf-source{display:flex;justify-content:center;direction:ltr;text-align:center;text-align-last:center;text-indent:0;margin:.8em 0 -.45em;font-family:"EB Garamond",serif;font-style:italic;font-weight:600;font-size:.92em;line-height:1.35;color:#7a705f !important;break-after:avoid;page-break-after:avoid}' +
   'html.lecture-sombre .qcf-source,html.lecture-sombre .qcfp-num{color:#a89f8c !important}' +
+  // « Traduction » : petites capitales vertes entre deux filets dorés
+  '.qcf-traduction{display:flex;align-items:center;justify-content:center;gap:.9em;margin:1.1em 0 .55em;text-indent:0;break-after:avoid;page-break-after:avoid}' +
+  '.qcf-traduction::before,.qcf-traduction::after{content:"";width:2.6em;border-top:1px solid #c9b88f}' +
+  '.qcf-traduction span{font-family:"Cormorant SC",serif !important;font-weight:600;font-style:normal;font-size:.95em;line-height:1.2;letter-spacing:.16em;margin-right:-.16em;color:#2d6a4f !important}' +
+  '.qcf-traduction,.qcf-traduction *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}' +
+  'html.lecture-sombre .qcf-traduction span{color:#6fbf95 !important}html.lecture-sombre .qcf-traduction::before,html.lecture-sombre .qcf-traduction::after{border-color:#6d6144}' +
   '.qcf{font-size:1.45em;line-height:1.5;font-style:normal;font-weight:normal;-webkit-text-stroke:0;text-shadow:none;direction:rtl;unicode-bidi:isolate}' +
   '.qcf-hafs{font-size:1.25em}' +
   // Calligraphie d'origine, signes corrigés ; marges négatives : la boîte ne change pas la hauteur des lignes

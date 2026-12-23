@@ -199,6 +199,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Au-dessus du cadre, source en italique gris gras « Sourate Ar-Rahman (55), versets 1 à 13 » (`qcfSource`, noms `QCF_NOMS`) ; en bas « Extrait de la page 531 du Mushaf »
   (« Page 531 du Mushaf » si la page est entière) ; écran, impression et livret ; pas sur `{grand:…}`.
   À l'écran seulement (texte.html, blog) : cadre réduit pour tenir dans la largeur (`qcfSuivreCadres`, `qcfAjusterCadres`) ; impression et livret inchangés.
+- **« Traduction »** (`qcfTraductions`, au début de `qcfConvertir` : écran, impression, livret, blog) : petit titre centré (petites capitales vertes, filets dorés) ajouté tout seul
+  entre un paragraphe fait seulement de codes du Mushaf (verset, cadre, page, grand) et le paragraphe suivant s'il est entièrement entre guillemets (source `[…]` permise).
 - **Sources du Coran** : `[Sourate 15, verset 19]` (n° ou nom, `versets 4-5`, `Coran 2:255`, aussi `(source: …)`) → « , p. 263 » ajouté tout seul à l'affichage, l'impression, le livret et le blog
   (`qcfPagesSources` au début de `qcfConvertir`, tables `QCF_DEBUT_PAGES`, `QCF_NB_VERSETS`) ; rien si la sourate ou le verset n'existe pas, (sourate seule = toutes ses pages) ou si une page est déjà écrite.
 - **Signes simplifiés** (en option, les codes ci-dessus restent le vrai texte du Mushaf) : `:simple` à la fin d'un code (`{2:32:simple}`, `{2:32:2-8:simple}`,
