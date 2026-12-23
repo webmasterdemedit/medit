@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — Kitab wa Hikmah</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/medit/config.js?v=202612231413"></script>
-  <script src="/medit/session.js?v=202612231413"></script>
-  <script src="/medit/data-manager.js?v=202612231413"></script>
+  <script src="/medit/config.js?v=202612231416"></script>
+  <script src="/medit/session.js?v=202612231416"></script>
+  <script src="/medit/data-manager.js?v=202612231416"></script>
   <style>
     :root { --vert: #2d6a4f; --vert-f: #1f4d39; --or: #9a7b3c; --or-c: #e0c27a; --encre: #1a1712; --doux: #7a705f; --filet: #d9d2c3;
       --rouge-p: #f2d3cb; --rouge: #b5503c; --gris-p: #f0ebe0; }
@@ -219,7 +219,7 @@
     .export-aide { color: var(--doux); font-style: italic; font-size: 15px; margin-top: 8px; }
     .profil-imprime { display: none; }
     @media print {
-      .e-bande, .jour, #cadreARendre, #voileFen, #cadreMesTextes, .voile-texte, .voile-profil, .export, .haut-btns, .ecrire { display: none !important; }
+      .e-bande, .jour, #cadreARendre, #cadreALire, #voileFen, #cadreMesTextes, .voile-texte, .voile-profil, .export, .haut-btns, .ecrire { display: none !important; }
       .e-page { padding: 0; zoom: 1; max-width: none; }
       .releve { height: auto; } .defile { overflow: visible; }
       .profil-imprime { display: block; }
@@ -286,6 +286,10 @@
         <div class="cadre-titre">À rendre <span class="compte" id="nbARendre"></span></div>
         <div id="aRendre"></div>
       </section>
+      <section class="cadre" id="cadreALire" style="margin-bottom:22px" hidden>
+        <div class="cadre-titre">À lire, à réviser <span class="compte" id="nbALire"></span></div>
+        <div id="aLire"></div>
+      </section>
 
       <div class="grille">
         <section class="cadre releve">
@@ -297,7 +301,7 @@
           <section class="cadre">
             <div class="cadre-titre">Mon calendrier</div>
             <div id="calendrier"></div>
-            <div class="legende"><span><i class="pt pt-ok"></i>réussi</span><span><i class="pt pt-revoir"></i>à revoir</span><span><i class="pt pt-arendre"></i>à rendre</span><span><i class="pt pt-rendu"></i>rendu</span><span><i class="pt pt-abs"></i>absent</span></div>
+            <div class="legende"><span><i class="pt pt-ok"></i>réussi</span><span><i class="pt pt-revoir"></i>à revoir</span><span><i class="pt pt-arendre"></i>à rendre, à lire</span><span><i class="pt pt-rendu"></i>rendu</span><span><i class="pt pt-abs"></i>absent</span></div>
           </section>
           <section class="cadre">
             <div class="cadre-titre">En chiffres</div>
@@ -328,7 +332,7 @@
       <section class="cadre large">
         <div class="cadre-titre">Mon bulletin de suivi <span class="compte">thème par thème</span></div>
         <div class="bulletin" id="themes"></div>
-        <div class="legende"><span><i class="c-ok"></i>réussi</span><span><i class="c-revoir"></i>à revoir</span><span><i class="c-attente"></i>à rendre ou à corriger</span><span><i class="c-abs"></i>absent</span></div>
+        <div class="legende"><span><i class="c-ok"></i>réussi</span><span><i class="c-revoir"></i>à revoir</span><span><i class="c-attente"></i>en attente</span><span><i class="c-abs"></i>absent</span></div>
       </section>
 
       <section class="cadre large">
@@ -500,7 +504,7 @@
     }
     function depuis(d) { var n = ecartJours(new Date(d), new Date()); return isNaN(n) ? '' : n <= 0 ? 'donné aujourd\'hui' : n === 1 ? 'donné hier' : 'donné le ' + dateFr(d) + ', il y a ' + n + ' jours'; }
     function afficherARendre() {
-      var suivis = FICHES, l = suivis.filter(function(e) { return etat(e.note) === 'arendre'; }), r = suivis.filter(function(e) { return etat(e.note) === 'rendu'; });
+      var suivis = FICHES.filter(function(e) { return !ficheDeLivret(e) || etat(e.note) === 'rendu'; }), l = suivis.filter(function(e) { return etat(e.note) === 'arendre'; }), r = suivis.filter(function(e) { return etat(e.note) === 'rendu'; });
       $('cadreARendre').hidden = !suivis.length && !envoiPossible();
       $('nbARendre').textContent = l.length ? l.length + ' texte' + (l.length > 1 ? 's' : '') : '';
       $('aRendre').innerHTML = (l.length ? l.map(function(e) {
@@ -517,6 +521,21 @@
     function fermerFen() {
       if (DEVOIR && DEVOIR.envoi) return;   // envoi en cours : on attend la réponse
       DEVOIR = null; $('voileFen').classList.remove('ouvert'); $('fenContenu').innerHTML = '';
+    }
+    // Chapitre de livret en cours : rien à rendre, il se lit (ou se révise : chapitre « 05.1 »)
+    function aFaireLivret(e) {
+      var t = TEXTES.filter(function(t) { return String(t.id) === String(e.texteId); })[0];
+      return /^\s*\d+\.\d+\s/.test((t && t.titre) || e.titre) ? 'À réviser' : 'À lire';
+    }
+    function libFiche(e) { return !norm(e.note) && ficheDeLivret(e) ? aFaireLivret(e) : libNote(e.note); }
+    function afficherALire() {
+      var l = FICHES.filter(function(e) { return !norm(e.note) && ficheDeLivret(e); });
+      $('cadreALire').hidden = !l.length;
+      $('nbALire').textContent = l.length + ' chapitre' + (l.length > 1 ? 's' : '');
+      $('aLire').innerHTML = l.map(function(e) {
+        var t = TEXTES.filter(function(t) { return String(t.id) === String(e.texteId); })[0];
+        return '<div class="ar-ligne"><div>' + lienTexte(e.texteId, sansNum(e.titre)) + '<small>' + esc((t ? t.livret + ' · ' : '') + depuis(e.date)) + '</small></div><span class="pastille p-arendre">' + aFaireLivret(e) + '</span></div>';
+      }).join('');
     }
     function ouvrirDevoir(id) {
       var e = id ? fiche(id) : null;
@@ -620,8 +639,8 @@
       ouvrirFen('<h2>' + esc(dateLongue(new Date(l[0].date))) + '</h2>' + l.map(function(e) {
         var s = etat(e.note), ty = typeNote(e.note);
         return '<div class="jr-texte">' + lienTexte(e.texteId, sansNum(e.titre)) + ' <small>' + esc([e.theme, ty === 'Absent' ? '' : ty].filter(Boolean).join(' · ')) + '</small>'
-          + '<span class="note pastille p-' + s + '">' + esc(libNote(e.note)) + '</span>' + (e.appreciation ? '<p>' + esc(e.appreciation) + '</p>' : s === 'rendu' ? '<p>En attente de correction.</p>' : '')
-          + (s === 'arendre' ? btnDevoir(e) : '') + '</div>';
+          + '<span class="note pastille p-' + s + '">' + esc(libFiche(e)) + '</span>' + (e.appreciation ? '<p>' + esc(e.appreciation) + '</p>' : s === 'rendu' ? '<p>En attente de correction.</p>' : '')
+          + (s === 'arendre' && !ficheDeLivret(e) ? btnDevoir(e) : '') + '</div>';
       }).join(''));
     }
 
@@ -741,7 +760,7 @@
         [fiches.filter(function(e) { return etat(e.note) === 'abs'; }).length, 'absences']
       ].map(function(t) { return '<div class="tuile"><div class="val">' + t[0] + '</div><div class="lib">' + t[1] + '</div></div>'; }).join('');
 
-      afficherARendre(); afficherCalendrier();
+      afficherARendre(); afficherALire(); afficherCalendrier();
       afficherMesTextes();
       $('graph').innerHTML = graphique(FICHES);
       $('themes').innerHTML = blocThemes(fiches);
@@ -812,7 +831,7 @@
         ['ok', 'revoir', 'attente', 'abs'].forEach(function(c) {
           if (!m[c]) return;
           var h = (bas - haut) * m[c] / max; y -= h;
-          svg += '<rect x="' + x + '" y="' + y + '" width="' + lb + '" height="' + h + '" fill="' + couleurs[c] + '"><title>' + m[c] + ' ' + { ok: 'réussi', revoir: 'à revoir', attente: 'à rendre ou à corriger', abs: 'absent' }[c] + '</title></rect>';
+          svg += '<rect x="' + x + '" y="' + y + '" width="' + lb + '" height="' + h + '" fill="' + couleurs[c] + '"><title>' + m[c] + ' ' + { ok: 'réussi', revoir: 'à revoir', attente: 'en attente', abs: 'absent' }[c] + '</title></rect>';
         });
         var total = m.ok + m.revoir + m.attente + m.abs;
         svg += '<text x="' + (x + lb / 2) + '" y="' + (y - 6) + '" text-anchor="middle" font-size="14" font-family="EB Garamond" fill="#1a1712">' + total + '</text>';
