@@ -199,6 +199,11 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Même calligraphie (police KFGQPC Hafs, `kwh-hafs`). Règles : soukoun remis sur toute consonne nue, tanwin décalés ou d'iqlab → ordinaires, chadda d'idghâm retirée
   (début de mot, أَرَدتُّمۡ → أَرَدۡتُمۡ) ; lam solaire, madd, arrêts, lettres isolées inchangés. Données `fonts/qcf4/simple/N.json` (mot + largeur, mêmes mots que `s/N.json`),
   fabriquées par `outils/coran-simple/generer.py` : ne pas les modifier à la main. Taille des lettres réglée sur la largeur du cadre (`cqw`).
+- **Calligraphie d'origine, signes corrigés** (3e code, les deux autres inchangés) : `:corrige` (ou `:corrigé`) à la fin d'un code (`{cadre:35:1-45:corrige}`, `{2:32:corrige}`,
+  `{2:32:2-8:corrige}`, `{page:434:corrige}`). Le mot garde son dessin QCF4 ; mêmes règles que `:simple`. Les polices QCF4 ne sont **pas modifiées** (licence) : à l'affichage, les signes à changer
+  sont masqués (`clip-path`) et les bons signes, pris dans la même police, posés à la place (`qcfCorriger`, `qcfMotCorrige`, `.qcf-mot` ; mot dessiné ×10 puis réduit, sinon l'arrondi au pixel décale les masques).
+  Données `fonts/qcf4/corrige/N.json` (16 220 mots ; rien pour les sourates 1, 102, 108), calculées une fois pour toutes à partir des contours des polices : ne pas les modifier à la main.
+  Le temps estimé d'impression.js ne connaît pas encore `:corrige` (accord à demander).
 - Versets chargés (`qcfChargerVersets`) avant chaque mise en page : texte.html, blog, livret.html (cadres coupés entre deux lignes, polices de chaque leçon) et vignettes (cartes-textes.js).
 - Texte contenant du QCF : classe `avec-coran` sur `<html>` (texte.html) → l'arabe écrit du texte passe en police KFGQPC
   Uthmanic Hafs (`kwh-hafs`, site.css) au lieu de Janna. Impression aussi (`cssCoran` dans impression.js, accord donné), mêmes

@@ -105,6 +105,7 @@
     noeuds.forEach(function(t) {
       var parent = t.parentNode;
       if (!parent || !parent.classList) return;
+      if (parent.closest('.qcf, .tab-rtl')) return;   // mots du Mushaf : taille déjà réglée
       if (parent.classList.contains('arabe') || parent.classList.contains('copier-mot') ||
           parent.classList.contains('copier-mot-pointille') || parent.classList.contains('copier-mot-kfg')) return;
       var parts = t.nodeValue.split(/([؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]+)/g);

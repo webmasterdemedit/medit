@@ -5,6 +5,7 @@
 //   {v1-2:ﭑﭒ}     page 2 de l'ancienne version (police QCF_P002, Mushaf V1)
 //   {hafs:ـَ}     signe ou texte en police Uthmanic Hafs
 //   …:simple}     signes simplifiés, même calligraphie : {2:32:simple}, {cadre:35:1-45:simple}, {page:434:simple}
+//   …:corrige}    calligraphie d'origine du Mushaf, signes simplifiés posés dessus : {cadre:35:1-45:corrige}, {2:32:corrige}, {page:434:corrige}
 //   {grand:35:1-45}  signes simplifiés, en grand, lignes réglées (feuille de lecture)
 //   tab: a / b / c   ligne de tableau de lecture (lignes « tab: » qui se suivent = un tableau ;
 //                    chaque ligne est un tableau à part, cases à la largeur de leur contenu)
@@ -101,7 +102,7 @@ function qcfSimple(m, genre, n, a, b, c, d, simple) {
   return mots.length ? '<span class="qcf-verset">' + qcfSimpleSpan(mots) + '</span>' : m;
 }
 // Feuille de lecture : gros caractères, une ligne réglée par rangée, remplie selon la largeur des mots
-var QCF_GRAND_LARGEUR = 1450;   // en 1/100 de la taille des lettres (voir .qcf-grand-l)
+var QCF_GRAND_LARGEUR = 1812;   // en 1/100 de la taille des lettres (voir .qcf-grand-l)
 function qcfGrand(m, s, v1, v2) {
   var x = QCF_SIMPLES[s]; if (!x) return m;
   var mots = [], lignes = [], ligne = [], w = 0, ESPACE = 38;
@@ -122,7 +123,62 @@ function qcfGrand(m, s, v1, v2) {
   if (v1 === 1 && +s !== 1 && +s !== 9 && QCF_SIMPLES[1]) html = '<span class="qcf-grand-l qcf-grand-centre">' + qcfSimpleSpan(QCF_SIMPLES[1][1].slice(0, -1)) + '</span>' + html;
   return '<span class="qcf-grand"><span class="qcf-grand-c">' + html + '</span></span>';
 }
+// …:corrige} : le dessin de chaque mot du Mushaf est gardé (police QCF4 non modifiée) ; à l'affichage, les signes à changer
+// sont masqués (clip-path) et les bons signes posés à la place, pris dans la même police.
+// Données fonts/qcf4/corrige/N.json (une par sourate, seulement les mots à corriger), en 1/500 de la taille des lettres :
+// { marques: {S01: [police, mot, x0, y0, x1, y1]…}, mots: {police: {mot: [zones masquées, [[marque ou contour, dx, dy]…]]}} }
+var QCF_CORRIGES = { lus: {}, marques: {}, mots: {} };
+var QCF_CORRIGE_RE = /\{([^{}\n]+?):corrig[ée]\}/g;
+function qcfChargerCorriges(texte) {
+  var codes = [];
+  texte.replace(QCF_CORRIGE_RE, function(m, code) { codes.push(code); return m; });
+  return qcfChargerVersets(codes.map(function(c) { return '{' + c + '}'; }).join(' ')).then(function() {
+    var sourates = {};
+    codes.forEach(function(c) {
+      var p = c.match(/^page:(\d+)/), s = c.match(/^(?:cadre:)?(\d+):/);
+      if (s) sourates[s[1]] = 1;
+      if (p) (QCF4_PAGES[p[1]] || []).forEach(function(l) { if (l[0] === 'l') l[1].forEach(function(g) { sourates[g[1].split(':')[0]] = 1; }); });
+    });
+    return Promise.all(Object.keys(sourates).filter(function(s) { return !QCF_CORRIGES.lus[s] && ['1', '102', '108'].indexOf(s) === -1; }).map(function(s) {   // rien à corriger dans ces trois sourates
+      return qcfJson('/medit/fonts/qcf4/corrige/' + s + '.json').then(function(d) {
+        QCF_CORRIGES.lus[s] = 1;
+        Object.assign(QCF_CORRIGES.marques, d.marques);
+        Object.keys(d.mots).forEach(function(f) { QCF_CORRIGES.mots[f] = Object.assign(QCF_CORRIGES.mots[f] || {}, d.mots[f]); });
+      }).catch(function() {});
+    }));
+  });
+}
+var QCF4_LIGNE = 1.4824;   // hauteur de la ligne d'écriture sous le haut de la boîte, en em (mêmes mesures pour les 47 polices)
+function qcfPoints(z) {
+  var r = [];
+  for (var i = 0; i < z.length; i += 2) r.push((z[i] / 500).toFixed(3) + 'em ' + (QCF4_LIGNE - z[i + 1] / 500).toFixed(3) + 'em');
+  return r;
+}
+function qcfMotCorrige(police, mot) {
+  var d = (QCF_CORRIGES.mots[police] || {})[mot]; if (!d) return mot;
+  var clip = '';
+  if (d[0].length) {   // toute la surface, moins les zones masquées
+    var pts = ['-4em -4em', '20em -4em', '20em 6em', '-4em 6em', '-4em -4em'];
+    d[0].forEach(function(z) { var q = qcfPoints(z); pts = pts.concat(q, q[0], '-4em -4em'); });
+    clip = ' style="clip-path:polygon(evenodd,' + pts.join(',') + ')"';
+  }
+  return '<span class="qcf-mot"><span class="qcf-place" aria-hidden="true">' + mot + '</span><span class="qcf-loupe"><span class="qcf-trait"' + clip + '>' + mot + '</span>' + d[1].map(function(o) {
+    var f = police, c = mot, z = o[0];
+    if (typeof z === 'string') { var k = QCF_CORRIGES.marques[z + police]; f = k[0]; c = k[1]; z = [k[2], k[3], k[4], k[3], k[4], k[5], k[2], k[5]]; }
+    return '<span class="qcf-signe" aria-hidden="true" style="left:' + (o[1] / 500).toFixed(3) + 'em;top:' + (-o[2] / 500).toFixed(3) + 'em;'
+      + (f !== police ? "font-family:'q4-" + f + "' !important;" : '') + 'clip-path:polygon(' + qcfPoints(z).join(',') + ')">' + c + '</span>';
+  }).join('') + '</span></span>';
+}
+function qcfCorriger(html) {
+  return html.replace(/(<span class="qcf" style="font-family:'q4-(\d\d)' !important">)([^<]*)/g, function(m, debut, police, mots) {
+    return debut + mots.split(' ').map(function(c) { return qcfMotCorrige(police, c); }).join(' ');
+  });
+}
 function qcfChargerVersets(texte) {
+  if (/:corrig[ée]\}/.test(String(texte || ''))) {
+    var tc = String(texte);
+    return qcfChargerCorriges(tc).then(function() { return qcfChargerVersets(tc.replace(QCF_CORRIGE_RE, '')); });
+  }
   if (/\{[^{}]*:simple\}|\{grand:/.test(String(texte || ''))) {
     var t = String(texte), reste = t.replace(/\{[^{}]*:simple\}|\{grand:[^{}]*\}/g, '');
     return qcfChargerSimples(t).then(function() { return qcfChargerVersets(reste); });
@@ -225,7 +281,11 @@ function qcfCadre(m, so, v1, v2, simple) {
 
 function qcfConvertir(html) {
   if (!html || html.indexOf('{') === -1) return html;
-  html = String(html).replace(QCF_SIMPLE_RE, qcfSimple).replace(QCF4_PAGE_RE, function(m, n, a, b) { return qcfPage(m, n, a, b); }).replace(QCF4_CADRE_RE, function(m, s, a, b) { return qcfCadre(m, s, a, b); }).replace(QCF4_VERSET_RE, qcfVerset);
+  html = String(html).replace(QCF_CORRIGE_RE, function(m, code) {
+    var h = qcfConvertir('{' + code + '}');
+    return h.indexOf('<span') === 0 ? qcfCorriger(h) : m;
+  });
+  html = html.replace(QCF_SIMPLE_RE, qcfSimple).replace(QCF4_PAGE_RE, function(m, n, a, b) { return qcfPage(m, n, a, b); }).replace(QCF4_CADRE_RE, function(m, s, a, b) { return qcfCadre(m, s, a, b); }).replace(QCF4_VERSET_RE, qcfVerset);
   return String(html).replace(QCF_RE, function(m, cle, txt) {
     return '<span class="qcf' + (cle === 'hafs' ? ' qcf-hafs' : '') + '" style="font-family:' + qcfFamille(cle) + ' !important">' + txt + '</span>';
   });
@@ -297,12 +357,17 @@ var QCF_STYLE =
   '.qcfp-num{display:block;text-align:center;font-family:kwh-hafs,serif;font-size:.55em;line-height:1.4;color:#7a705f}' +
   '.qcf{font-size:1.45em;line-height:1.5;font-style:normal;font-weight:normal;-webkit-text-stroke:0;text-shadow:none;direction:rtl;unicode-bidi:isolate}' +
   '.qcf-hafs{font-size:1.25em}' +
+  // Calligraphie d'origine, signes corrigés ; marges négatives : la boîte ne change pas la hauteur des lignes
+  '.qcf-mot{display:inline-block;position:relative;line-height:2.2768em;margin:-1em 0 -.75em;white-space:nowrap;text-indent:0;text-align:left;text-align-last:left}' +
+  // Mot dessiné 10 fois plus grand puis réduit : le navigateur arrondit la ligne d'écriture au pixel, les masques seraient décalés
+  '.qcf-place{visibility:hidden}.qcf-loupe{position:absolute;left:0;top:0;font-size:10em;transform:scale(.1);transform-origin:0 0;line-height:2.2768em}' +
+  '.qcf-trait{display:block}.qcf-signe{position:absolute;display:block;pointer-events:none;-webkit-user-select:none;user-select:none}' +
   // Signes simplifiés
   '.qcf-verset .qcf-simple,.qcfp-l .qcf-simple{unicode-bidi:isolate}' +
   '.qcf-page-large{display:block;container-type:inline-size;margin:.8em 0;direction:rtl;text-indent:0}' +
   '.qcf-page-simple{display:block;margin:0;padding:.5em 1.1em .2em;line-height:1.85}.qcf-page-simple .qcfp-l .qcf{font-size:1em !important;line-height:inherit;word-spacing:0}.qcf-page-simple .qcfp-num{font-size:.6em}.qcf-page-simple .qcfp-titre{font-size:.85em}' +
   '.qcf-grand{display:block;container-type:inline-size;margin:.6em 0;direction:rtl;text-indent:0}' +
-  '.qcf-grand-c{display:block;padding-top:1px;font-size:6.05cqw}' +
+  '.qcf-grand-c{display:block;padding-top:1px;font-size:4.84cqw}' +
   '.qcf-grand-l{display:block;height:2.75em;line-height:2.75em;padding:0 .3em;border:1px solid #8f8a80;margin-top:-1px;white-space:nowrap;text-align:justify;text-align-last:justify;break-inside:avoid;page-break-inside:avoid;overflow:visible}' +
   '.qcf-grand-l .qcf{font-size:1em !important;line-height:inherit;unicode-bidi:isolate}' +
   '.qcf-grand-centre,.qcf-grand-fin{text-align:center;text-align-last:center}' +
