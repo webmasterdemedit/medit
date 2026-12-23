@@ -116,7 +116,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   (`tab:`, `/`, `{…}`) ne comptent pas ; codes `:simple`, `:corrige` et `{grand:…}` comptés comme le vrai texte ; recopier `c:` 28 par mot (≈ 2 min), pointillés `pnt:` 14 par mot (≈ 1 min).
 - Ligne du bas : « Auteur : W. Khan. Écrit [date et heure de création du fichier], imprimé [date] à [heure]. n°post_… ».
 - Le nom du site est « Kitab wa Hikmah » partout (titres d'onglet, pied de page, partage) ; plus de « Qiraat ».
-- **Site d'auteur** : aucune mention de Va & Vie sur les pages publiques (accueil, offre, livret : éditeur = Kitab wa Hikmah), sauf la signature sous les impressions et le point de retrait des commandes. Restent internes : Suivi, Courriers, presentation.html.
+- **Site d'auteur** : aucune mention de Va & Vie sur les pages publiques (accueil, offre, livret : éditeur = Kitab wa Hikmah), sauf le point de retrait des commandes. Restent internes : Suivi, Courriers, presentation.html.
 
 - Impression directe d'un texte : la bande (Kitab wa Hikmah · thème · niveau · #tags) est dans
   la marge **extérieure**, calée vers le bas : à droite au recto (pages impaires), à gauche au
@@ -124,9 +124,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   Numéro de page en bas, côté intérieur (gauche au recto, droite au verso) ; pour les copies
   d'une classe, le nom de l'élève prend cette place (`ajouterBandeEtNumeros`, `dupliquerPourCopies`).
   La bande finit par le numéro « page/total » (counter(pages)). Pas ajouté au livret ni aux miniatures (`retournerHtml`).
-  Signature « Association Va & Vie » (filet doré · petites capitales dorées · filet) juste sous la fin du texte,
-  **à la fin de chaque élève** (chaque copie ; sinon du document), dans le flux : ne recouvre rien (`placerFiligraneAsso`,
-  `SIGNATURE_ASSO`, appelée avant print ; marqueur meta posé par ajouterBandeEtNumeros). Plus d'arc ni de filigrane gris.
+  Plus aucune signature de l'association en fin de texte imprimé (retirée à la demande) ; les PDF du Suivi et les Courriers gardent l'école.
 - Recopier (`c:`) garde sa police d'écriture (pas KFGQPC) ; modèle et cases à 1,3em, 1,54em dans un texte qui cite le Coran ; modèle à trait fin (contour 0,6 px, sans ombre) ; cases deux fois plus longues que le mot (mot écrit deux fois en transparent).
 - Relier (`l:`) : la colonne de droite est centrée verticalement sur celle de gauche.
 - Copies d'une classe : en bas, « Prénom · classe · n° de page ».

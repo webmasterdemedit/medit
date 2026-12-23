@@ -437,34 +437,6 @@ function majPremiereLettre(s) {
 // le bas (avec un espace) : Kitab wa Hikmah · thème · niveau · #tags
 // (mêmes couleurs que le site). Numéro de page en bas à gauche.
 // ============================================================
-// Filigrane « Asso Va.& Vi.e » : quart de cercle centré sur le coin bas gauche du papier, très pâle,
-// seulement sur la DERNIÈRE page de chaque élève (chaque copie, ou du document).
-// Chrome ne sait pas viser la dernière page en CSS : la pagination est simulée juste avant
-// l'impression (placerFiligraneAsso). L'image déborde sans agrandir la page (débordement d'encre du SVG) ;
-// arc en quart de cercle parfait, texte juste au-dessus.
-// Signature « Association Va & Vie » : à la fin de chaque élève (chaque copie ; sinon du document),
-// juste sous le texte, dans le flux (ne recouvre rien, aucune page en plus) : filet doré, petites capitales.
-var SIGNATURE_ASSO = '<div class="signature-asso"><span class="sa-filet"></span>'
-  + '<span class="sa-texte">Association Va &amp; Vie</span><span class="sa-filet"></span></div>';
-var SIGNATURE_ASSO_CSS = '.signature-asso{display:flex;align-items:center;justify-content:center;gap:4mm;margin:7mm auto 0;'
-  + 'break-inside:avoid;break-before:avoid;page-break-inside:avoid;page-break-before:avoid}'
-  + '.signature-asso .sa-filet{width:18mm;border-top:.3pt solid #c9b88f}'
-  + '.signature-asso .sa-texte{font-family:"Cormorant SC","EB Garamond",serif;font-weight:600;font-size:9pt;letter-spacing:3px;color:#a8925f}';
-
-function placerFiligraneAsso(iframe) {
-  var doc = iframe.contentWindow.document;
-  if (!doc.querySelector('meta[name="filigrane-asso"]')) return;
-  if (!doc.getElementById('signature-asso-css')) {
-    var st = doc.createElement('style'); st.id = 'signature-asso-css'; st.textContent = SIGNATURE_ASSO_CSS; doc.head.appendChild(st);
-  }
-  var blocs = doc.querySelectorAll('.copie-eleve');
-  if (!blocs.length) blocs = [doc.querySelector('.page') || doc.body];
-  Array.prototype.forEach.call(blocs, function(bloc) {
-    var tmp = doc.createElement('div'); tmp.innerHTML = SIGNATURE_ASSO;
-    bloc.appendChild(tmp.firstChild);
-  });
-}
-
 function ajouterBandeEtNumeros(printHtml, texte) {
   // Bande dans la marge EXTÉRIEURE : à droite sur le recto (pages impaires),
   // à gauche sur le verso (pages paires), loin des trous et de l'agrafe.
@@ -487,7 +459,7 @@ function ajouterBandeEtNumeros(printHtml, texte) {
     + '@page :right { @right-bottom { ' + styleBande + ' padding-right: 0.95cm; } @bottom-left { ' + styleNum + ' text-align: left; } }'
     + '@page :left { @left-bottom { ' + styleBande + ' padding-right: 0.25cm; } @bottom-right { ' + styleNum + ' text-align: right; } }'
     + '</style>';
-  return printHtml.replace('</head>', css + '</head>').replace('</head>', '<meta name="filigrane-asso" content="1"></head>');
+  return printHtml.replace('</head>', css + '</head>');
 }
 
 // ============================================================
@@ -2605,7 +2577,6 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       iframeDoc2.title = nomFichierPdf;
       iframe.contentWindow.document.title = nomFichierPdf;
     } catch (e) {}
-    placerFiligraneAsso(iframe);
     // Polices du Mushaf (~1 Mo chacune) : attendre qu'elles soient chargées, sinon cases vides (20 s au plus)
     var imprime = false;
     function lancerImpression() {
