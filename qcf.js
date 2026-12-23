@@ -328,6 +328,30 @@ function qcfInjecter(doc, html) {
   });
 }
 
+// À l'écran (page d'un texte, blog) : cadres {cadre:…} et {page:…} réduits pour tenir dans la largeur, lignes du Mushaf entières.
+// Ni l'impression ni le livret ne l'appellent : leurs cadres gardent leur taille.
+function qcfAjusterCadres() {
+  document.querySelectorAll('.qcf-page:not(.qcf-page-simple)').forEach(function(cadre) {
+    cadre.style.fontSize = '1px'; cadre.style.padding = '';
+    var bloc = cadre.parentElement;
+    while (bloc && /^inline/.test(getComputedStyle(bloc).display)) bloc = bloc.parentElement;
+    var st = getComputedStyle(bloc), place = bloc.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
+    cadre.style.fontSize = '';
+    if (place <= 0 || cadre.offsetWidth <= place) return;
+    if (place / cadre.offsetWidth < .75) cadre.style.padding = '.5em .6em .3em';   // téléphone : marges du cadre plus fines
+    for (var i = 0; i < 3 && cadre.offsetWidth > place; i++)
+      cadre.style.fontSize = (parseFloat(getComputedStyle(cadre).fontSize) * (place - 1) / cadre.offsetWidth).toFixed(2) + 'px';
+  });
+}
+var _qcfAjuste = false;
+function qcfSuivreCadres() {   // après l'affichage, à l'arrivée des polices, au changement de largeur
+  setTimeout(qcfAjusterCadres, 0);
+  if (_qcfAjuste) return;
+  _qcfAjuste = true;
+  document.fonts.addEventListener('loadingdone', qcfAjusterCadres);
+  window.addEventListener('resize', qcfAjusterCadres);
+}
+
 // Lignes « tab: » → tableau de lecture
 function qcfEstLigneTableau(l) { return /^tab\s*:/i.test(String(l).trim()); }
 function qcfTableau(lignes) {
