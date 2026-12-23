@@ -194,6 +194,12 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   justifiées, titres de sourate encadrés, basmala centrée, numéro de page en bas (`qcfPage`). D'un verset à un autre : `{cadre:20:17-23}` (mêmes lignes du Mushaf, lignes
   partielles du début/fin centrées, `qcfCadre`). Interligne 2,5, mots espacés ; le cadre peut se couper entre deux feuilles (pas de page 1 vide). Données `fonts/qcf4/p/N.json`
   (604 pages, lignes `[type, segments [police, "sourate:verset", codes]]`, tirées de quran-qcf4 pages/), chargées avec les versets (`qcfChargerPages`).
+- **Signes simplifiés** (en option, les codes ci-dessus restent le vrai texte du Mushaf) : `:simple` à la fin d'un code (`{2:32:simple}`, `{2:32:2-8:simple}`,
+  `{cadre:35:1-45:simple}`, `{page:434:simple}`) ; `{grand:35:1-45}` = feuille de lecture en gros, rangées réglées, basmala seule au verset 1 (modèle : PDF « Pratique n°4 Sourate Fatir »).
+  Même calligraphie (police KFGQPC Hafs, `kwh-hafs`). Règles : soukoun remis sur toute consonne nue, tanwin décalés ou d'iqlab → ordinaires, chadda d'idghâm retirée
+  (début de mot, أَرَدتُّمۡ → أَرَدۡتُمۡ) ; lam solaire, madd, arrêts, lettres isolées inchangés. Données `fonts/qcf4/simple/N.json` (mot + largeur, mêmes mots que `s/N.json`),
+  fabriquées par `outils/coran-simple/generer.py` : ne pas les modifier à la main. Taille des lettres réglée sur la largeur du cadre (`cqw`).
+- Versets chargés (`qcfChargerVersets`) avant chaque mise en page : texte.html, blog, livret.html (cadres coupés entre deux lignes, polices de chaque leçon) et vignettes (cartes-textes.js).
 - Texte contenant du QCF : classe `avec-coran` sur `<html>` (texte.html) → l'arabe écrit du texte passe en police KFGQPC
   Uthmanic Hafs (`kwh-hafs`, site.css) au lieu de Janna. Impression aussi (`cssCoran` dans impression.js, accord donné), mêmes
   tailles qu'à l'écran : sous-titre arabe 16,4 pt (Janna) / 19,2 pt (KFGQPC), versets 16,9 pt.

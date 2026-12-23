@@ -126,8 +126,8 @@
     v._fait = true;
     var cat = texte.categorie || '';
     var couverture = (typeof recupererCouvertureTheme === 'function') ? recupererCouvertureTheme(cat) : '';
-    imagesDuTheme(cat).then(function(images) {
-      var html = '';
+    Promise.all([imagesDuTheme(cat), qcfChargerVersets(JSON.stringify(texte))]).then(function(r) {   // versets du Mushaf compris
+      var images = r[0], html = '';
       try {
         html = genererImpression(texte, texte.contenu || '', images, couverture, 'complet', { retournerHtml: true });
       } catch (e) { console.error('Vignette :', e); return; }

@@ -16,7 +16,7 @@
        Le livret est découpé en vraies pages A4 par le script :
        chaque page porte son en-tête et son numéro.
        ============================================================ -->
-  <link rel="stylesheet" href="/medit/page-livret.css?v=202612231500" />
+  <link rel="stylesheet" href="/medit/page-livret.css?v=202612231515" />
 </head>
 <body>
 
@@ -36,11 +36,11 @@
   </div>
   <div id="mesure"></div>
 
-  <script src="/medit/config.js?v=202612231500"></script>
-  <script src="/medit/session.js?v=202612231500"></script>
-  <script src="/medit/data-manager.js?v=202612231500"></script>
-  <script src="/medit/qcf.js?v=202612231500"></script>
-  <script src="/medit/impression.js?v=202612231500"></script>
+  <script src="/medit/config.js?v=202612231515"></script>
+  <script src="/medit/session.js?v=202612231515"></script>
+  <script src="/medit/data-manager.js?v=202612231515"></script>
+  <script src="/medit/qcf.js?v=202612231515"></script>
+  <script src="/medit/impression.js?v=202612231515"></script>
 
   <script>
     // ============================================================
@@ -152,11 +152,13 @@
 
     // Éléments qui peuvent être coupés entre deux pages (on descend dans leurs enfants)
     var SECABLES = ['page', 'corps-contenu', 'texte-zone', 'zone-exercices', 'paragraphe',
-                    'zone-memorisation', 'exo-col', 'col-table-lignes', 'g-liste'];
+                    'zone-memorisation', 'exo-col', 'col-table-lignes', 'g-liste',
+                    'qcf-grand', 'qcf-grand-c', 'qcf-page', 'qcf-page-large'];   // cadres du Mushaf : coupés entre deux lignes
 
     function estSecable(el) {
       if (!el.classList) return false;
       for (var i = 0; i < SECABLES.length; i++) if (el.classList.contains(SECABLES[i])) return true;
+      if (el.tagName === 'P' && el.querySelector('.qcf-grand, .qcf-page')) return true;
       return el.hasAttribute && el.hasAttribute('data-racine');
     }
 
@@ -543,6 +545,7 @@
           statut('Mise en page de la leçon ' + faites + ' / ' + textes.length + '…');
           try {
             var tChap = Object.assign({}, t, { titre: t._chap + ' ' + titreSansNumero(t.titre) });
+            await qcfChargerVersets(JSON.stringify(t));   // versets et pages du Mushaf
             var pageHtml = genererImpression(tChap, t.contenu || '', images[t.categorie] || {}, '', 'complet', { retournerHtml: true });
             if (!pageHtml) continue;
             var morceaux = decouperPage(pageHtml);
@@ -557,6 +560,11 @@
               nb.classList.add('numero-chapitre');
             });
             envelopperArabe(mesure);
+            if (mesure.querySelector('.qcf')) {   // polices du Mushaf de cette leçon, chargées avant de mesurer
+              qcfInjecter(document, pageHtml);
+              void mesure.offsetHeight;
+              await Promise.race([document.fonts.ready, new Promise(function(ok) { setTimeout(ok, 8000); })]);
+            }
 
             // En-tête : le thème de la leçon si le livret en mélange plusieurs
             r.entete = window.PAR_THEME ? { gauche: nomGroupe(t), droite: 'Niveau ' + nivDe(t) }

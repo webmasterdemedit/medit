@@ -4,6 +4,8 @@
 //   {293:ﲌ ﲭ}     mots de la page 293 (police QCF2293, Mushaf V2)
 //   {v1-2:ﭑﭒ}     page 2 de l'ancienne version (police QCF_P002, Mushaf V1)
 //   {hafs:ـَ}     signe ou texte en police Uthmanic Hafs
+//   …:simple}     signes simplifiés, même calligraphie : {2:32:simple}, {cadre:35:1-45:simple}, {page:434:simple}
+//   {grand:35:1-45}  signes simplifiés, en grand, lignes réglées (feuille de lecture)
 //   tab: a / b / c   ligne de tableau de lecture (lignes « tab: » qui se suivent = un tableau ;
 //                    chaque ligne est un tableau à part, cases à la largeur de leur contenu)
 // Polices : sous-ensembles dans fonts/qcf/ (mots du livret) + police complète en secours
@@ -39,7 +41,92 @@ function qcfFamille(cle) {
 // Versets entiers : {2:32} (sourate 2, verset 32), {96:4-5} (versets 4 à 5), {2:32:2-8} (mots 2 à 8 du verset)
 var QCF4_VERSET_RE = /\{(\d{1,3}):(\d{1,3})(?:-(\d{1,3}))?(?::(\d{1,3})(?:-(\d{1,3}))?)?\}/g;
 var QCF4_VERSETS = {};   // sourate → { verset: [[page, "mots"], …] }
+// Signes simplifiés (outils/coran-simple) : { verset: [[mot, largeur], …] }, mêmes mots que QCF4_VERSETS
+var QCF_SIMPLES = {};
+var QCF_SIMPLE_RE = /\{(cadre|page|grand)?:?(\d{1,3})(?::(\d{1,3})(?:-(\d{1,3}))?)?(?::(\d{1,3})(?:-(\d{1,3}))?)?(:simple)?\}/g;
+function qcfChargerSimples(texte) {
+  var sourates = {}, pages = {}, normal = '';
+  String(texte || '').replace(QCF_SIMPLE_RE, function(m, genre, n, a, b, c, d, simple) {
+    if (!simple && genre !== 'grand') return m;
+    if (genre === 'page') pages[n] = 1; else sourates[n] = 1;
+    if (genre === 'grand') sourates[1] = 1;   // basmala
+    else normal += m.replace(':simple', '');
+    return m;
+  });
+  return qcfChargerVersets(normal).then(function() {   // lignes du Mushaf
+    Object.keys(pages).forEach(function(n) {
+      (QCF4_PAGES[n] || []).forEach(function(l) {
+        if (l[0] === 'l') l[1].forEach(function(g) { sourates[g[1].split(':')[0]] = 1; });
+        if (l[0] === 'b') sourates[1] = 1;
+      });
+    });
+    return Promise.all(Object.keys(sourates).filter(function(s) { return !QCF_SIMPLES[s]; }).map(function(s) {
+      return qcfJson('/medit/fonts/qcf4/simple/' + s + '.json').then(function(d) { QCF_SIMPLES[s] = d; }).catch(function() {});
+    }));
+  });
+}
+function qcfSimpleSpan(mots) {
+  return '<span class="qcf qcf-simple" style="font-family:\'kwh-hafs\' !important">' + mots.map(function(w) { return w[0]; }).join(' ') + '</span>';
+}
+// Une ligne du Mushaf (segments [police, "s:v", codes]) en signes simplifiés ; null si données absentes
+function qcfSegmentsSimples(segs, page) {
+  var r = [];
+  for (var i = 0; i < segs.length; i++) {
+    var k = segs[i][1].split(':'), d = QCF_SIMPLES[k[0]], nb = segs[i][2].split(' ').filter(Boolean).length;
+    if (!d || !d[k[1]]) return null;
+    r = r.concat(d[k[1]].slice(qcfRang(page, segs[i]), qcfRang(page, segs[i]) + nb));
+  }
+  return r;
+}
+// Rang, dans son verset, du premier mot d'un segment (mots déjà passés, page d'avant comprise)
+function qcfRang(page, seg) {
+  var k = seg[1].split(':'), rang = 0, fini = false;
+  ((QCF4_VERSETS[k[0]] || {})[k[1]] || []).forEach(function(g) { if (g[0] < page) rang += g[1].split(' ').filter(Boolean).length; });
+  (QCF4_PAGES[page] || []).forEach(function(l) {
+    if (l[0] === 'l') l[1].forEach(function(g) {
+      if (g === seg) fini = true;
+      if (!fini && g[1] === seg[1]) rang += g[2].split(' ').filter(Boolean).length;
+    });
+  });
+  return rang;
+}
+function qcfSimple(m, genre, n, a, b, c, d, simple) {
+  if (!simple && genre !== 'grand') return m;
+  if (genre === 'grand') return a ? qcfGrand(m, n, +a, +(b || a)) : m;
+  if (genre === 'page') return qcfPage(m, n, a, b, true);
+  if (!a) return m;
+  if (genre === 'cadre') return qcfCadre(m, n, a, b, true);
+  var x = QCF_SIMPLES[n], mots = []; if (!x) return m;
+  for (var v = +a; v <= +(b || a); v++) mots = mots.concat(c ? (x[v] || []).slice(+c - 1, +(d || c)) : (x[v] || []));
+  return mots.length ? '<span class="qcf-verset">' + qcfSimpleSpan(mots) + '</span>' : m;
+}
+// Feuille de lecture : gros caractères, une ligne réglée par rangée, remplie selon la largeur des mots
+var QCF_GRAND_LARGEUR = 1450;   // en 1/100 de la taille des lettres (voir .qcf-grand-l)
+function qcfGrand(m, s, v1, v2) {
+  var x = QCF_SIMPLES[s]; if (!x) return m;
+  var mots = [], lignes = [], ligne = [], w = 0, ESPACE = 38;
+  for (var v = v1; v <= v2; v++) mots = mots.concat(x[v] || []);
+  if (!mots.length) return m;
+  mots.forEach(function(k) {
+    var numero = /^[٠-٩]+$/.test(k[0]);   // le numéro reste avec le dernier mot du verset
+    if (ligne.length && w + ESPACE + k[1] > QCF_GRAND_LARGEUR) {
+      var garde = numero && ligne.length > 1 ? [ligne.pop()] : [];
+      lignes.push(ligne); ligne = garde; w = garde.length ? garde[0][1] : 0;
+    }
+    w += (ligne.length ? ESPACE : 0) + k[1]; ligne.push(k);
+  });
+  lignes.push(ligne);
+  var html = lignes.map(function(l, i) {
+    return '<span class="qcf-grand-l' + (i === lignes.length - 1 ? ' qcf-grand-fin' : '') + '">' + qcfSimpleSpan(l) + '</span>';
+  }).join('');
+  if (v1 === 1 && +s !== 1 && +s !== 9 && QCF_SIMPLES[1]) html = '<span class="qcf-grand-l qcf-grand-centre">' + qcfSimpleSpan(QCF_SIMPLES[1][1].slice(0, -1)) + '</span>' + html;
+  return '<span class="qcf-grand"><span class="qcf-grand-c">' + html + '</span></span>';
+}
 function qcfChargerVersets(texte) {
+  if (/\{[^{}]*:simple\}|\{grand:/.test(String(texte || ''))) {
+    var t = String(texte), reste = t.replace(/\{[^{}]*:simple\}|\{grand:[^{}]*\}/g, '');
+    return qcfChargerSimples(t).then(function() { return qcfChargerVersets(reste); });
+  }
   var p = qcfChargerPages(texte);
   var sourates = {};
   String(texte || '').replace(QCF4_VERSET_RE, function(m, s) { if (!QCF4_VERSETS[s]) sourates[s] = 1; return m; });
@@ -92,17 +179,32 @@ function qcfLigne(segs, classe) {
     return '<span class="qcf" style="font-family:\'q4-' + ('0' + g[0]).slice(-2) + '\' !important">' + g[2] + '</span>';
   }).join(' ') + '</span>';
 }
-function qcfPage(m, n, l1, l2) {
+// Cadre doré ; signes simplifiés : taille des lettres réglée sur la ligne la plus longue (data-l)
+function qcfCadreHtml(lignes, numero, simple) {
+  var h = lignes + '<span class="qcfp-num">' + numero + '</span></span>';
+  if (simple !== true) return '<span class="qcf-page">' + h;
+  var max = 1700;
+  lignes.replace(/data-l="(\d+)"/g, function(m, l) { max = Math.max(max, +l); return m; });
+  return '<span class="qcf-page-large"><span class="qcf-page qcf-page-simple" style="font-size:' + (10000 / (max + 380)).toFixed(2) + 'cqw">' + h + '</span>';
+}
+function qcfPage(m, n, l1, l2, simple) {
   var d = QCF4_PAGES[n]; if (!d) return m;
   var a = l1 ? +l1 : 1, b = l1 ? +(l2 || l1) : d.length;
   var centre = (+n <= 2);
   var lignes = d.slice(a - 1, b).map(function(l) {
     if (l[0] === 'h') return '<span class="qcfp-l qcfp-titre">سورة ' + l[1] + '</span>';
-    return qcfLigne(l[1], l[0] === 'b' || centre ? 'qcfp-centre' : '');
+    var cl = l[0] === 'b' || centre ? 'qcfp-centre' : '';
+    return simple === true ? qcfLigneSimple(l, n, cl) : qcfLigne(l[1], cl);
   }).join('');
-  return '<span class="qcf-page">' + lignes + '<span class="qcfp-num">' + n + '</span></span>';
+  return qcfCadreHtml(lignes, n, simple);
 }
-function qcfCadre(m, so, v1, v2) {
+function qcfLigneSimple(l, page, classe) {
+  var mots = l[0] === 'b' ? (QCF_SIMPLES[1] ? QCF_SIMPLES[1][1].slice(0, -1) : null) : qcfSegmentsSimples(l[1], page);
+  if (!mots) return qcfLigne(l[1], classe);
+  var large = mots.reduce(function(t, k) { return t + k[1] + 18; }, 0);
+  return '<span class="qcfp-l' + (classe ? ' ' + classe : '') + '" data-l="' + large + '">' + qcfSimpleSpan(mots) + '</span>';
+}
+function qcfCadre(m, so, v1, v2, simple) {
   var x = QCF4_VERSETS[so]; if (!x) return m;
   v1 = +v1; v2 = +(v2 || v1);
   var pages = {};
@@ -112,16 +214,18 @@ function qcfCadre(m, so, v1, v2) {
     (QCF4_PAGES[n] || []).forEach(function(l) {
       if (l[0] !== 'l') return;
       var garde = l[1].filter(function(g) { var k = g[1].split(':'); return k[0] === String(so) && +k[1] >= v1 && +k[1] <= v2; });
-      if (garde.length) lignes.push(qcfLigne(garde, garde.length < l[1].length ? 'qcfp-partielle' : ''));
+      if (!garde.length) return;
+      var cl = garde.length < l[1].length ? 'qcfp-partielle' : '';
+      lignes.push(simple === true ? qcfLigneSimple(['l', garde], n, cl) : qcfLigne(garde, cl));
     });
   });
   if (!lignes.length) return m;
-  return '<span class="qcf-page">' + lignes.join('') + '<span class="qcfp-num">' + nums.join(' – ') + '</span></span>';
+  return qcfCadreHtml(lignes.join(''), nums.join(' – '), simple);
 }
 
 function qcfConvertir(html) {
   if (!html || html.indexOf('{') === -1) return html;
-  html = String(html).replace(QCF4_PAGE_RE, qcfPage).replace(QCF4_CADRE_RE, qcfCadre).replace(QCF4_VERSET_RE, qcfVerset);
+  html = String(html).replace(QCF_SIMPLE_RE, qcfSimple).replace(QCF4_PAGE_RE, function(m, n, a, b) { return qcfPage(m, n, a, b); }).replace(QCF4_CADRE_RE, function(m, s, a, b) { return qcfCadre(m, s, a, b); }).replace(QCF4_VERSET_RE, qcfVerset);
   return String(html).replace(QCF_RE, function(m, cle, txt) {
     return '<span class="qcf' + (cle === 'hafs' ? ' qcf-hafs' : '') + '" style="font-family:' + qcfFamille(cle) + ' !important">' + txt + '</span>';
   });
@@ -193,6 +297,15 @@ var QCF_STYLE =
   '.qcfp-num{display:block;text-align:center;font-family:kwh-hafs,serif;font-size:.55em;line-height:1.4;color:#7a705f}' +
   '.qcf{font-size:1.45em;line-height:1.5;font-style:normal;font-weight:normal;-webkit-text-stroke:0;text-shadow:none;direction:rtl;unicode-bidi:isolate}' +
   '.qcf-hafs{font-size:1.25em}' +
+  // Signes simplifiés
+  '.qcf-verset .qcf-simple,.qcfp-l .qcf-simple{unicode-bidi:isolate}' +
+  '.qcf-page-large{display:block;container-type:inline-size;margin:.8em 0;direction:rtl;text-indent:0}' +
+  '.qcf-page-simple{display:block;margin:0;padding:.5em 1.1em .2em;line-height:1.85}.qcf-page-simple .qcfp-l .qcf{font-size:1em !important;line-height:inherit;word-spacing:0}.qcf-page-simple .qcfp-num{font-size:.6em}.qcf-page-simple .qcfp-titre{font-size:.85em}' +
+  '.qcf-grand{display:block;container-type:inline-size;margin:.6em 0;direction:rtl;text-indent:0}' +
+  '.qcf-grand-c{display:block;padding-top:1px;font-size:6.05cqw}' +
+  '.qcf-grand-l{display:block;height:2.75em;line-height:2.75em;padding:0 .3em;border:1px solid #8f8a80;margin-top:-1px;white-space:nowrap;text-align:justify;text-align-last:justify;break-inside:avoid;page-break-inside:avoid;overflow:visible}' +
+  '.qcf-grand-l .qcf{font-size:1em !important;line-height:inherit;unicode-bidi:isolate}' +
+  '.qcf-grand-centre,.qcf-grand-fin{text-align:center;text-align-last:center}' +
   '.tab-rtl{direction:rtl}' +
   '.tab-bloc{margin:.5em 0 .9em}.tab-lecture{page-break-inside:avoid;break-inside:avoid}' +
   '.tab-lecture{border-collapse:collapse;margin:0;width:100%;table-layout:auto}' +
