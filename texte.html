@@ -9,7 +9,7 @@
 
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612232252', false);
+    xhr.open('GET', '/medit/header.html?v=202612232258', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -101,13 +101,13 @@
 
 
 
-  <script src="/medit/config.js?v=202612232252"></script>
-  <script src="/medit/data-manager.js?v=202612232252"></script>
-  <script src="/medit/qcf.js?v=202612232252"></script>
-  <script src="/medit/impression.js?v=202612232252"></script>
-  <script src="/medit/couverture.js?v=202612232252"></script>
-  <script src="/medit/carnet.js?v=202612232252"></script>
-  <script src="/medit/ephemeride.js?v=202612232252"></script>
+  <script src="/medit/config.js?v=202612232258"></script>
+  <script src="/medit/data-manager.js?v=202612232258"></script>
+  <script src="/medit/qcf.js?v=202612232258"></script>
+  <script src="/medit/impression.js?v=202612232258"></script>
+  <script src="/medit/couverture.js?v=202612232258"></script>
+  <script src="/medit/carnet.js?v=202612232258"></script>
+  <script src="/medit/ephemeride.js?v=202612232258"></script>
 
   <script>
     var texteActuel = null;
@@ -321,7 +321,7 @@
       var consigne = lignes[0].replace(/^l:\s*/i, '').trim() || 'Relie les éléments';
       var paires = [];
       for (var i = 1; i < lignes.length; i++) {
-        var idx = lignes[i].indexOf('-');
+        var idx = indexTiret(lignes[i]);   // impression.js
         if (idx === -1) continue;
         var gauche = lignes[i].substring(0, idx).trim();
         var droite = lignes[i].substring(idx + 1).trim();
@@ -1257,7 +1257,7 @@
       if (!texte) return texte;
       texte = texte.replace(/\b(saws|sws|sallallahu alayhi wa sallam|صلى الله عليه وسلم)\b/gi, 'ﷺ');
       texte = texte.replace(/\b(swt|jjl|subhanahou wa ta'ala|subhanahu wa ta'ala|jalla jalaluhou)\b/gi, 'ﷻ');
-      texte = texte.replace(/\b(ra|rda|radi Allahou anhou|radhi Allahou anhou)\b/gi, 'ؓ');
+      texte = texte.replace(/(?<![A-Za-zÀ-ÿ])(ra|rda|radi Allahou anhou|radhi Allahou anhou)(?![A-Za-zÀ-ÿ])/gi, 'ؓ');
       return texte;
     }
 
@@ -2352,6 +2352,8 @@
       if (envoiEffectue) return;
 
       function norm(x) { return normaliserComparaison(embellirFormulesReligieuses(String(x || ''))); }
+      // Texte d'origine d'un élément mis en forme (gras, versets…), sinon le texte affiché
+      function lireCode(el) { var c = el && el.querySelector('[data-code]'); return c ? decodeURIComponent(c.getAttribute('data-code')) : lire(el); }
       function lire(el) { return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }
 
       reponsesTexte = { quiz: {}, vf: {}, tt: {}, cartes: {}, relier: {}, ordre: {}, copier: {}, open: {} };
@@ -2379,7 +2381,7 @@
       r.querySelectorAll('.tt-trou').forEach(function(t, k) {
         if (d.ttMots[k] === undefined) return;
         var saisi = lire(t);
-        reponsesTexte.tt[k] = { saisi: saisi, correct: saisi !== '' && norm(saisi) === norm(d.ttMots[k]) };
+        reponsesTexte.tt[k] = { saisi: saisi, correct: saisi !== '' && norm(saisi) === norm(d.ttMots[k].replace(/\*/g, '')) };
       });
 
       /* Relier */
@@ -2392,7 +2394,7 @@
         var droites = zone.querySelectorAll('.relier-col-lignes.droite .relier-ligne-item');
         var bonnes = 0, liens = zone._liens || {};
         Object.keys(liens).forEach(function(g) {
-          if (carte[norm(lire(gauches[g]))] === norm(lire(droites[liens[g]]))) bonnes++;
+          if (carte[norm(lireCode(gauches[g]))] === norm(lireCode(droites[liens[g]]))) bonnes++;
         });
         reponsesTexte.relier[k] = { valide: bonnes === gauches.length, bonnes: bonnes, total: gauches.length };
       });
@@ -2406,7 +2408,7 @@
         var saisies = grille.querySelectorAll('.saisie-ordre');
         var bonnes = 0;
         textes.forEach(function(t, i) {
-          var item = norm(lire(t).replace(/^[A-H]\.\s*/, ''));
+          var item = norm(lireCode(t));
           var attendu = elements.indexOf(item) + 1;
           var donne = parseInt(lire(saisies[i]), 10);
           if (attendu > 0 && donne === attendu) bonnes++;

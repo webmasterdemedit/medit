@@ -117,7 +117,7 @@ function embellirFormulesReligieuses(texte) {
   if (!texte) return texte;
   texte = texte.replace(/\b(saws|sws|sallallahu alayhi wa sallam|صلى الله عليه وسلم)\b/gi, 'ﷺ');
   texte = texte.replace(/\b(swt|jjl|subhanahou wa ta'ala|subhanahu wa ta'ala|jalla jalaluhou)\b/gi, 'ﷻ');
-  texte = texte.replace(/\b(ra|rda|radi Allahou anhou|radhi Allahou anhou)\b/gi, 'ؓ');
+  texte = texte.replace(/(?<![A-Za-zÀ-ÿ])(ra|rda|radi Allahou anhou|radhi Allahou anhou)(?![A-Za-zÀ-ÿ])/gi, 'ؓ');
   return texte;
 }
 
@@ -160,6 +160,33 @@ function rendreCitations(texte) {
   texte = texte.replace(/["“]([\s\S]+?)["”]/g, '<em>« $1 »</em>');
   texte = texte.replace(/«\s*([\s\S]+?)\s*»/g, '<em>« $1 »</em>');
   return texte;
+}
+
+// Questions et exercices : mêmes codes que le texte (**gras**, *italique*, guillemets, sources, images ;
+// les versets {2:32} sont convertis à la fin par qcf.js). Source laissée dans la phrase, entre crochets.
+function rendreQuestion(texte, images) {
+  if (!texte) return texte;
+  var t = String(texte)
+    .replace(/\(source:\s*([^)]+)\)/gi, function(m, c) { return '[' + c.trim() + ']'; })
+    .replace(/["“]([^"“”]+)["”]/g, '« $1 »')
+    .replace(/«\s*([^«»]+?)\s*»/g, '<em>« $1 »</em>')
+    .replace(/\[([^\[\]<>{}]{4,120})\]/g, '<span class="source-question">[$1]</span>');
+  t = appliquerGrasItalique(t);
+  return t.replace(/(^|\s)img:([^:\s<]+)(?::([a-z]+))?(?::([a-z]+))?/gi, function(m, avant, nom, o1, o2) {
+    var url = (images || {})[nom] || (typeof QCF_IMAGES !== 'undefined' && QCF_IMAGES[nom]);
+    if (!url) return avant + '<span class="img-manquante">[image manquante : ' + nom + ']</span>';
+    var position = 'centre', taille = 'petit';
+    [o1, o2].forEach(function(o) {
+      o = (o || '').toLowerCase();
+      if (/^(gauche|droite|centre)$/.test(o)) position = o;
+      else if (/^(petit|moyen|grand|plein)$/.test(o)) taille = o;
+    });
+    return avant + '<img src="' + url + '" alt="' + nom + '" class="print-img print-img-' + position + ' print-img-' + taille + '">';
+  });
+}
+// Premier tiret séparant les deux côtés de « relier », hors des codes {2:32:2-8}
+function indexTiret(ligne) {
+  return ligne.replace(/\{[^}]*\}/g, function(m) { return m.replace(/-/g, '_'); }).indexOf('-');
 }
 
 function decouperEnBlocsTexte(buffer) {
@@ -252,7 +279,7 @@ function parserRelierPourImpression(relierTexte) {
   var consigne = lignes[0].replace(/^l:\s*/i, '').trim() || 'Relie les éléments';
   var paires = [];
   for (var i = 1; i < lignes.length; i++) {
-    var idx = lignes[i].indexOf('-');
+    var idx = indexTiret(lignes[i]);
     if (idx === -1) continue;
     var gauche = lignes[i].substring(0, idx).trim();
     var droite = lignes[i].substring(idx + 1).trim();
@@ -367,11 +394,16 @@ function parserMemoPourImpression(txt) {
 // phrase en sont retirés et affichés en grand, centrés, sur une ligne à part.
 function decouperConsigneArabe(t) {
   var AR = '\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF';
-  var mots = [];
-  var consigne = String(t || '').replace(/^i\s*:\s*/i, '').replace(new RegExp('[' + AR + '][' + AR + '\\s,،]*', 'g'), function(m) {
-    m.split(/[\s,،]+/).forEach(function(w) { if (w) mots.push(w); });
+  var mots = [], codes = [];
+  function garderMots(m) {
+    m.replace(/\*/g, '').split(/[\s,،]+/).forEach(function(w) { if (w) mots.push(w); });
     return ' ';
-  });
+  }
+  var suite = '[' + AR + '][' + AR + '\\s,،]*';
+  var consigne = String(t || '').replace(/^i\s*:\s*/i, '')
+    .replace(/\{[^}]*\}/g, function(m) { codes.push(m); return '\u0001' + (codes.length - 1) + '\u0001'; })   // codes du Coran : laissés dans la phrase
+    .replace(new RegExp('(\\*{1,3})' + suite + '\\1|' + suite, 'g'), garderMots)
+    .replace(/\u0001(\d+)\u0001/g, function(m, n) { return codes[n]; });
   consigne = consigne.replace(/\s{2,}/g, ' ').replace(/\s+,/g, ',').replace(/,\s*,/g, ',').trim();
   return { consigne: consigne, mots: mots };
 }
@@ -827,6 +859,44 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
 
   nbExercices += 10 * memoAffiche.length;
 
+  // === MISE EN FORME DES QUESTIONS (après le calcul du temps, qui compte le texte brut) ===
+  function enForme(x) { return rendreQuestion(x, imagesTheme); }
+  function sansEtoiles(x) { return String(x).replace(/\*/g, ''); }
+  // « data-code » : texte d'origine, pour corriger les réponses en ligne (texte.html)
+  function avecCode(x) { return '<span data-code="' + encodeURIComponent(x) + '">' + enForme(x) + '</span>'; }
+  blocsOrdonnes.forEach(function(b) {
+    var d = b.data;
+    if (b.type === 'quiz') {
+      d.question = enForme(d.question);
+      d.reponses.forEach(function(r) { r.texte = enForme(r.texte); });
+    } else if (b.type === 'open' || b.type === 'qcourt') {
+      b.data = enForme(d);
+    } else if (b.type === 'tt') {
+      d.phrase = enForme(d.phrase.replace(/\/[^\/]+\//g, '\u0002')).replace(/\u0002/g, '<span class="tt-trou"></span>');
+    } else if (b.type === 'vf') {
+      b.data = d.map(enForme);
+    } else if (b.type === 'ordre') {
+      d.consigne = enForme(d.consigne);
+      d.elements = d.elements.map(avecCode);
+    } else if (b.type === 'carte') {
+      d.recto = enForme(d.recto);
+    } else if (b.type === 'relier') {
+      d.consigne = enForme(d.consigne);
+      d.paires.forEach(function(pr) { pr.gauche = avecCode(pr.gauche); });
+      d.droitesMelangees.forEach(function(x) { x.droite = avecCode(x.droite); });
+    } else if (b.type === 'col') {
+      d.consigne = enForme(d.consigne);
+      d.cases = d.cases.map(enForme);
+    } else if (b.type === 'instr' || b.type === 'redac') {
+      d.consigne = enForme(d.consigne);
+    } else if (b.type === 'copier') {
+      d.mots = d.mots.map(sansEtoiles);
+    } else if (b.type === 'point') {
+      d.mot = sansEtoiles(d.mot);
+    }
+  });
+  memoAffiche = memoAffiche.map(enForme);
+
   var totalEquiv = nbMots + nbExercices;
   var minutesTotal = Math.max(1, Math.round(totalEquiv / 14));
 
@@ -1140,6 +1210,8 @@ body {
   text-indent:0; white-space:normal; vertical-align:top;
   border-top:0.5px solid #c9bda3; padding-top:4px;
 }
+.zone-exercices em, .zone-memorisation em { font-family:inherit; font-style:italic; }
+.source-question { font-style:italic; font-size:.88em; color:#7a705f; }
 .paragraphe p em, .texte-zone p em { font-style:italic; white-space:pre-line; }
 .paragraphe::after { content:""; display:table; clear:both; }
 
@@ -1904,9 +1976,9 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
   if (sep !== -1) {
     var mot = majPremiereLettre(m.substring(0, sep).trim());
     var def = m.substring(sep + 1).trim();
-    return '<li><span class="vocab-mot">' + mot + '</span> : <span class="vocab-def">' + def + '</span></li>';
+    return '<li><span class="vocab-mot">' + appliquerGrasItalique(mot) + '</span> : <span class="vocab-def">' + appliquerGrasItalique(def) + '</span></li>';
   }
-  return '<li><span class="vocab-mot">' + majPremiereLettre(m) + '</span></li>';
+  return '<li><span class="vocab-mot">' + appliquerGrasItalique(majPremiereLettre(m)) + '</span></li>';
 }).join('') + '</ul></div>' : ''}
 ` : ''}
 
@@ -1987,7 +2059,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
   function afficherConsigne(bloc) {
     if (bloc._sousTitres) {
       bloc._sousTitres.forEach(function(st) {
-        printHtml += '<div class="sous-titre-exo">' + appliquerGrasItalique(embellirFormulesReligieuses(st)) + '</div>';
+        printHtml += '<div class="sous-titre-exo">' + rendreQuestion(embellirFormulesReligieuses(st), imagesTheme) + '</div>';
       });
       bloc._sousTitres = null;
     }
@@ -2067,7 +2139,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
     debutsExo.push(exoNum + 1);
     var rtl = (en.texte && !/[A-Za-zÀ-ÿ]/.test(en.texte)) ? ' rtl' : '';
     printHtml += '<div class="enonce-exo"><div class="enonce-titre">Exercice ' + en.num + '</div>';
-    if (en.texte) printHtml += rendreEnonce(en.texte, function(t) { return appliquerGrasItalique(embellirFormulesReligieuses(t)); });
+    if (en.texte) printHtml += rendreEnonce(en.texte, function(t) { return rendreQuestion(embellirFormulesReligieuses(t), imagesTheme); });
     if (en.source) printHtml += '<div class="enonce-source">' + en.source + '</div>';
     printHtml += '</div>';
   }
@@ -2090,7 +2162,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       printHtml += '<div class="exo exo-instr">';
       afficherConsigne(bloc);
       printHtml += '<div class="exo-ligne"><span class="exo-num-inline">' + exoNum + '</span>';
-      printHtml += '<span class="exo-texte">' + appliquerGrasItalique(bloc.data.consigne) + '</span></div>';
+      printHtml += '<span class="exo-texte">' + bloc.data.consigne + '</span></div>';
       if (bloc.data.mots.length) {
         printHtml += '<div class="instr-arabe">' + bloc.data.mots.map(function(m) { return '<span class="instr-mot">' + m + '</span>'; }).join('') + '</div>';
       }
@@ -2104,7 +2176,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       printHtml += '<div class="exo exo-redac">';
       afficherConsigne(bloc);
       printHtml += '<div class="exo-ligne"><span class="exo-num-inline">' + exoNum + '</span>';
-      printHtml += '<span class="exo-texte">' + appliquerGrasItalique(bloc.data.consigne) + '</span></div>';
+      printHtml += '<span class="exo-texte">' + bloc.data.consigne + '</span></div>';
       printHtml += '<div class="open-lignes redac-lignes">';
       for (var rl = 0; rl < bloc.data.lignes; rl++) printHtml += '<div class="open-ligne"></div>';
       printHtml += '</div></div>';
@@ -2118,7 +2190,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       afficherConsigne(bloc);
       printHtml += '<div class="exo-ligne">';
       printHtml += '<span class="exo-num-inline">' + exoNum + '</span>';
-      printHtml += '<span class="exo-texte">' + appliquerGrasItalique(bloc.data) + '</span>';
+      printHtml += '<span class="exo-texte">' + bloc.data + '</span>';
       printHtml += '</div>';
       printHtml += '<div class="carte-ligne-courte"></div>';
       printHtml += '</div>';
@@ -2301,7 +2373,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       printHtml += '</div>';
       printHtml += '<div class="quiz-reponses">';
       q.reponses.forEach(function(rep) {
-        printHtml += '<span class="quiz-rep"><span class="quiz-case"></span> ' + rep.lettre + '. ' + rep.texte + '</span>';
+        printHtml += '<span class="quiz-rep"><span class="quiz-case"></span> ' + rep.lettre + '.&nbsp;<span>' + rep.texte + '</span></span>';
       });
       printHtml += '</div></div>';
     } else if (bloc.type === 'open') {
@@ -2325,7 +2397,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
       printHtml += '<div class="exo-ligne">';
       printHtml += '<span class="exo-num-inline">' + exoNum + '</span>';
       printHtml += '<span class="tt-phrase-print">';
-      printHtml += tt.phrase.replace(/\/[^\/]+\//g, '<span class="tt-trou"></span>');
+      printHtml += tt.phrase;
       printHtml += '</span>';
       printHtml += '</div>';
       printHtml += '</div>';
@@ -2430,7 +2502,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
     printHtml += '<div class="memo-bloc">';
     printHtml += '<div class="titre-memo">À retenir</div>';
     printHtml += '<ul class="memo-liste">';
-    aRetenirClean.forEach(function(phrase) { printHtml += '<li>' + phrase + '</li>'; });
+    aRetenirClean.forEach(function(phrase) { printHtml += '<li>' + rendreQuestion(phrase, imagesTheme) + '</li>'; });
     printHtml += '</ul></div>';
     printHtml += '</div>';
   }

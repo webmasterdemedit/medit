@@ -163,6 +163,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   seulement .txt/.md, ouvert avec le logiciel habituel.
 - Menu gauche : numéro de chapitre suivi d'un point (« 3. Les ablutions »).
 - Préparation orale (`m:`) : cases 1 à 5 à cocher par l’enseignant (au lieu de Appris / Partiellement / Non appris).
+- **Codes du texte dans les questions** (impression.js, demandé ; `rendreQuestion`, donc aussi à l'écran) : gras, italique, guillemets → « », `[Source]` (reste dans la phrase, gris,
+  page du Mushaf ajoutée), `(source: …)`, versets `{2:32}`, `img:nom:taille` (petite par défaut) dans questions, réponses, énoncés, sous-titres, relier, ordre, trous, tableaux, oral.
+  `c:` et `pnt:` : étoiles retirées. Mise en forme après le calcul du temps ; `data-code` = texte d'origine pour corriger relier / ordre en ligne.
 - Type de question **`i:`** (consigne seule) : numérotée comme les autres, sans ligne pour écrire ;
   les mots arabes de la phrase en sont retirés et affichés centrés en dessous, à peine plus grands que le texte (17 pt à l’écran, 13,5 pt à l’impression) ; « Recopiez » (c:) et pointillés (pnt:) à la même taille, 1,85em
   (`decouperConsigneArabe`, bloc `instr` dans impression.js ; ligne masquée du texte dans texte.html).
