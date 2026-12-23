@@ -236,23 +236,44 @@ function qcfLigne(segs, classe) {
   }).join(' ') + '</span>';
 }
 // Cadre doré ; signes simplifiés : taille des lettres réglée sur la ligne la plus longue (data-l)
-function qcfCadreHtml(lignes, numero, simple) {
-  var h = lignes + '<span class="qcfp-num">' + numero + '</span></span>';
-  if (simple !== true) return '<span class="qcf-page">' + h;
+var QCF_NOMS = 'Al-Fatiha|Al-Baqara|Ali Imran|An-Nisa|Al-Ma’ida|Al-An’am|Al-A’raf|Al-Anfal|At-Tawba|Yunus|Hud|Yusuf|Ar-Ra’d|Ibrahim|Al-Hijr|An-Nahl|Al-Isra|Al-Kahf|Maryam|Ta-Ha|Al-Anbiya|Al-Hajj|Al-Mu’minun|An-Nur|Al-Furqan|Ash-Shu’ara|An-Naml|Al-Qasas|Al-Ankabut|Ar-Rum|Luqman|As-Sajda|Al-Ahzab|Saba|Fatir|Ya-Sin|As-Saffat|Sad|Az-Zumar|Ghafir|Fussilat|Ash-Shura|Az-Zukhruf|Ad-Dukhan|Al-Jathiya|Al-Ahqaf|Muhammad|Al-Fath|Al-Hujurat|Qaf|Adh-Dhariyat|At-Tur|An-Najm|Al-Qamar|Ar-Rahman|Al-Waqi’a|Al-Hadid|Al-Mujadala|Al-Hashr|Al-Mumtahana|As-Saff|Al-Jumu’a|Al-Munafiqun|At-Taghabun|At-Talaq|At-Tahrim|Al-Mulk|Al-Qalam|Al-Haqqa|Al-Ma’arij|Nuh|Al-Jinn|Al-Muzzammil|Al-Muddaththir|Al-Qiyama|Al-Insan|Al-Mursalat|An-Naba|An-Nazi’at|Abasa|At-Takwir|Al-Infitar|Al-Mutaffifin|Al-Inshiqaq|Al-Buruj|At-Tariq|Al-A’la|Al-Ghashiya|Al-Fajr|Al-Balad|Ash-Shams|Al-Layl|Ad-Duha|Ash-Sharh|At-Tin|Al-Alaq|Al-Qadr|Al-Bayyina|Az-Zalzala|Al-Adiyat|Al-Qari’a|At-Takathur|Al-Asr|Al-Humaza|Al-Fil|Quraysh|Al-Ma’un|Al-Kawthar|Al-Kafirun|An-Nasr|Al-Masad|Al-Ikhlas|Al-Falaq|An-Nas'.split('|');
+// Source au-dessus du cadre : « Sourate Ar-Rahman (55), versets 1 à 13 » ; lignes = [type, [[police, "sourate:verset", codes], …]]
+function qcfSource(lignes) {
+  var ordre = [], vus = {};
+  lignes.forEach(function(l) {
+    if (l[0] === 'l') l[1].forEach(function(g) {
+      var k = g[1].split(':'), s = k[0], v = +k[1];
+      if (!vus[s]) { vus[s] = [v, v]; ordre.push(s); }
+      vus[s] = [Math.min(vus[s][0], v), Math.max(vus[s][1], v)];
+    });
+  });
+  if (!ordre.length) return '';
+  return '<span class="qcf-source"><span>' + ordre.map(function(s) {
+    var a = vus[s][0], b = vus[s][1];
+    return 'Sourate ' + QCF_NOMS[s - 1] + ' (' + s + '), ' + (a === b ? 'verset ' + a : 'versets ' + a + (b === a + 1 ? ' et ' : ' à ') + b);
+  }).join(' · ') + '</span></span>';
+}
+// pages : numéros des pages du Mushaf ; entiere : la page complète, pas un extrait
+function qcfCadreHtml(lignes, pages, source, simple, entiere) {
+  var a = pages[0], b = pages[pages.length - 1];
+  var bas = a === b ? (entiere ? 'Page ' : 'Extrait de la page ') + a : 'Extrait des pages ' + a + (b === a + 1 ? ' et ' : ' à ') + b;
+  var h = lignes + '<span class="qcfp-num">' + bas + ' du Mushaf</span></span>';
+  if (simple !== true) return source + '<span class="qcf-page">' + h;
   var max = 1700;
   lignes.replace(/data-l="(\d+)"/g, function(m, l) { max = Math.max(max, +l); return m; });
-  return '<span class="qcf-page-large"><span class="qcf-page qcf-page-simple" style="font-size:' + (10000 / (max + 380)).toFixed(2) + 'cqw">' + h + '</span>';
+  return source + '<span class="qcf-page-large"><span class="qcf-page qcf-page-simple" style="font-size:' + (10000 / (max + 380)).toFixed(2) + 'cqw">' + h + '</span>';
 }
 function qcfPage(m, n, l1, l2, simple) {
   var d = QCF4_PAGES[n]; if (!d) return m;
   var a = l1 ? +l1 : 1, b = l1 ? +(l2 || l1) : d.length;
   var centre = (+n <= 2);
-  var lignes = d.slice(a - 1, b).map(function(l) {
+  var gardees = d.slice(a - 1, b);
+  var lignes = gardees.map(function(l) {
     if (l[0] === 'h') return '<span class="qcfp-l qcfp-titre">سورة ' + l[1] + '</span>';
     var cl = l[0] === 'b' || centre ? 'qcfp-centre' : '';
     return simple === true ? qcfLigneSimple(l, n, cl) : qcfLigne(l[1], cl);
   }).join('');
-  return qcfCadreHtml(lignes, n, simple);
+  return qcfCadreHtml(lignes, [+n], qcfSource(gardees), simple, gardees.length === d.length);
 }
 function qcfLigneSimple(l, page, classe) {
   var mots = l[0] === 'b' ? (QCF_SIMPLES[1] ? QCF_SIMPLES[1][1].slice(0, -1) : null) : qcfSegmentsSimples(l[1], page);
@@ -265,18 +286,19 @@ function qcfCadre(m, so, v1, v2, simple) {
   v1 = +v1; v2 = +(v2 || v1);
   var pages = {};
   for (var v = v1; v <= v2; v++) (x[v] || []).forEach(function(g) { pages[g[0]] = 1; });
-  var lignes = [], nums = Object.keys(pages).map(Number).sort(function(a, b) { return a - b; });
+  var lignes = [], gardees = [], nums = Object.keys(pages).map(Number).sort(function(a, b) { return a - b; });
   nums.forEach(function(n) {
     (QCF4_PAGES[n] || []).forEach(function(l) {
       if (l[0] !== 'l') return;
       var garde = l[1].filter(function(g) { var k = g[1].split(':'); return k[0] === String(so) && +k[1] >= v1 && +k[1] <= v2; });
       if (!garde.length) return;
+      gardees.push(['l', garde]);
       var cl = garde.length < l[1].length ? 'qcfp-partielle' : '';
       lignes.push(simple === true ? qcfLigneSimple(['l', garde], n, cl) : qcfLigne(garde, cl));
     });
   });
   if (!lignes.length) return m;
-  return qcfCadreHtml(lignes.join(''), nums.join(' – '), simple);
+  return qcfCadreHtml(lignes.join(''), nums, qcfSource(gardees), simple);
 }
 
 function qcfConvertir(html) {
@@ -378,7 +400,11 @@ var QCF_STYLE =
   '.qcfp-l{break-inside:avoid}.qcfp-partielle{text-align:center;text-align-last:center}' +
   '.qcfp-centre{text-align:center;text-align-last:center}' +
   '.qcfp-titre{text-align:center;text-align-last:center;font-family:kwh-hafs,serif !important;font-size:.8em;border:1px solid #9a7b3c;margin:.25em 0;line-height:1.7}' +
-  '.qcfp-num{display:block;text-align:center;font-family:kwh-hafs,serif;font-size:.55em;line-height:1.4;color:#7a705f}' +
+  // Largeur 0 puis 100 % : la phrase n'élargit jamais un petit cadre
+  '.qcfp-num{display:block;width:0;min-width:100%;direction:ltr;text-align:center;text-indent:0;font-family:"EB Garamond",serif;font-style:italic;font-size:max(.55em,11px);line-height:1.4;color:#7a705f !important}' +
+  // flex : la lettrine du paragraphe ne prend pas la première lettre
+  '.qcf-source span{color:inherit !important}.qcf-source,.qcf-source span,.qcfp-num{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}.qcf-source{display:flex;justify-content:center;direction:ltr;text-align:center;text-align-last:center;text-indent:0;margin:.8em 0 -.45em;font-family:"EB Garamond",serif;font-style:italic;font-weight:600;font-size:.92em;line-height:1.35;color:#7a705f !important;break-after:avoid;page-break-after:avoid}' +
+  'html.lecture-sombre .qcf-source,html.lecture-sombre .qcfp-num{color:#a89f8c !important}' +
   '.qcf{font-size:1.45em;line-height:1.5;font-style:normal;font-weight:normal;-webkit-text-stroke:0;text-shadow:none;direction:rtl;unicode-bidi:isolate}' +
   '.qcf-hafs{font-size:1.25em}' +
   // Calligraphie d'origine, signes corrigés ; marges négatives : la boîte ne change pas la hauteur des lignes
@@ -389,7 +415,7 @@ var QCF_STYLE =
   // Signes simplifiés
   '.qcf-verset .qcf-simple,.qcfp-l .qcf-simple{unicode-bidi:isolate}' +
   '.qcf-page-large{display:block;container-type:inline-size;margin:.8em 0;direction:rtl;text-indent:0}' +
-  '.qcf-page-simple{display:block;margin:0;padding:.5em 1.1em .2em;line-height:1.85}.qcf-page-simple .qcfp-l .qcf{font-size:1em !important;line-height:inherit;word-spacing:0}.qcf-page-simple .qcfp-num{font-size:.6em}.qcf-page-simple .qcfp-titre{font-size:.85em}' +
+  '.qcf-page-simple{display:block;margin:0;padding:.5em 1.1em .2em;line-height:1.85}.qcf-page-simple .qcfp-l .qcf{font-size:1em !important;line-height:inherit;word-spacing:0}.qcf-page-simple .qcfp-titre{font-size:.85em}' +
   '.qcf-grand{display:block;container-type:inline-size;margin:.6em 0;direction:rtl;text-indent:0}' +
   '.qcf-grand-c{display:block;padding-top:1px;font-size:4.84cqw}' +
   '.qcf-grand-l{display:block;height:2.75em;line-height:2.75em;padding:0 .3em;border:1px solid #8f8a80;margin-top:-1px;white-space:nowrap;text-align:justify;text-align-last:justify;break-inside:avoid;page-break-inside:avoid;overflow:visible}' +
