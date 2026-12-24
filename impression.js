@@ -2653,6 +2653,7 @@ ${vocabClean.length > 0 ? '<div class="vocab-haut"><div class="titre-memo">Vocab
     var imprime = false;
     function lancerImpression() {
       if (imprime) return; imprime = true;
+      if (typeof qcfPreparerImpression === 'function') qcfPreparerImpression(iframeDoc2);   // cadres du Mushaf : un par page
       iframe.contentWindow.print();
       setTimeout(function() { if (iframe.parentNode) document.body.removeChild(iframe); }, 1000);
     }
