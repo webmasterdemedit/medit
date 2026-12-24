@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612241923', false);
+    xhr.open('GET', '/medit/header.html?v=202612242007', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -88,8 +88,8 @@
     </div>
   </div>
 
-  <script src="/medit/config.js?v=202612241923"></script>
-  <script src="/medit/data-manager.js?v=202612241923"></script>
+  <script src="/medit/config.js?v=202612242007"></script>
+  <script src="/medit/data-manager.js?v=202612242007"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -118,7 +118,8 @@
     // (fiche de mode « livret », id « liv_… » lu par espace.html) ; quand ce chapitre est validé (note « V »),
     // le chapitre suivant est donné tout seul (suiteLivret). Clé : « Thème//Livret ».
     var MODE_LIVRET = 'livret';
-    function enLivret(e) { return e.mode === MODE_LIVRET && !!livretDe(e); }
+    // Un texte rangé dans un livret est un chapitre de livret, même ajouté seul ou imprimé depuis sa page, tant qu'il n'a pas de vraie note (relevé)
+    function enLivret(e) { return !!livretDe(e) && (e.mode === MODE_LIVRET || (texteParId(e.texteId).statut !== 'archive' && ['', 'V'].indexOf(normaliserNote(e.note)) !== -1)); }
     // Chapitres dans l'ordre, sans les textes archivés ; un texte à plusieurs niveaux = un seul chapitre (niveau le plus haut)
     function chapitresLivret(cle) {
       return trierDansCategorie(unSeulParNiveau(textes.filter(function(t) { return t.statut !== 'archive' && cleLivret(t) === cle; })));
@@ -941,11 +942,13 @@
     function majAjoutLivret() {
       var cle = aTexte.value.indexOf('livret:') === 0 ? aTexte.value.slice(7) : '';
       var sourate = !cle && aTexte.value && estCoran(cleLivret(texteParId(aTexte.value))), coran = sourate || (cle && estCoran(cle));
+      var seul = !cle && !sourate && aTexte.value ? texteParId(aTexte.value) : {}, chapitre = seul.livret && seul.statut !== 'archive';   // chapitre d'un livret choisi seul
       encart.querySelectorAll('[data-texte]').forEach(function(l) { l.hidden = !!cle || !!sourate; });
-      proposerDate(!cle && !sourate);
-      aDepuisLab.hidden = !cle; aInfoLivret.hidden = !cle && !sourate;
+      proposerDate(!cle && !sourate && !chapitre);
+      aDepuisLab.hidden = !cle; aInfoLivret.hidden = !cle && !sourate && !chapitre;
       aDepuisNom.textContent = coran ? 'Sourate' : 'À partir du chapitre';
-      aInfoLivret.textContent = coran ? 'Chaque sourate est indépendante : la mettre « Validé » ne donne pas la suivante.'
+      aInfoLivret.textContent = chapitre ? 'Chapitre du livret « ' + seul.livret + ' » : sans note, il va dans « À lire, à réviser » (En cours, puis Validé). Avec une note, il va dans le relevé.'
+        : coran ? 'Chaque sourate est indépendante : la mettre « Validé » ne donne pas la suivante.'
         : 'L\'élève reçoit ce chapitre ; le suivant est donné tout seul dès que vous le mettez « Validé », et tous ceux d\'avant comptent comme validés.';
       if (!cle) return;
       var et = aEleve.value ? etatLivret(aEleve.value, cle) : { fiches: {}, fait: {} }, premier = aEleve.value && !coran ? premierChapitre(aEleve.value, cle) : null;
@@ -977,11 +980,20 @@
         afficherAvis('Livret donné à ' + affNom(nom, ' ') + ' : ' + sansNum(ch.titre) + '.');
         return;
       }
+      var note = normaliserNote(aNote.value);
+      if (t.livret && t.statut !== 'archive' && (!note || note === 'V')) {   // chapitre d'un livret, sans vraie note : à lire, puis à valider
+        if (dejaDonnee(nom, liv, tid)) { alert(affNom(nom, ' ') + ' a déjà « ' + sansNum(t.titre) + ' ».'); return; }
+        var f = Object.assign(ficheChapitre(nom, t, d), { note: note, appreciation: (aAppr.value || '').trim() });
+        ajouterLignes([f]);
+        afficherAvis('Chapitre donné à ' + affNom(nom, ' ') + ' : ' + sansNum(t.titre) + '.');
+        suiteLivret(f);
+        return;
+      }
       var sans = dateClasse && aDate.value === dateClasse.jour ? dateClasse.sans : !aDate.value;
       var envoi = ajouterLignes([{
         id: sans ? idSansDate(d) : 'imp_d_' + Date.now(), date: d.toISOString(), compte: 'enseignant', eleve: nom, classe: classeDe(nom),
         texteId: tid, titre: t.titre || '', theme: t.categorie || '', niveau: String(t.niveau == null ? '' : t.niveau),
-        mode: aMode.value, note: normaliserNote(aNote.value), appreciation: (aAppr.value || '').trim()
+        mode: aMode.value, note: note, appreciation: (aAppr.value || '').trim()
       }]);
       afficherAvis('Impression ajoutée pour ' + affNom(nom, ' ') + '.');
       if (!sans) daterFiches(classeDe(nom), [tid], envoi);
@@ -1057,7 +1069,7 @@
           return;
         }
         var liv = cleLivret(t);
-        if (estCoran(liv)) {   // sourate : une fiche de livret, sauf pour ceux qui l'ont déjà
+        if (t.livret && t.statut !== 'archive') {   // sourate ou chapitre : une fiche de livret, sauf pour ceux qui l'ont déjà
           noms.forEach(function(nom) { if (!dejaDonnee(nom, liv, tid)) nouvelles.push(ficheChapitre(nom, t, quand)); });
           return;
         }
