@@ -631,6 +631,42 @@ function qcfSuivreCadres() {   // après l'affichage, à l'arrivée des polices,
   _qcfAjuste = true;
   document.fonts.addEventListener('loadingdone', qcfAjusterCadres);
   window.addEventListener('resize', qcfAjusterCadres);
+  qcfSuivreSouris();
+}
+
+// Écran, souris sur un mot aux signes corrigés : le mot en très grand, gris clair, en fondu (.qcf-geant) ; il ne gêne ni la lecture ni les clics
+function qcfSuivreSouris() {
+  var actuel = null, geant = null, attente = 0;
+  function cacher() {
+    clearTimeout(attente);
+    var g = geant; actuel = geant = null;
+    if (g) { g.classList.remove('visible'); setTimeout(function() { g.remove(); }, 800); }
+  }
+  function montrer(mot) {
+    var b = mot.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    var k = Math.min(10, .92 * vw / b.width, .92 * vh / b.height), l = b.width * k, h = b.height * k;
+    var police = mot.closest('.qcf').cloneNode(false), loupe = mot.querySelector('.qcf-loupe').cloneNode(true);
+    loupe.style.fontSize = k + 'em';
+    police.appendChild(loupe);
+    geant = document.createElement('div');
+    geant.className = 'qcf-geant'; geant.setAttribute('aria-hidden', 'true');
+    // Sous le mot, sans jamais sortir de l'écran
+    geant.style.cssText = 'width:' + l + 'px;height:' + h + 'px;font-size:' + parseFloat(getComputedStyle(mot).fontSize) * b.width / mot.offsetWidth + 'px;left:'
+      + Math.max(vw * .04, Math.min(b.left, vw * .96 - l)) + 'px;top:' + Math.max(vh * .04, Math.min(b.top, vh * .96 - h)) + 'px';
+    geant.appendChild(police);
+    document.body.appendChild(geant);
+    geant.offsetWidth;   // état de départ pris en compte, sinon pas de fondu
+    geant.classList.add('visible');
+  }
+  document.addEventListener('pointerover', function(e) {
+    var mot = e.pointerType === 'mouse' && e.target.closest ? e.target.closest('.qcf-mot') : null;
+    if (mot === actuel) return;
+    cacher();
+    actuel = mot;
+    if (mot) attente = setTimeout(function() { montrer(mot); }, 120);   // la souris qui ne fait que passer n'affiche rien
+  });
+  document.documentElement.addEventListener('pointerleave', cacher);
+  window.addEventListener('scroll', cacher, { passive: true });
 }
 
 // Lignes « tab: » → tableau de lecture
@@ -695,6 +731,11 @@ var QCF_STYLE =
   '.qcf-mot{display:inline-block;position:relative;line-height:2.2768em;margin:-1em 0 -.75em;white-space:nowrap;text-indent:0;text-align:left;text-align-last:left}' +
   // Mot dessiné 10 fois plus grand puis réduit : le navigateur arrondit la ligne d'écriture au pixel, les masques seraient décalés
   '.qcf-place{visibility:hidden}.qcf-loupe{position:absolute;left:0;top:0;font-size:10em;transform:scale(.1);transform-origin:0 0;line-height:2.2768em}' +
+  // Au survol, site.css annule tous les « transform » : le mot garde sa taille ; le grand mot est une copie (qcfSuivreSouris)
+  '.qcf-loupe:hover{transform:scale(.1) !important}' +
+  '.qcf-geant{position:fixed;z-index:9999;pointer-events:none;opacity:0;transform:scale(.94);transition:opacity .7s ease,transform .7s ease !important;mix-blend-mode:multiply}.qcf-geant.visible{opacity:1;transform:none}' +
+  '.qcf-geant .qcf{font-size:1em !important;unicode-bidi:bidi-override}.qcf-geant .qcf-loupe{transform:none}.qcf-geant,.qcf-geant *{color:#cfcfcf !important}' +
+  'html.lecture-sombre .qcf-geant{mix-blend-mode:screen}html.lecture-sombre .qcf-geant,html.lecture-sombre .qcf-geant *{color:#4a4a4a !important}' +
   '.qcf-trait{display:block}.qcf-signe{position:absolute;display:block;pointer-events:none;-webkit-user-select:none;user-select:none}' +
   // Signes simplifiés
   '.qcf-verset .qcf-simple,.qcfp-l .qcf-simple{unicode-bidi:isolate}' +
