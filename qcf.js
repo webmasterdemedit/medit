@@ -255,11 +255,13 @@ function qcfSource(lignes) {
 }
 // pages : numéros des pages du Mushaf ; entiere : la page complète, pas un extrait
 // l1, l2 : première et dernière ligne du Mushaf (l2 sur la dernière page)
+function qcfBas(page, entiere, l1, l2) {
+  return entiere ? 'Page ' + page + ' du Mushaf'
+    : 'Extrait de la page ' + page + ' du Mushaf, ' + (l1 === l2 ? 'ligne ' + l1 : 'lignes ' + l1 + (l2 === l1 + 1 ? ' et ' : ' à ') + l2);
+}
 function qcfCadreHtml(lignes, pages, source, simple, entiere, l1, l2) {
   var a = pages[0], b = pages[pages.length - 1];
-  var bas = entiere ? 'Page ' + a + ' du Mushaf'
-    : a === b ? 'Extrait de la page ' + a + ' du Mushaf, ' + (l1 === l2 ? 'ligne ' + l1 : 'lignes ' + l1 + (l2 === l1 + 1 ? ' et ' : ' à ') + l2)
-    : 'Extrait du Mushaf, de la page ' + a + ', ligne ' + l1 + ', à la page ' + b + ', ligne ' + l2;
+  var bas = a === b ? qcfBas(a, entiere, l1, l2) : 'Extrait du Mushaf, de la page ' + a + ', ligne ' + l1 + ', à la page ' + b + ', ligne ' + l2;
   var h = lignes + '<span class="qcfp-num">' + bas + '</span></span>';
   if (simple !== true) return source + '<span class="qcf-page">' + h;
   var max = 1700;
@@ -294,16 +296,19 @@ function qcfCadre(m, so, v1, v2, simple) {
   var pages = {};
   for (var v = v1; v <= v2; v++) (x[v] || []).forEach(function(g) { pages[g[0]] = 1; });
   var l1 = 0, l2 = 0, lignes = [], gardees = [], nums = Object.keys(pages).map(Number).sort(function(a, b) { return a - b; });
+  var complete = nums.length > 1 && v1 === 1 && v2 === +QCF_NB_VERSETS[so - 1];   // sourate entière : à l'écran, un cadre par page (qcfSeparerPages)
   nums.forEach(function(n) {
+    var debut = lignes.length, p1 = 0;
     (QCF4_PAGES[n] || []).forEach(function(l, i) {
       if (l[0] !== 'l') return;
       var garde = l[1].filter(function(g) { var k = g[1].split(':'); return k[0] === String(so) && +k[1] >= v1 && +k[1] <= v2; });
       if (!garde.length) return;
-      l1 = l1 || i + 1; l2 = i + 1;
+      l1 = l1 || i + 1; l2 = i + 1; p1 = p1 || i + 1;
       gardees.push(['l', garde]);
       var cl = garde.length < l[1].length || qcfCourte(n, i + 1) ? 'qcfp-partielle' : '';
       lignes.push(simple === true ? qcfLigneSimple(['l', garde], n, cl) : qcfLigne(garde, cl));
     });
+    if (complete && lignes.length > debut) lignes[debut] = lignes[debut].replace('<span', '<span data-bas="' + qcfBas(n, lignes.length - debut === QCF4_PAGES[n].length, p1, l2) + '"');
   });
   if (!lignes.length) return m;
   return qcfCadreHtml(lignes.join(''), nums, qcfSource(gardees), simple, false, l1, l2);
@@ -519,24 +524,46 @@ function qcfInjecter(doc, html) {
   });
 }
 
+// À l'écran seulement : sourate entière sur plusieurs pages du Mushaf → un cadre par page, même taille de lettres partout
+// (data-bas = légende de chaque page). À l'impression, le cadre reste d'un seul tenant (@media screen dans QCF_STYLE).
+function qcfSeparerPages() {
+  document.querySelectorAll('.qcf-page:not(.qcf-divise)').forEach(function(cadre) {
+    if (!cadre.querySelector('[data-bas]')) return;
+    var feuille = null, num = cadre.querySelector('.qcfp-num');
+    function legende(texte) { var n = document.createElement('span'); n.className = 'qcfp-num'; n.textContent = texte; return n; }
+    var bas = '';
+    [].slice.call(cadre.querySelectorAll('.qcfp-l')).forEach(function(l) {
+      if (l.hasAttribute('data-bas')) {
+        if (feuille) feuille.appendChild(legende(bas));
+        bas = l.getAttribute('data-bas');
+        feuille = document.createElement('span'); feuille.className = 'qcfp-feuille';
+        cadre.insertBefore(feuille, num);
+      }
+      feuille.appendChild(l);
+    });
+    feuille.appendChild(legende(bas));
+    cadre.classList.add('qcf-divise');
+  });
+}
+
 // À l'écran (page d'un texte, blog) : cadres {cadre:…} et {page:…} réduits pour tenir dans la largeur, lignes du Mushaf entières.
 // Ni l'impression ni le livret ne l'appellent : leurs cadres gardent leur taille.
 function qcfAjusterCadres() {
   document.querySelectorAll('.qcf-page:not(.qcf-page-simple)').forEach(function(cadre) {
-    cadre.style.fontSize = '1px'; cadre.style.padding = '';
+    cadre.style.fontSize = '1px'; cadre.classList.remove('qcf-etroit');
     var bloc = cadre.parentElement;
     while (bloc && /^inline/.test(getComputedStyle(bloc).display)) bloc = bloc.parentElement;
     var st = getComputedStyle(bloc), place = bloc.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
     cadre.style.fontSize = '';
     if (place <= 0 || cadre.offsetWidth <= place) return;
-    if (place / cadre.offsetWidth < .75) cadre.style.padding = '.5em .6em .3em';   // téléphone : marges du cadre plus fines
+    if (place / cadre.offsetWidth < .75) cadre.classList.add('qcf-etroit');   // téléphone : marges du cadre plus fines
     for (var i = 0; i < 3 && cadre.offsetWidth > place; i++)
       cadre.style.fontSize = (parseFloat(getComputedStyle(cadre).fontSize) * (place - 1) / cadre.offsetWidth).toFixed(2) + 'px';
   });
 }
 var _qcfAjuste = false;
 function qcfSuivreCadres() {   // après l'affichage, à l'arrivée des polices, au changement de largeur
-  setTimeout(qcfAjusterCadres, 0);
+  setTimeout(function() { qcfSeparerPages(); qcfAjusterCadres(); }, 0);   // le texte n'est pas toujours déjà dans la page
   if (_qcfAjuste) return;
   _qcfAjuste = true;
   document.fonts.addEventListener('loadingdone', qcfAjusterCadres);
@@ -564,6 +591,10 @@ function qcfTableau(lignes) {
 var QCF_STYLE =
   '.qcf-verset .qcf{unicode-bidi:bidi-override;direction:rtl;font-size:1.25em}' +
   '.qcf-page{display:table;margin:.8em auto;padding:.7em 1.1em .4em;border:3px double #9a7b3c;direction:rtl;font-size:1.2em;line-height:2.5;-webkit-box-decoration-break:clone;box-decoration-break:clone}' +
+  '.qcf-page.qcf-etroit{padding:.5em .6em .3em}' +
+  '.qcfp-feuille{display:block}@media screen{.qcf-page.qcf-divise{border:0;padding:0}.qcf-divise>.qcfp-num{display:none}' +
+  '.qcfp-feuille{border:3px double #9a7b3c;padding:.7em 1.1em .4em}.qcfp-feuille+.qcfp-feuille{margin-top:1.1em}.qcf-etroit .qcfp-feuille{padding:.5em .6em .3em}.qcf-page-simple .qcfp-feuille{padding:.5em 1.1em .2em}}' +
+  '@media print{.qcfp-feuille>.qcfp-num{display:none}}' +
   '.qcfp-l{display:block;text-indent:0;text-align:justify;text-align-last:justify;white-space:nowrap}' +
   '.qcfp-l .qcf{unicode-bidi:bidi-override;direction:rtl;word-spacing:.35em}' +
   '.qcfp-l{break-inside:avoid}.qcfp-partielle{text-align:center;text-align-last:center}' +
