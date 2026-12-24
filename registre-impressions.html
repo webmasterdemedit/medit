@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612241811', false);
+    xhr.open('GET', '/medit/header.html?v=202612241815', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -69,7 +69,7 @@
         <aside class="suivi-outils">
           <button class="k-btn msg-btn" onclick="ouvrirMessages()">Messages <span class="msg-badge" id="msgBadge" hidden></span></button>
           <button class="k-btn msg-btn" onclick="ouvrirDevoirs()">Devoirs rendus <span class="msg-badge" id="dvBadge" hidden></span></button>
-          <button class="k-btn" id="btnAjouter" onclick="ajouter()" title="Raccourci : Ctrl + Maj + +  (ou Alt + +)">＋ Ajouter</button>
+          <button class="k-btn" id="btnAjouter" onclick="ajouter()" title="Raccourci : touche A">＋ Ajouter</button>
           <div id="outilsEleve" class="suivi-outils-eleve">
             <button class="k-btn" onclick="ouvrirMessages(fEleve.value)">Message à la famille</button>
             <button class="k-btn" onclick="afficherProgression()">Progression (aperçu)</button>
@@ -88,8 +88,8 @@
     </div>
   </div>
 
-  <script src="/medit/config.js?v=202612241811"></script>
-  <script src="/medit/data-manager.js?v=202612241811"></script>
+  <script src="/medit/config.js?v=202612241815"></script>
+  <script src="/medit/data-manager.js?v=202612241815"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -1160,11 +1160,22 @@
         synth + '<p class="t">Non reçue = pas de fiche pour l\'élève, ou fiche notée Absent (Abs ou sans note). « Reçue par » = élèves de la classe qui l\'ont eue.</p>' + SIGNATURES_ELEVE);
     }
 
-    // Raccourci : Ctrl + Maj + +  (ou Alt + +) = bouton Ajouter
+    // Raccourcis du bouton Ajouter : A, ou Ctrl + Maj + + (ou Alt + +)
     document.addEventListener('keydown', function(e) {
       var plus = e.key === '+' || e.key === '=' || e.code === 'NumpadAdd' || e.code === 'Equal';
-      if (plus && ((e.ctrlKey && e.shiftKey) || (e.altKey && !e.ctrlKey))) { e.preventDefault(); ajouter(); }
+      if (plus && ((e.ctrlKey && e.shiftKey) || (e.altKey && !e.ctrlKey))) { e.preventDefault(); ajouter(); return; }
+      // « a » tout seul, hors d'une case, sans formulaire déjà ouvert (il serait effacé)
+      if (String(e.key).toLowerCase() !== 'a' || e.ctrlKey || e.altKey || e.metaKey || e.repeat || !registre.innerHTML) return;
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || document.getElementById('aEleve') || document.getElementById('cClasse')) return;
+      e.preventDefault(); ajouter();
+      var suite = document.getElementById(document.getElementById('cClasse') ? 'cRecherche' : aEleve.value ? 'aTexte' : 'aEleve');
+      suite.focus({ preventScroll: true });
     });
+    // Filtre choisi à la souris : la liste rend la main au clavier, sinon « a » changerait le choix
+    var filtreSouris = false;
+    document.addEventListener('pointerdown', function(e) { filtreSouris = true; }, true);
+    document.addEventListener('keydown', function() { filtreSouris = false; }, true);
+    [fClasse, fEleve, fTexte, fNiveau, fTheme, fLivret].forEach(function(f) { f.addEventListener('change', function() { if (filtreSouris) f.blur(); }); });
 
     // Relevé de notes : document au style de l'impression, à enregistrer en PDF
     function releveDeNotes() {

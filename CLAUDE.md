@@ -350,7 +350,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
     élève choisi : Relevé de notes (chaque fiche), Bulletin de suivi (par thème : barre de progression + appréciations ;
     l'ancien « Progression par thème » y est fusionné, aperçu gardé), **Fiches non reçues** (`fichesManquantes` : fiches
     distribuées à sa classe qu'il n'a pas eues — pas de ligne, Abs ou sans note —, « reçue par N/M » élèves, comparaison
-    avec la moyenne de la classe). Raccourci **Ctrl+Maj++ ou Alt++** = bouton « Ajouter ». Formulaires d'ajout :
+    avec la moyenne de la classe). Raccourci **A** (hors d'une case ; aussi Ctrl+Maj++ ou Alt++) = bouton « Ajouter », curseur sur le texte à choisir. Formulaires d'ajout :
     date vide par défaut (vide = aujourd'hui) ; pour un élève, si le texte (hors livret) a déjà été donné dans sa classe, la date la plus ancienne
     (et son heure) est proposée toute seule (`proposerDate`), modifiable, jamais à la place d'une date tapée.
     Barre : piste = textes du thème, remplie jusqu'aux distribués ; vert = points acquis
