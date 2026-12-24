@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612241829', false);
+    xhr.open('GET', '/medit/header.html?v=202612241844', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -88,8 +88,8 @@
     </div>
   </div>
 
-  <script src="/medit/config.js?v=202612241829"></script>
-  <script src="/medit/data-manager.js?v=202612241829"></script>
+  <script src="/medit/config.js?v=202612241844"></script>
+  <script src="/medit/data-manager.js?v=202612241844"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -770,15 +770,6 @@
     function ouvrirAjout() {
       dateClasse = null;
       var el = fEleve.value, cl = el ? classeDe(el) : fClasse.value;
-      var groupes = textesParTheme();
-      var livrets = groupes.filter(function(g) { return g.entier; });
-      var optTextes = (livrets.length ? '<optgroup label="Livrets (un chapitre après l\'autre)">' + livrets.map(function(g) {
-        return '<option value="livret:' + esc(g.entier) + '">Livret · ' + esc(nomLivret(g.entier)) + '</option>';
-      }).join('') + '</optgroup>' : '') + groupes.map(function(g) {
-        return '<optgroup label="' + esc(g.theme) + '">' + g.textes.map(function(t) {
-          return '<option value="' + esc(t.id) + '">' + esc(sansNum(t.titre)) + '</option>';
-        }).join('') + '</optgroup>';
-      }).join('');
       var optEleves = eleves.filter(function(e) { return !cl || e.classe === cl; })
         .sort(function(a, b) { return affNom(a.nomComplet).localeCompare(affNom(b.nomComplet), 'fr', { sensitivity: 'base' }); })
         .map(function(e) {
@@ -789,7 +780,8 @@
         + '<div class="suivi-form">'
         +   '<label>Élève <select id="aEleve" onchange="majAjoutLivret()"><option value="">—</option>' + optEleves + '</select></label>'
         +   '<label>Date <input id="aDate" type="date" value="" oninput="dateClasse = null; aDateInfo.textContent = \'\'"></label>'
-        +   '<label class="large">Texte <select id="aTexte" onchange="majAjoutLivret()"><option value="">—</option>' + optTextes + '</select></label>'
+        +   '<label class="large">Texte <input id="aCherche" type="search" autocomplete="off" placeholder="Écrivez un ou plusieurs mots du titre ou du thème…" oninput="chercherTexte()" onkeydown="toucheTexte(event)"><input id="aTexte" type="hidden"></label>'
+        +   '<div id="aTrouves" class="ajout-trouves" hidden></div>'
         +   '<label class="large" id="aDepuisLab" hidden><span id="aDepuisNom"></span> <select id="aDepuis"></select></label>'
         +   '<label data-texte>Impression <select id="aMode">' + OPT_MODES + '</select></label>'
         +   '<label data-texte>Note <input id="aNote" placeholder="15, TB, Lu, Abs…"></label>'
@@ -799,6 +791,66 @@
         + '<p class="suivi-option" id="aInfoLivret" hidden></p>'
         + '<div class="suivi-encart-actions"><button class="k-btn bi-ok" onclick="enregistrerAjout()">Enregistrer</button></div>'
         + '</div>';
+    }
+
+    // Recherche d'un texte en écrivant : chaque mot peut être n'importe où (titre, livret, thème, mots-clés), sans accents ni apostrophes.
+    // Rien trouvé : une faute par mot est acceptée. note : 0 = pas trouvé, plus grand = meilleur
+    function enMots(x) { return sansAccents(x).replace(/œ/g, 'oe').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
+    function presque(a, b) {   // au plus une lettre en trop, en moins, changée, ou deux échangées
+      if (Math.abs(a.length - b.length) > 1) return false;
+      var i = 0; while (i < a.length && a[i] === b[i]) i++;
+      return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i)
+        || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    }
+    function noteRecherche(q, titre, reste, faute) {
+      titre = ' ' + enMots(titre); reste = ' ' + enMots(reste);
+      var n = titre.indexOf(' ' + q) === 0 ? 5 : titre.indexOf(' ' + q) !== -1 ? 3 : 1;
+      return q.split(' ').every(function(m) {
+        if (titre.indexOf(' ' + m) !== -1) { n += 2; return true; }
+        if (titre.indexOf(m) !== -1) { n += 1; return true; }
+        if (reste.indexOf(m) !== -1) return true;
+        return faute && m.length > 3 && (titre + reste).split(' ').some(function(w) { return presque(m, w) || presque(m, w.slice(0, m.length)) || presque(m, w.slice(0, m.length + 1)); });
+      }) ? n : 0;
+    }
+    function resteTexte(t, theme) { return theme + ' ' + [].concat(t.tags || []).join(' '); }
+
+    function chercherTexte() {
+      if (aTexte.value) { aTexte.value = ''; majAjoutLivret(); }
+      var q = enMots(aCherche.value), groupes = textesParTheme(), trouves = [];
+      aTrouves.hidden = !q; if (!q) { aTrouves.innerHTML = ''; return; }
+      [false, true].forEach(function(faute) {
+        if (trouves.length) return;
+        groupes.forEach(function(g) {
+          var n = g.entier ? noteRecherche(q, 'Livret ' + nomLivret(g.entier), g.theme, faute) : 0;
+          if (n) trouves.push({ id: 'livret:' + g.entier, titre: 'Livret · ' + nomLivret(g.entier), infos: 'un chapitre après l\'autre', n: n });
+          g.textes.forEach(function(t) {
+            n = noteRecherche(q, sansNum(t.titre), resteTexte(t, g.theme), faute);
+            if (n) trouves.push({ id: String(t.id), titre: sansNum(t.titre), infos: g.theme + (t.niveau !== '' && t.niveau != null ? ' · niv. ' + t.niveau : ''), n: n });
+          });
+        });
+      });
+      trouves.sort(function(a, b) { return b.n - a.n; });
+      aTrouves.innerHTML = trouves.slice(0, 60).map(function(x, i) {
+        return '<button type="button" tabindex="-1" class="ajout-trouve' + (i ? '' : ' choisi') + '" data-id="' + esc(x.id) + '" onclick="choisirTexte(this)">'
+          + '<span>' + esc(x.titre) + '</span> <span class="ajout-niv">' + esc(x.infos) + '</span></button>';
+      }).join('') + (trouves.length > 60 ? '<p class="suivi-vide">… et ' + (trouves.length - 60) + ' autres : ajoutez un mot.</p>' : '')
+        || '<p class="suivi-vide">Aucun texte trouvé.</p>';
+      aTrouves.scrollTop = 0;
+    }
+    function choisirTexte(b) {
+      aTexte.value = b.dataset.id; aCherche.value = b.firstChild.textContent;
+      aTrouves.hidden = true; aTrouves.innerHTML = '';
+      majAjoutLivret();
+      var suite = aNote.closest('label').hidden ? (aDepuisLab.hidden ? aCherche : aDepuis) : aNote; suite.focus();
+    }
+    // Flèches = se déplacer, Entrée = choisir, Échap = effacer
+    function toucheTexte(e) {
+      var l = Array.from(aTrouves.querySelectorAll('.ajout-trouve')), i = l.findIndex(function(b) { return b.classList.contains('choisi'); });
+      if (e.key === 'Enter') { e.preventDefault(); if (l[i]) choisirTexte(l[i]); return; }
+      if (!l.length || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+      e.preventDefault();
+      l[i].classList.remove('choisi'); i = (i + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length;
+      l[i].classList.add('choisi'); l[i].scrollIntoView({ block: 'nearest' });
     }
 
     // Fiche entrée sans date : elle garde le jour de la saisie, et son identifiant le dit (« imp_sd_<cette date>_… »).
@@ -891,7 +943,7 @@
     function enregistrerAjout() {
       var nom = aEleve.value, tid = aTexte.value;
       if (!nom) { aEleve.focus(); return; }
-      if (!tid) { aTexte.focus(); return; }
+      if (!tid) { aCherche.focus(); return; }
       var t = texteParId(tid);
       // Date reprise de la classe : même heure aussi, pour garder l'ordre des fiches
       var d = dateClasse && aDate.value === dateClasse.jour ? new Date(dateClasse.iso) : aDate.value ? new Date(aDate.value + 'T12:00:00') : new Date();
@@ -945,10 +997,12 @@
     }
 
     function majListeTextesClasse() {
-      var c = cClasse.value, q = sansAccents(cRecherche.value || '').trim();
+      var c = cClasse.value, q = enMots(cRecherche.value), tous = textesParTheme();
       var deja = {}; if (c) lignesClasse(c).forEach(function(e) { deja[e.texteId] = true; });
-      cTextes.innerHTML = textesParTheme().map(function(g) {
-        var items = g.textes.filter(function(t) { return !q || sansAccents(t.titre + ' ' + g.theme).indexOf(q) !== -1; });
+      var garde = function(faute) { return function(g, t) { return !q || noteRecherche(q, sansNum(t.titre), resteTexte(t, g.theme), faute) > 0; }; }, ok = garde(false);
+      if (!tous.some(function(g) { return g.textes.some(function(t) { return ok(g, t); }); })) ok = garde(true);
+      cTextes.innerHTML = tous.map(function(g) {
+        var items = g.textes.filter(function(t) { return ok(g, t); });
         if (!items.length) return '';
         return '<div class="ajout-theme"><div class="ajout-theme-titre">' + esc(g.theme)
           + '</div>' + (g.entier && !q && !estCoran(g.entier) ? '<label class="ajout-texte ajout-livret"><input type="checkbox" value="livret:' + esc(g.entier) + '"' + (choixTextesClasse.indexOf('livret:' + g.entier) !== -1 ? ' checked' : '')
@@ -1229,7 +1283,7 @@
       if (String(e.key).toLowerCase() !== 'a' || e.ctrlKey || e.altKey || e.metaKey || e.repeat || !registre.innerHTML) return;
       if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || document.getElementById('aEleve') || document.getElementById('cClasse')) return;
       e.preventDefault(); ajouter();
-      var suite = document.getElementById(document.getElementById('cClasse') ? 'cRecherche' : aEleve.value ? 'aTexte' : 'aEleve');
+      var suite = document.getElementById(document.getElementById('cClasse') ? 'cRecherche' : aEleve.value ? 'aCherche' : 'aEleve');
       suite.focus({ preventScroll: true });
     });
     // Filtre choisi à la souris : la liste rend la main au clavier, sinon « a » changerait le choix
