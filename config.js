@@ -2,12 +2,15 @@
 // CONFIGURATION CENTRALISÉE
 // ============================================================
 
+// Toujours la version sécurisée (les anciens liens arrivent en http://)
+if (location.protocol === 'http:' && location.hostname === 'qiraat.fr') location.replace(location.href.replace('http:', 'https:'));
+
 var CONFIG = {
   // L'URL de ton script Google Apps (À METTRE À JOUR APRÈS DÉPLOIEMENT)
   SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbwrPkVDz-Xwhg4ckqAiTsuYzbAahmxbEdWum-FsOOMUHS7W6zW3M_dppb7ZykyKmGcR/exec',
   
   SITE_NAME: 'Méditations islamiques',
-  SITE_URL: 'https://webmasterdemedit.github.io/',
+  SITE_URL: 'https://qiraat.fr/medit/',
 
   // Liens pour commander les livrets (Amazon…), par nom de thème.
   // Exemple : 'Mushaf Madaniya': 'https://www.amazon.fr/dp/XXXXXXXX',

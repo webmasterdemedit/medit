@@ -1,7 +1,10 @@
 # Kitab wa Hikmah — consignes du projet
 
-Site statique (GitHub Pages, servi sous `/medit/`), données dans un Google Sheet
+Site statique (GitHub Pages, servi sous `/medit/`, adresse `https://qiraat.fr/medit/`), données dans un Google Sheet
 via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js`.
+
+**Domaine `qiraat.fr`** : réglé dans le dépôt `webmasterdemedit.github.io` (CNAME, `index.html` et `404.html` = adresses courtes, `qiraat.fr/espace` → `/medit/espace.html`),
+jamais dans celui-ci (sinon les chemins `/medit/` casseraient). Les anciennes adresses github.io y renvoient. DNS chez WordPress.com. `config.js` force https.
 
 ## Règles de travail
 
@@ -407,7 +410,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   « nouvelle cotisation de 60 € par mois et par enfant, programme compris ».
   Famille **Espace en ligne** → « Ouverture de l'espace élève » (`feuilleEspace`) : feuille à part, courte, **au nom de Kitab wa Hikmah seul, aucune
   mention de l'association** (ni en-tête, ni pied de page, ni e-mail) : titre, espace ouvert « dans le cadre de sa souscription au programme » (aucun prix),
-  encadré de connexion (adresse espace.html, prénom, mot de passe = champ `mdp` de getEleves, ou case « Mot de passe » si absent, QR code
+  encadré de connexion (adresse courte `qiraat.fr/espace`, prénom, mot de passe = champ `mdp` de getEleves, ou case « Mot de passe » si absent, QR code
   `illustrations/qr-espace.svg`), 6 cadres (`MODE_EMPLOI`, à tenir à jour avec espace.html), messagerie = moyen de communiquer ; une seule page ; e-mail équivalent.
   Réglages retenus (localStorage `courrier_*` : cotisation, participation, période, signature, minutes, dernier modèle).
 - `offre.html` = **vitrine de l'offre payante « Suivi en ligne »** (aucun paiement réel) : 2 formules
