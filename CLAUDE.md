@@ -405,12 +405,10 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   classe (enseignant(e) + liste des élèves) ou une par élève ; une page ; e-mail équivalent. Case « proposer la nouvelle
   cotisation » (`avecTarif`) : décochée, aucune case d'argent ni mention ; cochée, les cases s'ouvrent et la lettre dit
   « nouvelle cotisation de 60 € par mois et par enfant, programme compris ».
-  Famille **Espace en ligne** → « Ouverture de l'espace élève » : accès offert par la madrasa (partenariat Va & Vie ×
-  Kitab wa Hikmah) « au lieu de X € par mois » (case Prix habituel, 3 par défaut), encadré des identifiants (adresse
-  espace.html, prénom, mot de passe = champ `mdp` de getEleves, ou case « Mot de passe » si absent), mode d'emploi
-  en 8 étapes numérotées, sans emoji (`MODE_EMPLOI`), « Bravo ! » en tête, en-tête Kitab wa Hikmah, encadré doré
-  « Une messagerie directe avec l'enseignant » = dorénavant le moyen de communiquer ; fin de lettre renvoyant à la
-  messagerie ; toujours une seule page ; e-mail équivalent.
+  Famille **Espace en ligne** → « Ouverture de l'espace élève » (`feuilleEspace`) : feuille à part, courte, **au nom de Kitab wa Hikmah seul, aucune
+  mention de l'association** (ni en-tête, ni pied de page, ni e-mail) : titre, accès offert « au lieu de X € par mois » (case Prix habituel, 3 par défaut),
+  encadré de connexion (adresse espace.html, prénom, mot de passe = champ `mdp` de getEleves, ou case « Mot de passe » si absent, QR code
+  `illustrations/qr-espace.svg`), 6 cadres (`MODE_EMPLOI`, à tenir à jour avec espace.html), messagerie = moyen de communiquer ; une seule page ; e-mail équivalent.
   Réglages retenus (localStorage `courrier_*` : cotisation, participation, période, signature, minutes, dernier modèle).
 - `offre.html` = **vitrine de l'offre payante « Suivi en ligne »** (aucun paiement réel) : 2 formules
   (100 % en ligne 39 €/mois ; élève d'une école partenaire dès 8 €/mois), tableau des tarifs par année
