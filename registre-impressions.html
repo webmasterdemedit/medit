@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612241912', false);
+    xhr.open('GET', '/medit/header.html?v=202612241916', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -88,8 +88,8 @@
     </div>
   </div>
 
-  <script src="/medit/config.js?v=202612241912"></script>
-  <script src="/medit/data-manager.js?v=202612241912"></script>
+  <script src="/medit/config.js?v=202612241916"></script>
+  <script src="/medit/data-manager.js?v=202612241916"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -1331,6 +1331,18 @@
       return esc((coran ? et.chapitres.filter(function(t) { return et.fiches[t.id] && !chapitreFait(et.fiches[t.id]); }) : [et.encours])
         .map(function(t) { return sansNum(t.titre).replace(coran ? /^Sourate\s+/i : /^$/, ''); }).join(', '));
     }
+    // Place d'un élève dans sa classe pour un livret, parmi ceux qui l'ont commencé (au moins deux, dont un avec un chapitre validé) :
+    // rang (à égalité : même rang) et progression comparée à la moyenne de la classe
+    function placeLivret(el, cle, noms) {
+      var l = noms.map(function(n) { return { nom: n, et: etatLivret(n, cle) }; }).filter(function(x) { return x.et.commence; });
+      var moi = l.filter(function(x) { return x.nom === el; })[0], total = l.reduce(function(a, x) { return a + x.et.faits; }, 0);
+      if (!moi || l.length < 2 || !total) return null;
+      var f = moi.et.faits, moy = total / l.length, ecart = Math.max(2, moy * 0.15);
+      var rang = 1 + l.filter(function(x) { return x.et.faits > f; }).length, egal = l.filter(function(x) { return x.et.faits === f; }).length > 1;
+      return { rang: rang + (rang === 1 ? 'er' : 'e') + (egal ? ' ex æquo' : ''), sur: l.length, moyenne: String(Math.round(moy * 10) / 10).replace('.', ','),
+        progression: f >= moy + ecart ? 'Bonne' : f <= moy - ecart ? 'Lente' : 'Moyenne' };
+    }
+
     // Récapitulatif d'un élève : chapitres sur deux colonnes, dernières appréciations dessous ; Coran : une ligne par sourate donnée
     function livretElevePdf(cle) {
       var el = fEleve.value, et = etatLivret(el, cle), nb = et.chapitres.length;
@@ -1363,10 +1375,13 @@
           return '<tr><td class="d">' + esc(dateFr(e.date, true)) + '</td><td class="c">' + esc(numChapitre(liste[i], i)) + '</td><td>' + titre(liste[i]) + '</td><td class="a">' + esc(e.appreciation) + '</td></tr>';
         }).join('') + '</tbody></table></div>';
       }
-      var synthese = '<table class="synthese"><thead><tr><th>' + (coran ? 'Sourates validées' : 'Chapitres validés') + '</th><th>Avancement</th><th>En cours</th></tr></thead><tbody><tr>'
+      var place = placeLivret(el, cle, elevesDeClasse(classeDe(el)));
+      var synthese = '<table class="synthese cinq"><thead><tr><th>' + (coran ? 'Sourates validées' : 'Chapitres validés') + '</th><th>Avancement</th><th>En cours</th><th>Rang dans la classe</th><th>Progression</th></tr></thead><tbody><tr>'
         + '<td><b>' + et.faits + ' / ' + nb + '</b></td>'
         + '<td class="cbarre">' + barreSimple(et.faits / nb) + '<div class="t">' + Math.round(et.faits / nb * 100) + ' % du livret</div></td>'
-        + '<td>' + (et.encours ? enCoursLivret(et, coran) : et.faits === nb ? '<span class="ok">Livret terminé</span>' : '—') + '</td></tr></tbody></table>';
+        + '<td>' + (et.encours ? enCoursLivret(et, coran) : et.faits === nb ? '<span class="ok">Livret terminé</span>' : '—') + '</td>'
+        + '<td>' + (place ? '<b>' + place.rang + '</b><div class="t">sur ' + place.sur + ' élèves</div>' : '—') + '</td>'
+        + '<td>' + (place ? '<b>' + place.progression + '</b><div class="t">classe : ' + place.moyenne + ' en moyenne</div>' : '—') + '</td></tr></tbody></table>';
       documentPdf(nomLivret(cle), affNom(el, ' ') + ' - Livret ' + nomLivret(cle), ficheEleve(el, periodeDe(l)),
         entete, corps, synthese + suivi + SIGNATURES_ELEVE, { compact: true, classe: coran ? ' large-a' + (liste.length > 18 ? ' long' : '') : ' large-a' + (nb > 16 ? ' deux' : '') });
     }
@@ -1374,14 +1389,16 @@
     function livretClassePdf(cle) {
       var c = classeChoisie(), noms = elevesDeClasse(c), nb = chapitresLivret(cle).length, coran = estCoran(cle);
       var corps = noms.map(function(nom, i) {
-        var et = etatLivret(nom, cle);
+        var et = etatLivret(nom, cle), place = placeLivret(nom, cle, noms);
         return '<tr><td class="c">' + (i + 1) + '</td><td><b>' + esc(affNom(nom, ' ')) + '</b></td><td class="n">' + (et.commence ? '<b>' + et.faits + ' / ' + nb + '</b>' : '—') + '</td>'
-          + '<td class="cbarre" style="width:18%">' + barreSimple(et.faits / nb) + '</td><td>' + (et.encours ? enCoursLivret(et, coran) : et.commence && et.faits === nb ? '<span class="ok">Terminé</span>' : '—') + '</td>'
+          + '<td class="cbarre" style="width:14%">' + barreSimple(et.faits / nb) + '</td><td>' + (et.encours ? enCoursLivret(et, coran) : et.commence && et.faits === nb ? '<span class="ok">Terminé</span>' : '—') + '</td>'
+          + '<td class="n">' + (place ? place.rang : '—') + '</td><td class="n">' + (place ? place.progression : '—') + '</td>'
           + '<td class="d">' + (et.dernier ? esc(dateFr(et.dernier, true)) : '—') + '</td></tr>';
       }).join('');
       documentPdf(nomLivret(cle), libClasse(c) + ' - Livret ' + nomLivret(cle), ficheClasse(c, '—'),
-        '<th>N°</th><th>Élève</th><th>' + (coran ? 'Sourates validées' : 'Chapitres validés') + '</th><th>Avancement</th><th>En cours</th><th>Dernière fiche</th>', corps,
-        SIGNATURES_CLASSE, { compact: true });
+        '<th>N°</th><th>Élève</th><th>' + (coran ? 'Sourates validées' : 'Chapitres validés') + '</th><th>Avancement</th><th>En cours</th><th class="n">Rang</th><th class="n">Progression</th><th>Dernière fiche</th>', corps,
+        '<p class="note-bas">Rang et progression : parmi les élèves qui ont commencé ce livret, selon le nombre de ' + (coran ? 'sourates validées' : 'chapitres validés')
+        + '. Progression comparée à la moyenne de la classe : bonne (en avance), moyenne, lente (en retard).</p>' + SIGNATURES_CLASSE, { compact: true });
     }
 
     // Tableau affiché (avec les filtres choisis) en PDF
@@ -1458,6 +1475,7 @@
         + '.compact tbody td{padding:.9mm 2mm}.long tbody td{padding:.4mm 2mm}.large-a td.a{width:34%}.compact h1{font-size:18pt}.compact .ent{margin-bottom:3mm}.compact .ent-filet{margin:2mm auto 2mm}.compact .fiche{margin-bottom:4mm}.compact .encadre{float:left;width:50%;height:24mm;margin-top:4mm}.compact .sign{margin:4mm 0 0 53%;gap:4mm;font-size:9pt;letter-spacing:.5px}.compact .sign div{padding-bottom:17mm}.compact .synthese{margin-top:4mm}'
         // Livret de plus de 16 chapitres : lignes serrées, pour rester sur une page
         + '.deux tbody td{padding:.45mm 1.6mm;font-size:9.6pt;line-height:1.25}.deux .ar{font-size:9pt;line-height:1;white-space:nowrap}.deux .t{font-size:8pt}.deux .synthese td{padding:1mm 2mm}.deux .encadre{margin-top:3mm;height:21mm}.deux .sign{margin-top:3mm}.deux .sign div{padding-bottom:14mm}.deux .histo{margin-top:3mm}'
+        + '.cinq th,.cinq td{width:20%}.cinq th{font-size:9pt;letter-spacing:.3px;padding:1.8mm 1mm;white-space:nowrap}'
         + '.histo{margin-top:4mm;break-inside:avoid}'
         + '.b-clair{background:#d8eadf;border-right:.6mm solid #2d6a4f;box-sizing:border-box}'
         + '.rg{font-size:9.5pt;margin-top:.6mm;white-space:nowrap}'
