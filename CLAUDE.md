@@ -201,6 +201,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   À l'écran seulement (texte.html, blog) : cadre réduit pour tenir dans la largeur (`qcfSuivreCadres`, `qcfAjusterCadres`) ; impression et livret inchangés.
 - **« Traduction »** (`qcfTraductions`, au début de `qcfConvertir` : écran, impression, livret, blog) : petit titre centré (petites capitales vertes, filets dorés) ajouté tout seul
   entre un paragraphe fait seulement de codes du Mushaf (verset, cadre, page, grand) et le paragraphe suivant s'il est entièrement entre guillemets (source `[…]` permise).
+- **Source seule sur sa ligne** (`[Rapporté par …]`, `qcfSourcesSeules`) : sous le texte, italique, à droite, sans crochets (`.source-fin`). Dans un paragraphe, elle garde sa place en marge.
+- **Anciens articles WordPress → fichiers texte** : `date: JJ/MM/AAAA` en 1re ligne (= date de création), hadith arabe (guillemets « » fermés), traduction avec appels `^1`…, source seule sur sa ligne, puis commentaires `1. …`
+  numérotés dans l'ordre du texte. Fautes de frappe, d'orthographe et d'accord toujours corrigées ; le style ancien (XVIe siècle) de l'auteur est gardé.
 - **Commentaires et notes** (`qcfNotes`, au début de `qcfConvertir` : écran, impression, livret, blog) : appel collé au mot, puis plus bas la ligne `2. …`, affichée là où elle est écrite.
   `^2` = **commentaire** dans le corps du texte (`.note-com`, taille du texte) : titre « Commentaire » (`.titre-commentaire`, même style que « Traduction ») au-dessus du premier, première phrase en gras italique (`.com-phrase`, s'il y a une suite).
   `^^2` = **note de bas de page** (`.note-pied`, `.note-corps`, filet `.note-premiere`, appel doré). Même numéro pour les deux : la ligne de la note s'écrit `^^2. …`. Sans appel, une ligne `2.` reste ordinaire ; appel sans ligne = exposant.

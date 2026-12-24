@@ -452,10 +452,16 @@ if (typeof document !== 'undefined' && document.addEventListener) document.addEv
   if (but) but.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 
+// Source [ … ] seule sur sa ligne : sous le texte, en italique, à droite (dans un paragraphe, elle garde sa place habituelle)
+function qcfSourcesSeules(html) {
+  return html.replace(/<p(?:\s[^>]*)?>\s*(?:<span class="source-marge">([^<]*)<\/span>|<cite>([^<]*)<\/cite>)\s*<\/p>/g, function(m, a, b) { return '<p class="source-fin">' + (a || b) + '</p>'; })
+    .replace(/<br><cite>([^<]*)<\/cite>\s*<\/p>/g, '</p><p class="source-fin">$1</p>');   // blog : même paragraphe
+}
+
 function qcfConvertir(html) {
   if (!html) return html;
   html = qcfNotes(html);
-  html = qcfPagesSources(html);
+  html = qcfSourcesSeules(qcfPagesSources(html));
   if (html.indexOf('{') === -1) return html;
   html = qcfTraductions(html);
   html = String(html).replace(QCF_CORRIGE_RE, function(m, code) {
@@ -561,6 +567,7 @@ var QCF_STYLE =
   // flex : la lettrine du paragraphe ne prend pas la première lettre
   '.qcf-source span{color:inherit !important}.qcf-source,.qcf-source span,.qcfp-num{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}.qcf-source{display:flex;justify-content:center;direction:ltr;text-align:center;text-align-last:center;text-indent:0;margin:.8em 0 -.45em;font-family:"EB Garamond",serif;font-style:italic;font-weight:600;font-size:.92em;line-height:1.35;color:#7a705f !important;break-after:avoid;page-break-after:avoid}' +
   'html.lecture-sombre .qcf-source,html.lecture-sombre .qcfp-num{color:#a89f8c !important}' +
+  'p.source-fin.source-fin.source-fin.source-fin{text-align:right !important;text-align-last:right !important;text-indent:0 !important;font-style:italic;font-size:.95em;color:#7a705f;margin:.35em 0 .6em !important;direction:ltr;break-before:avoid;page-break-before:avoid}html.lecture-sombre p.source-fin{color:#a89f8c}' +
   // Commentaires (^2) : appel vert, taille du texte, numéro doré ; notes de bas de page (^^2) : appel doré, filet, un peu plus petites, numéro dans la marge
   'p.note-com.note-com.note-com.note-com{text-indent:0 !important;margin-bottom:.55em !important;direction:ltr}.note-com .note-num{display:inline;margin:0}.com-phrase,.com-phrase em{font-family:kwh-gras-italique,"EB Garamond",Georgia,serif !important;font-weight:700 !important;font-style:italic !important;color:inherit !important}' +
   '.note-appel{font-size:.66em;line-height:0;vertical-align:super;font-style:normal;font-weight:600;color:#2d6a4f !important;padding-left:.08em;text-indent:0;cursor:pointer}.note-appel.appel-pied{color:#9a7b3c !important}' +
