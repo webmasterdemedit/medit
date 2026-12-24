@@ -452,10 +452,13 @@ if (typeof document !== 'undefined' && document.addEventListener) document.addEv
   if (but) but.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 
-// Source [ … ] seule sur sa ligne : sous le texte, en italique, à droite (dans un paragraphe, elle garde sa place habituelle)
+// Source [ … ] seule (ligne vide après elle) : sous le texte, en italique, à droite.
+// Dans un paragraphe, ou collée juste au-dessus : elle garde sa place en marge, le texte à côté
 function qcfSourcesSeules(html) {
-  return html.replace(/<p(?:\s[^>]*)?>\s*(?:<span class="source-marge">([^<]*)<\/span>|<cite>([^<]*)<\/cite>)\s*<\/p>/g, function(m, a, b) { return '<p class="source-fin">' + (a || b) + '</p>'; })
-    .replace(/<br><cite>([^<]*)<\/cite>\s*<\/p>/g, '</p><p class="source-fin">$1</p>');   // blog : même paragraphe
+  var fin = '<p class="source-fin">$1</p>';
+  return html.replace(/<p(?:\s[^>]*)?>\s*<span class="source-marge">([^<]*)<\/span>\s*<\/p>(?!\s*<p(?! class="note-pied)[\s>])/g, fin)
+    .replace(/<p(?:\s[^>]*)?>\s*<cite>([^<]*)<\/cite>\s*<\/p>/g, fin)   // blog : une ligne vide = un autre paragraphe
+    .replace(/<br><cite>([^<]*)<\/cite>\s*<\/p>/g, '</p>' + fin);
 }
 
 function qcfConvertir(html) {
