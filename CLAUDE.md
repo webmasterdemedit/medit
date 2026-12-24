@@ -201,9 +201,10 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   À l'écran seulement (texte.html, blog) : cadre réduit pour tenir dans la largeur (`qcfSuivreCadres`, `qcfAjusterCadres`) ; impression et livret inchangés.
 - **« Traduction »** (`qcfTraductions`, au début de `qcfConvertir` : écran, impression, livret, blog) : petit titre centré (petites capitales vertes, filets dorés) ajouté tout seul
   entre un paragraphe fait seulement de codes du Mushaf (verset, cadre, page, grand) et le paragraphe suivant s'il est entièrement entre guillemets (source `[…]` permise).
-- **Notes de bas de page** (`qcfNotes`, au début de `qcfConvertir` : écran, impression, livret, blog) : `^2` collé au mot = appel (`.note-appel`) ; plus bas, la ligne qui commence par `2.` (ou `^2`) = la note
-  (`.note-pied`, `.note-corps`, `.note-num` ; filet au-dessus de la première, `.note-premiere`), là où elle est écrite. Sans appel `^2`, une ligne `2.` reste une ligne ordinaire ; `^2` sans note = exposant. Numéros
-  réutilisables plus bas dans le même texte. Clic : appel ↔ note. **Style à changer dans `QCF_STYLE`** (qcf.js), un seul endroit.
+- **Commentaires et notes** (`qcfNotes`, au début de `qcfConvertir` : écran, impression, livret, blog) : appel collé au mot, puis plus bas la ligne `2. …`, affichée là où elle est écrite.
+  `^2` = **commentaire** dans le corps du texte (`.note-com`, taille du texte) : titre « Commentaire » (`.titre-commentaire`, même style que « Traduction ») au-dessus du premier, première phrase en gras italique (`.com-phrase`, s'il y a une suite).
+  `^^2` = **note de bas de page** (`.note-pied`, `.note-corps`, filet `.note-premiere`, appel doré). Même numéro pour les deux : la ligne de la note s'écrit `^^2. …`. Sans appel, une ligne `2.` reste ordinaire ; appel sans ligne = exposant.
+  Numéros réutilisables plus bas dans le même texte. Clic : appel ↔ note. **Style à changer dans `QCF_STYLE`** (qcf.js), un seul endroit.
 - **Sources du Coran** : `[Sourate 15, verset 19]` (n° ou nom, `versets 4-5`, `Coran 2:255`, aussi `(source: …)`) → « , p. 263, l. 3-4 » (plusieurs pages : « p. 5, l. 3 à p. 6, l. 7 » ; sourate entière : pages seules ; `QCF_LIGNES_VERSETS`, titres et basmala comptés comme lignes) ajouté tout seul à l'affichage, l'impression, le livret et le blog
   (`qcfPagesSources` au début de `qcfConvertir`, tables `QCF_DEBUT_PAGES`, `QCF_NB_VERSETS`) ; rien si la sourate ou le verset n'existe pas, (sourate seule = toutes ses pages) ou si une page est déjà écrite.
 - **Signes simplifiés** (en option, les codes ci-dessus restent le vrai texte du Mushaf) : `:simple` à la fin d'un code (`{2:32:simple}`, `{2:32:2-8:simple}`,
