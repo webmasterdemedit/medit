@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612241850', false);
+    xhr.open('GET', '/medit/header.html?v=202612241912', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -88,8 +88,8 @@
     </div>
   </div>
 
-  <script src="/medit/config.js?v=202612241850"></script>
-  <script src="/medit/data-manager.js?v=202612241850"></script>
+  <script src="/medit/config.js?v=202612241912"></script>
+  <script src="/medit/data-manager.js?v=202612241912"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -1331,23 +1331,44 @@
       return esc((coran ? et.chapitres.filter(function(t) { return et.fiches[t.id] && !chapitreFait(et.fiches[t.id]); }) : [et.encours])
         .map(function(t) { return sansNum(t.titre).replace(coran ? /^Sourate\s+/i : /^$/, ''); }).join(', '));
     }
-    // Récapitulatif d'un élève : une ligne par chapitre
+    // Récapitulatif d'un élève : chapitres sur deux colonnes, dernières appréciations dessous ; Coran : une ligne par sourate donnée
     function livretElevePdf(cle) {
       var el = fEleve.value, et = etatLivret(el, cle), nb = et.chapitres.length;
       var l = et.chapitres.map(function(t) { return et.fiches[t.id]; }).filter(Boolean).sort(ordreChrono);
-      var coran = estCoran(cle), liste = coran ? et.chapitres.filter(function(t) { return et.fiches[t.id]; }) : et.chapitres;   // Coran : les sourates données
-      var corps = liste.map(function(t, i) {
-        var e = et.fiches[t.id], ar = sansNum(t.titre).match(/^(.*?)\s*([\u0600-\u06FF][\u0600-\u06FF\s]*)$/);
-        return '<tr><td class="c">' + esc(numChapitre(t, i)) + '</td><td' + (e ? ' class="fait"' : '') + '>' + esc(ar ? ar[1] : sansNum(t.titre)) + (ar ? ' <span class="ar">' + esc(ar[2]) + '</span>' : '') + '</td>'
-          + '<td class="d">' + (e ? esc(dateFr(e.date, true)) : '') + '</td><td class="n">' + (!e ? '' : normaliserNote(e.note) ? afficherNote(e) : '<span class="encours">En cours</span>') + '</td><td class="a">' + esc((e && e.appreciation) || '') + '</td></tr>';
-      }).join('');
+      var coran = estCoran(cle), liste = coran ? et.chapitres.filter(function(t) { return et.fiches[t.id]; }) : et.chapitres;
+      var titre = function(t) {
+        var ar = sansNum(t.titre).match(/^(.*?)\s*([\u0600-\u06FF][\u0600-\u06FF\s]*)$/);
+        return esc(ar ? ar[1] : sansNum(t.titre)) + (ar ? ' <span class="ar">' + esc(ar[2]) + '</span>' : '');
+      };
+      var debut = function(t, i, sep) { return '<td class="c' + sep + '">' + esc(numChapitre(t, i)) + '</td><td' + (et.fiches[t.id] ? ' class="fait"' : '') + '>' + titre(t) + '</td>'; };
+      var etat = function(e) { return !e ? '' : normaliserNote(e.note) ? afficherNote(e) : '<span class="encours">En cours</span>'; };
+      var corps, entete, suivi = '', moitie = Math.ceil(nb / 2);
+      if (coran) {
+        entete = '<th>N°</th><th>Sourate</th><th>Donné le</th><th>Résultat</th><th>Appréciation</th>';
+        corps = liste.map(function(t, i) {
+          var e = et.fiches[t.id];
+          return '<tr>' + debut(t, i, '') + '<td class="d">' + esc(dateFr(e.date, true)) + '</td><td class="n">' + etat(e) + '</td><td class="a">' + esc(e.appreciation || '') + '</td></tr>';
+        }).join('');
+      } else {
+        entete = '<th>N°</th><th>Chapitre</th><th class="n">État</th><th class="sep">N°</th><th>Chapitre</th><th class="n">État</th>';
+        var cellules = function(i, sep) {
+          var t = liste[i], e = t && et.fiches[t.id];
+          return !t ? '<td class="' + sep + '"></td><td></td><td></td>'
+            : debut(t, i, sep) + '<td class="n">' + etat(e) + (e ? ' <span class="t">' + esc(dateFr(e.date, true)) + '</span>' : '') + '</td>';
+        };
+        corps = liste.slice(0, moitie).map(function(t, i) { return '<tr>' + cellules(i, '') + cellules(i + moitie, ' sep') + '</tr>'; }).join('');
+        var appr = l.filter(function(e) { return e.appreciation; });
+        if (appr.length) suivi = '<div class="histo"><div class="encadre-titre">' + (appr.length > 6 ? 'Dernières appréciations' : 'Appréciations') + '</div><table><tbody>' + appr.slice(-6).map(function(e) {
+          var i = liste.findIndex(function(t) { return String(t.id) === String(e.texteId); });
+          return '<tr><td class="d">' + esc(dateFr(e.date, true)) + '</td><td class="c">' + esc(numChapitre(liste[i], i)) + '</td><td>' + titre(liste[i]) + '</td><td class="a">' + esc(e.appreciation) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+      }
       var synthese = '<table class="synthese"><thead><tr><th>' + (coran ? 'Sourates validées' : 'Chapitres validés') + '</th><th>Avancement</th><th>En cours</th></tr></thead><tbody><tr>'
         + '<td><b>' + et.faits + ' / ' + nb + '</b></td>'
         + '<td class="cbarre">' + barreSimple(et.faits / nb) + '<div class="t">' + Math.round(et.faits / nb * 100) + ' % du livret</div></td>'
         + '<td>' + (et.encours ? enCoursLivret(et, coran) : et.faits === nb ? '<span class="ok">Livret terminé</span>' : '—') + '</td></tr></tbody></table>';
       documentPdf(nomLivret(cle), affNom(el, ' ') + ' - Livret ' + nomLivret(cle), ficheEleve(el, periodeDe(l)),
-        '<th>N°</th><th>' + (coran ? 'Sourate' : 'Chapitre') + '</th><th>Donné le</th><th>Résultat</th><th>Appréciation</th>', corps,
-        synthese + SIGNATURES_ELEVE, { compact: true, classe: ' large-a' + (liste.length > 18 ? ' long' : '') });   // jusqu'à une trentaine de chapitres sur une page
+        entete, corps, synthese + suivi + SIGNATURES_ELEVE, { compact: true, classe: coran ? ' large-a' + (liste.length > 18 ? ' long' : '') : ' large-a' + (nb > 16 ? ' deux' : '') });
     }
     // Où en est chaque élève de la classe dans ce livret
     function livretClassePdf(cle) {
@@ -1435,6 +1456,9 @@
         + '.ok{color:#2d6a4f;font-family:"Cormorant SC",serif;font-weight:700}.encours{color:#9a7b3c;font-family:"Cormorant SC",serif;font-weight:700}'
         + 'td.fait{color:#1a1712}.ar{font-family:"Amiri",serif;font-size:10pt;color:#5a5244;direction:rtl;unicode-bidi:isolate}'
         + '.compact tbody td{padding:.9mm 2mm}.long tbody td{padding:.4mm 2mm}.large-a td.a{width:34%}.compact h1{font-size:18pt}.compact .ent{margin-bottom:3mm}.compact .ent-filet{margin:2mm auto 2mm}.compact .fiche{margin-bottom:4mm}.compact .encadre{float:left;width:50%;height:24mm;margin-top:4mm}.compact .sign{margin:4mm 0 0 53%;gap:4mm;font-size:9pt;letter-spacing:.5px}.compact .sign div{padding-bottom:17mm}.compact .synthese{margin-top:4mm}'
+        // Livret de plus de 16 chapitres : lignes serrées, pour rester sur une page
+        + '.deux tbody td{padding:.45mm 1.6mm;font-size:9.6pt;line-height:1.25}.deux .ar{font-size:9pt;line-height:1;white-space:nowrap}.deux .t{font-size:8pt}.deux .synthese td{padding:1mm 2mm}.deux .encadre{margin-top:3mm;height:21mm}.deux .sign{margin-top:3mm}.deux .sign div{padding-bottom:14mm}.deux .histo{margin-top:3mm}'
+        + '.histo{margin-top:4mm;break-inside:avoid}'
         + '.b-clair{background:#d8eadf;border-right:.6mm solid #2d6a4f;box-sizing:border-box}'
         + '.rg{font-size:9.5pt;margin-top:.6mm;white-space:nowrap}'
         + '.encadre{margin-top:5mm;height:26mm;border:.25mm solid #1a1712;padding:2mm 3mm;break-inside:avoid}'
