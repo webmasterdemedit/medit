@@ -1,12 +1,12 @@
 // ============================================================
 // carnet.js — « Carnet de l'auteur »
-// Les écrits d'un thème (fichiers "x ...") présentés comme des
+// Les écrits d'un thème (fichiers dont le nom contient « _note ») présentés comme des
 // articles de blog / notes de recherche :
 //   - un volet latéral (liste d'articles)
 //   - un panneau de lecture qui glisse par-dessus la page
 // Utilisé par thème.html (et texte.html ensuite).
 //
-// Lignes facultatives en tête d'un fichier "x ..." :
+// Lignes facultatives en tête d'un fichier :
 //   date: 12/03/2026
 //   chapeau: Une phrase qui résume l'article.
 //   # mot-clé, autre mot-clé
@@ -51,7 +51,7 @@
         var mc = t.match(/^chapeau\s*:\s*(.+)$/i);
         if (md) { date = md[1].trim(); return; }
         if (mc) { chapeau = mc[1].trim(); return; }
-        if (/^#/.test(t)) {
+        if (/^#(?!#)/.test(t)) {
           t.replace(/^#\s*/, '').split(',').forEach(function(x) { x = x.trim(); if (x) tags.push(x); });
           return;
         }
@@ -67,7 +67,7 @@
       if (chapeau.length > 180) chapeau = chapeau.substring(0, 180).replace(/\s+\S*$/, '') + '…';
     }
     return {
-      titre: ecrit.titre || 'Écrit',
+      titre: String(ecrit.titre || 'Écrit').replace(/^x\s+/i, ''),   // « x » = gardée ici, absente du blog
       date: date,
       chapeau: chapeau,
       tags: tags,
@@ -87,7 +87,7 @@
 
   function cleEcrit(e) { return e.fichierId || ((e.titre || '') + '|' + String(e.contenu || '').length); }
 
-  /* Numéro de chaque note parmi TOUS les fichiers "x" du site, par date */
+  /* Numéro de chaque note parmi toutes les notes du site, par date */
   function numeroter(tous) {
     var liste = (tous || []).map(function(e) {
       return { cle: cleEcrit(e), titre: e.titre || '', t: valeurDate(analyser(e).date) };

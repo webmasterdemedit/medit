@@ -322,6 +322,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   ne renvoie que id, titre, thème, date, tags, texte et les images utilisées). Copie gardée : localStorage `kwh_blog`.
 - Adresses : `?t=post_…` (article), `?theme=…`, `?tag=…`, `?q=…` (recherche), avec `&page=2` : 12 rappels par page, **pagination** en bas (« ← 1 … 4 5 6 … 21 → », `pagination`), jamais de « Voir plus ». Liste : date à gauche, thème, titre, extrait, tags, image. Partage : WhatsApp, Telegram, Facebook, X, lien, « Créer une image » (1080 × 1350, phrase
   au choix ou sélectionnée). Aperçu des liens partagés : le même pour tous (`icones/partage.png`), les réseaux ne lisent pas le JavaScript.
+- **Carnet public** (`?carnet=1`, rubriques « Rappels · Carnet » en haut à gauche, masquées s'il n'y a pas de note) : toutes les notes `_note` des dossiers de thème et de livret, cours compris
+  (Code.gs V10 `notesPubliques_`, champ `notes` de l'action `rappels`), sauf celles dont le nom commence par « x » (`x _note Titre.txt` : gardée dans carnet.html seulement) et les vides. En tête du fichier, facultatif :
+  `date:`, `chapeau:`, `# mot-clé, autre` ; lignes `> …` = exergue. Mêmes thèmes, mots-clés, recherche, pages et partage que les rappels ; adresse d'une note `?t=note_…`. `CARNET` / `TEXTES` dans index.html = rubrique affichée.
 - `rappels.html` (première adresse) y renvoie. L'accueil connecté reste `accueil.html` (départ de l'application installée ; liens « Accueil » des pages connectées, jamais `index.html`).
 
 ## Organisation

@@ -15,9 +15,9 @@
   <meta name="theme-color" content="#2d6a4f" />
   <link rel="icon" href="/medit/icones/icone-192.png" />
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-  <script src="/medit/config.js?v=202612241037"></script>
-  <script src="/medit/qcf.js?v=202612241037"></script>
-  <!-- Première page du site, blog public : page autonome, sans connexion (ni header.html, ni session.js). Données : action « rappels » du script. -->
+  <script src="/medit/config.js?v=202612241103"></script>
+  <script src="/medit/qcf.js?v=202612241103"></script>
+  <!-- Première page du site, blog public (rappels, et notes du carnet sur ?carnet=1) : page autonome, sans connexion (ni header.html, ni session.js). Données : action « rappels » du script. -->
   <style>
     :root { --vert: #2d6a4f; --or: #9a7b3c; --encre: #1a1712; --doux: #7a705f; --filet: #e2dccf; --sc: "Cormorant SC", Georgia, serif; }
     * { box-sizing: border-box; }
@@ -30,7 +30,9 @@
     .ar { font-family: "Amiri", serif; font-size: 1.15em; }
 
     /* En-tête */
-    .haut { display: flex; justify-content: flex-end; padding: 14px 22px 0; }
+    .haut { display: flex; justify-content: flex-end; align-items: center; gap: 24px; padding: 14px 22px 0; }
+    .rubriques { margin-right: auto; display: flex; gap: 22px; font: 600 18px var(--sc); letter-spacing: 1px; color: var(--doux); } .rubriques[hidden] { display: none; }
+    .rubriques a { padding-bottom: 3px; border-bottom: 1px solid transparent; } .rubriques a:hover, .rubriques .ici { color: var(--vert); } .rubriques .ici { border-color: var(--or); }
     .acces { font: 600 15px var(--sc); letter-spacing: 1px; color: var(--doux); border: 1px solid var(--filet); padding: 5px 14px 6px; }
     .acces:hover { color: var(--vert); border-color: var(--vert); }
     .tete { text-align: center; padding: 18px 22px 26px; }
@@ -80,6 +82,8 @@
     .avec-coran .ar { font-family: kwh-hafs, "Amiri", serif; }
     .corps img { max-width: 100%; height: auto; } .corps .i-centre { display: block; margin: 1.2em auto; } .corps .i-gauche { float: left; margin: .3em 24px 10px 0; } .corps .i-droite { float: right; margin: .3em 0 10px 24px; }
     .corps .i-petit { width: 130px; } .corps .i-moyen { width: 210px; } .corps .i-grand { width: 380px; } .corps .i-plein { width: 100%; }
+    .corps blockquote { margin: 1.3em 0; padding-left: 20px; border-left: 2px solid var(--or); font-style: italic; }
+    .chapeau { max-width: 560px; margin: 0 auto 30px; text-align: center; font-size: 21px; font-style: italic; color: #3b352b; }
     .corps hr, .orn { border: 0; clear: both; text-align: center; margin: 1.4em 0; } .corps hr::before, .orn::before { content: "❧"; color: var(--or); font-size: 24px; }
     .l-tags { text-align: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 
@@ -122,7 +126,7 @@
   </style>
 </head>
 <body>
-  <div class="haut"><a class="acces" id="acces" href="/medit/connexion.html">Espace élève</a></div>
+  <div class="haut"><nav class="rubriques" id="rubriques" aria-label="Rubriques" hidden></nav><a class="acces" id="acces" href="/medit/connexion.html">Espace élève</a></div>
   <header class="tete"><a href="?" data-i>Kitab wa Hikmah</a><p>Des rappels à lire et à partager</p></header>
   <nav class="themes" aria-label="Thèmes" hidden><div id="themes"></div></nav>
   <main id="page"><p class="rien">Chargement…</p></main>
@@ -136,13 +140,14 @@
   </div></dialog>
 
   <script>
-    var CLE = 'kwh_blog', TEXTES = [], IMAGES = {}, NB = 12, ICI = null;
+    // TEXTES = la rubrique affichée : les rappels, ou les notes du carnet (CARNET, adresse ?carnet=1)
+    var CLE = 'kwh_blog', RAPPELS = [], NOTES = [], TEXTES = [], CARNET = false, NOM = 'rappel', IMAGES = {}, NB = 12, ICI = null;
     var AR = '\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF';
     function $(id) { return document.getElementById(id); }
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
     function attr(s) { return esc(s).replace(/"/g, '&quot;'); }
     function simple(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘']/g, ' ').toLowerCase(); }
-    function lien(q) { return '?' + Object.keys(q).map(function(k) { return k + '=' + encodeURIComponent(q[k]); }).join('&'); }
+    function lien(q) { if (CARNET && !q.t) q = Object.assign({ carnet: 1 }, q); return '?' + Object.keys(q).map(function(k) { return k + '=' + encodeURIComponent(q[k]); }).join('&'); }
     function adresse(t) { return location.origin + '/medit/' + lien({ t: t.id }); }
     function dateLongue(d) { var x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/^1 /, '1er '); }
     function minutes(t) { return Math.max(1, Math.round(t.texte.split(/\s+/).length / 200)) + ' min de lecture'; }
@@ -154,10 +159,11 @@
     function formules(t) { return t.replace(/\b(saws|sws)\b/gi, 'ﷺ').replace(/\b(swt|jjl)\b/gi, 'ﷻ').replace(/(?<![A-Za-zÀ-ÿ])(ra|rda)(?![A-Za-zÀ-ÿ])/g, 'ؓ'); }
     // Sans codes ni mise en forme : extraits, partage, recherche
     function nu(t) {
-      return formules(t).replace(/^\s*img:\S+\s*$/gim, '').replace(/^\s*tab\s*:.*$/gim, '').replace(/^#{1,2}\s*/gm, '').replace(/\{[^{}]*\}/g, '')
+      return formules(t).replace(/^\s*img:\S+\s*$/gim, '').replace(/^\s*tab\s*:.*$/gim, '').replace(/^#{1,2}\s*/gm, '').replace(/^>\s*/gm, '').replace(/\{[^{}]*\}/g, '')
         .replace(/\(source:[^)]*\)/gi, '').replace(/\[[^\]]+\]\.?/g, '').replace(/\^+\d{1,3}/g, '').replace(/\*+/g, '').replace(/^\s*-{3,}\s*$/gm, '').replace(/["“]([^"“”]+)["”]/g, '« $1 »').replace(/[ \t]+/g, ' ').trim();
     }
     function extrait(t, n) {
+      if (t.chapeau) return nu(t.chapeau);
       var s = nu(t.texte).split('\n').map(function(l) { return l.replace(new RegExp('[' + AR + ']{2,}[' + AR + '\\s،.؟!:«»()]*', 'g'), ' ').trim(); }).filter(function(l) { return /[A-Za-zÀ-ÿ]/.test(l); }).join(' ').replace(/\s+/g, ' ');   // sans les passages en arabe
       if (s.length <= n) return s;
       return s.slice(0, n).replace(/\s+\S*$/, '').replace(/[\s,;:.!?«"(–-]+$/, '') + '…';
@@ -175,7 +181,8 @@
         if (!lignes.length) return;
         var brut = lignes.join('\n'), sansCode = brut.replace(/\[[^\]]+\]/g, '').replace(/\{[^{}]*\}/g, 'ا');
         var arabe = new RegExp('[' + AR + ']').test(sansCode) && !/[A-Za-zÀ-ÿ]/.test(sansCode);
-        html += '<p class="' + (arabe ? 'p-ar' : premier && /^[A-Za-zÀ-ÿ]/.test(brut) && brut.length > 90 ? 'lettrine' : '') + '">' + enLigne(brut).replace(/\n/g, '<br>') + '</p>';
+        if (/^>/.test(brut)) html += '<blockquote>' + enLigne(brut.replace(/^>\s*/gm, '')).replace(/\n/g, '<br>') + '</blockquote>';
+        else html += '<p class="' + (arabe ? 'p-ar' : premier && /^[A-Za-zÀ-ÿ]/.test(brut) && brut.length > 90 ? 'lettrine' : '') + '">' + enLigne(brut).replace(/\n/g, '<br>') + '</p>';
         lignes = []; premier = false;
       }
       t.texte.split('\n').forEach(function(l) {
@@ -212,7 +219,7 @@
         + (im ? '<a data-i href="' + u + '" tabindex="-1" aria-hidden="true"><img class="vignette" loading="lazy" alt="" src="' + attr(im) + '"></a>' : '') + '</article>';
     }
     function htmlListe(l, une) {
-      if (!l.length) return '<p class="rien">Aucun rappel trouvé.</p>';
+      if (!l.length) return '<p class="rien">' + (CARNET ? 'Aucune note trouvée.' : 'Aucun rappel trouvé.') + '</p>';
       var q = new URLSearchParams(location.search), fin = Math.ceil(l.length / NB), n = Math.min(Math.max(parseInt(q.get('page'), 10) || 1, 1), fin);
       return l.slice((n - 1) * NB, n * NB).map(function(t, i) { return billet(t, une && n === 1 && !i); }).join('') + pagination(n, fin, q);
     }
@@ -232,24 +239,28 @@
       var mots = simple(v).split(/\s+/).filter(Boolean);
       $('liste').innerHTML = htmlListe(TEXTES.filter(function(t) { var s = simple([t.titre, t.theme, t.tags.join(' '), nu(t.texte)].join(' ')); return mots.every(function(m) { return s.indexOf(m) !== -1; }); }), !mots.length);
     }
-    function taper(v) { history.replaceState(history.state, '', v.trim() ? lien({ q: v }) : location.pathname); chercher(v); }   // retour à la page 1
+    function taper(v) { history.replaceState(history.state, '', v.trim() ? lien({ q: v }) : CARNET ? lien({}) : location.pathname); chercher(v); }   // retour à la page 1
     function compter(cle) { var n = {}; TEXTES.forEach(function(t) { [].concat(t[cle]).forEach(function(x) { if (x) n[x] = (n[x] || 0) + 1; }); }); return Object.keys(n).sort(function(a, b) { return n[b] - n[a] || a.localeCompare(b, 'fr'); }); }
 
     function afficher(garder) {
-      var q = new URLSearchParams(location.search), id = q.get('t'), theme = q.get('theme'), tag = q.get('tag'), recherche = q.get('q') || '', h = '', titre = 'Kitab wa Hikmah — Rappels';
+      var q = new URLSearchParams(location.search), id = q.get('t'), theme = q.get('theme'), tag = q.get('tag'), recherche = q.get('q') || '', h = '', titre;
+      CARNET = !!q.get('carnet') || /^note_/.test(id || ''); TEXTES = CARNET ? NOTES : RAPPELS; NOM = CARNET ? 'note' : 'rappel';
+      titre = CARNET ? 'Carnet de l\'auteur — Kitab wa Hikmah' : 'Kitab wa Hikmah — Rappels';
+      $('rubriques').hidden = !NOTES.length;
+      $('rubriques').innerHTML = '<a data-i href="?"' + (CARNET ? '' : ' class="ici"') + '>Rappels</a><a data-i href="?carnet=1"' + (CARNET ? ' class="ici"' : '') + '>Carnet</a>';
       ICI = id ? TEXTES.filter(function(t) { return t.id === id; })[0] : null;
       document.querySelector('.themes').hidden = !TEXTES.length;
       $('themes').innerHTML = compter('theme').map(function(n) { return aTheme(n, n === theme || (ICI && n === ICI.theme)); }).join('');
       document.body.classList.toggle('article', !!ICI);
       document.documentElement.classList.remove('avec-coran');
-      if (id && !ICI) h = '<p class="rien">Ce rappel n\'est plus en ligne.<br><br><a class="btn" data-i href="?">Tous les rappels</a></p>';
+      if (id && !ICI) h = '<p class="rien">' + (CARNET ? 'Cette note' : 'Ce rappel') + ' n\'est plus en ligne.<br><br><a class="btn" data-i href="?' + (CARNET ? 'carnet=1' : '') + '">' + (CARNET ? 'Toutes les notes' : 'Tous les rappels') + '</a></p>';
       else if (ICI) { h = htmlArticle(ICI); titre = ICI.titre + ' — Kitab wa Hikmah'; }
       else if (theme || tag) {
         var l = TEXTES.filter(function(t) { return theme ? t.theme === theme : t.tags.indexOf(tag) !== -1; });
-        h = '<div class="cadre"><div class="page-titre"><h1><i>#</i>' + esc(theme || tag) + '</h1><p>' + l.length + ' rappel' + (l.length > 1 ? 's' : '') + '</p></div>' + htmlListe(l) + '</div>'; titre = '#' + (theme || tag) + ' — Kitab wa Hikmah';
+        h = '<div class="cadre"><div class="page-titre"><h1><i>#</i>' + esc(theme || tag) + '</h1><p>' + l.length + ' ' + NOM + (l.length > 1 ? 's' : '') + '</p></div>' + htmlListe(l) + '</div>'; titre = '#' + (theme || tag) + ' — Kitab wa Hikmah';
       } else {
         var tags = compter('tags');
-        h = '<div class="cadre"><input class="chercher" type="search" placeholder="Chercher un rappel…" aria-label="Chercher un rappel" oninput="taper(this.value)" value="' + attr(recherche) + '"><div id="liste"></div>'
+        h = '<div class="cadre">' + (CARNET ? '<div class="page-titre"><h1>Carnet de l\'auteur</h1><p>Notes, réflexions et recherches</p></div>' : '') + '<input class="chercher" type="search" placeholder="Chercher ' + (CARNET ? 'une note' : 'un rappel') + '…" aria-label="Chercher ' + (CARNET ? 'une note' : 'un rappel') + '" oninput="taper(this.value)" value="' + attr(recherche) + '"><div id="liste"></div>'
           + (tags.length ? '<div class="nuage"><h3>Mots-clés</h3>' + tags.map(aTag).join('') + '</div>' : '') + '</div>';
       }
       $('page').innerHTML = h; document.title = titre;
@@ -261,10 +272,10 @@
     function htmlArticle(t) {
       var i = TEXTES.indexOf(t), av = TEXTES[i + 1], ap = TEXTES[i - 1], ti = titreCoupe(t.titre), memes = TEXTES.filter(function(x) { return x.theme === t.theme && x !== t && x !== av && x !== ap; }).slice(0, 4);
       return '<article class="lecture"><div class="l-tete">' + aTheme(t.theme) + '<h1>' + esc(ti[0]) + (ti[1] ? '<span class="titre-ar">' + esc(ti[1]) + '</span>' : '') + '</h1><div class="l-date"><time datetime="' + attr(t.date) + '">' + dateLongue(t.date) + '</time> · ' + minutes(t) + '</div></div>'
-        + '<div class="corps" id="corps"></div><div class="orn"></div>' + (t.tags.length ? '<div class="l-tags">' + t.tags.map(aTag).join('') + '</div>' : '')
-        + '<section class="partage"><h3>Partager ce rappel</h3><div>' + (navigator.share ? '<button class="btn plein" onclick="partager()">Partager…</button>' : '')
+        + (t.chapeau ? '<p class="chapeau">' + enLigne(t.chapeau) + '</p>' : '') + '<div class="corps" id="corps"></div><div class="orn"></div>' + (t.tags.length ? '<div class="l-tags">' + t.tags.map(aTag).join('') + '</div>' : '')
+        + '<section class="partage"><h3>Partager ' + (CARNET ? 'cette note' : 'ce rappel') + '</h3><div>' + (navigator.share ? '<button class="btn plein" onclick="partager()">Partager…</button>' : '')
         + '<button class="btn' + (navigator.share ? '' : ' plein') + '" onclick="reseau(\'whatsapp\')">WhatsApp</button><button class="btn" onclick="reseau(\'telegram\')">Telegram</button><button class="btn" onclick="reseau(\'facebook\')">Facebook</button><button class="btn" onclick="reseau(\'x\')">X</button><button class="btn" onclick="copier()">Copier le lien</button><button class="btn" onclick="ouvrirImage()">Créer une image</button></div></section>'
-        + '<nav class="voisins">' + (av ? '<a data-i href="' + attr(lien({ t: av.id })) + '"><small>← Rappel précédent</small><b>' + esc(av.titre) + '</b></a>' : '') + (ap ? '<a data-i href="' + attr(lien({ t: ap.id })) + '"><small>Rappel suivant →</small><b>' + esc(ap.titre) + '</b></a>' : '') + '</nav>'
+        + '<nav class="voisins">' + (av ? '<a data-i href="' + attr(lien({ t: av.id })) + '"><small>← ' + (CARNET ? 'Note précédente' : 'Rappel précédent') + '</small><b>' + esc(av.titre) + '</b></a>' : '') + (ap ? '<a data-i href="' + attr(lien({ t: ap.id })) + '"><small>' + (CARNET ? 'Note suivante' : 'Rappel suivant') + ' →</small><b>' + esc(ap.titre) + '</b></a>' : '') + '</nav>'
         + (memes.length ? '<section class="memes"><h3>À lire aussi · ' + aTheme(t.theme) + '</h3>' + memes.map(function(x) { return '<a class="m" data-i href="' + attr(lien({ t: x.id })) + '"><b>' + esc(x.titre) + '</b><span>' + dateLongue(x.date) + '</span></a>'; }).join('') + '</section>' : '') + '</article>';
     }
     // Versets du Mushaf {2:32}… : leurs données arrivent d'abord
@@ -336,18 +347,18 @@
       });
     }
     function recevoir(d) {
-      TEXTES = d.textes || []; TEXTES.forEach(function(t) { t.texte = t.texte.replace(/^\s*date\s*:\s*[\d\/. -]+$/gim, '').trim(); });   // date notée à la main dans le fichier
+      RAPPELS = d.textes || []; NOTES = d.notes || []; RAPPELS.forEach(function(t) { t.texte = t.texte.replace(/^\s*date\s*:\s*[\d\/. -]+$/gim, '').trim(); });   // date notée à la main dans le fichier
       IMAGES = d.images || {}; }
 
     $('an').textContent = new Date().getFullYear();
     var s = session(); if (s) { $('acces').href = s.role === 'admin' ? '/medit/accueil.html' : '/medit/espace.html'; $('acces').textContent = 'Mon espace'; }
     try { var g = JSON.parse(localStorage.getItem(CLE) || 'null'); if (g) { recevoir(g); afficher(); } } catch (e) {}
     charger().then(function(d) {
-      var neuf = JSON.stringify({ textes: d.textes, images: d.images }), pareil = neuf === localStorage.getItem(CLE);
+      var neuf = JSON.stringify({ textes: d.textes, notes: d.notes, images: d.images }), pareil = neuf === localStorage.getItem(CLE);
       try { localStorage.setItem(CLE, neuf); } catch (e) {}
-      if (pareil && TEXTES.length) return;
-      var deja = !!TEXTES.length; recevoir(d); afficher(deja);
-    }).catch(function(e) { if (!TEXTES.length) $('page').innerHTML = '<p class="rien">' + esc(/fetch|JSON/i.test(e.message) ? 'La page ne répond pas. Réessayez dans un instant.' : e.message) + '</p>'; });
+      if (pareil && RAPPELS.length) return;
+      var deja = !!RAPPELS.length; recevoir(d); afficher(deja);
+    }).catch(function(e) { if (!RAPPELS.length) $('page').innerHTML = '<p class="rien">' + esc(/fetch|JSON/i.test(e.message) ? 'La page ne répond pas. Réessayez dans un instant.' : e.message) + '</p>'; });
   </script>
 </body>
 </html>
