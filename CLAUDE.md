@@ -119,7 +119,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   mot isolé du Mushaf (`{2:43:6}`, cases `tab:`) 4, passage suivi (verset entier 12 mots, page 150, cadre 12/ligne) 2 par mot ; les codes
   (`tab:`, `/`, `{…}`) ne comptent pas ; codes `:simple`, `:corrige` et `{grand:…}` comptés comme le vrai texte ; recopier `c:` 28 par mot (≈ 2 min), pointillés `pnt:` 14 par mot (≈ 1 min).
 - Ligne du bas : « Auteur : W. Khan. Écrit [date et heure de création du fichier], imprimé [date] à [heure]. n°post_… ».
-- **Nom du site : `qiraat.fr` en titre, « Kitab wa Hikmah » en sous-titre** (`.sous-nom`, doré) : blog, connexion, accueil, bandes, pied de page, onglets (« … — qiraat.fr »), partage, application, lettre de l'espace élève.
+- **Nom : « Kitab wa Hikmah » en grand, `qiraat.fr` (le site) en petit et doré juste au-dessus** (`.nom-site`) : blog, connexion, accueil, bandes, pied de page, onglets (« … — qiraat.fr »), partage, application, lettre de l'espace élève.
   « Kitab wa Hikmah » seul = nom de la collection et du programme : livrets, fiches imprimées (impression.js), PDF du Suivi, autres courriers.
 - **Site d'auteur** : aucune mention de Va & Vie sur les pages publiques (accueil, offre, livret : éditeur = Kitab wa Hikmah), sauf le point de retrait des commandes. Restent internes : Suivi, Courriers, presentation.html.
 
