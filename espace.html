@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — Kitab wa Hikmah</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/medit/config.js?v=202612241916"></script>
-  <script src="/medit/session.js?v=202612241916"></script>
-  <script src="/medit/data-manager.js?v=202612241916"></script>
+  <script src="/medit/config.js?v=202612241923"></script>
+  <script src="/medit/session.js?v=202612241923"></script>
+  <script src="/medit/data-manager.js?v=202612241923"></script>
   <style>
     :root { --vert: #2d6a4f; --vert-f: #1f4d39; --or: #9a7b3c; --or-c: #e0c27a; --encre: #1a1712; --doux: #7a705f; --filet: #d9d2c3;
       --rouge-p: #f2d3cb; --rouge: #b5503c; --gris-p: #f0ebe0; }
@@ -934,8 +934,10 @@
     }
     function blocLivret(l) {
       var faits = 0, encours = '', coran = livretCoran(l.chapitres);   // Coran : sourates indépendantes, plusieurs en cours
+      // Un livret se suit : un chapitre validé valide aussi tous ceux d'avant
+      var jusque = -1; if (!coran) l.chapitres.forEach(function(t, i) { var e = l.recus[t.id]; if (e && ficheDeLivret(e) && norm(e.note) === 'V') jusque = i; });
       var cases = l.chapitres.map(function(t, i) {
-        var e = l.recus[t.id], fait = e && ['ok', 'revoir'].indexOf(etat(e.note)) !== -1 && ['NL', 'NF'].indexOf(norm(e.note)) === -1, m = String(t.titre).match(/^\s*(\d+)(\.\d+)?\s/);
+        var e = l.recus[t.id], fait = i <= jusque || (e && ['ok', 'revoir'].indexOf(etat(e.note)) !== -1 && ['NL', 'NF'].indexOf(norm(e.note)) === -1), m = String(t.titre).match(/^\s*(\d+)(\.\d+)?\s/);
         if (fait) faits++; else if (e && (!encours || coran)) encours += (encours ? ', ' : '') + sansNum(t.titre).replace(coran ? /^Sourate\s+/i : /^$/, '');
         // Chapitre reçu : un clic ouvre le texte
         return '<' + (e ? 'button onclick="ouvrirTexte(\'' + esc(encodeURIComponent(t.id)) + '\')"' : 'div') + ' class="chap' + (fait ? ' ok' : e ? ' encours' : '') + '" title="' + esc(sansNum(t.titre)) + (fait ? ' · validé' : e ? ' · en cours' : '') + '">'

@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612241916', false);
+    xhr.open('GET', '/medit/header.html?v=202612241923', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -88,8 +88,8 @@
     </div>
   </div>
 
-  <script src="/medit/config.js?v=202612241916"></script>
-  <script src="/medit/data-manager.js?v=202612241916"></script>
+  <script src="/medit/config.js?v=202612241923"></script>
+  <script src="/medit/data-manager.js?v=202612241923"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -142,10 +142,12 @@
       liste.forEach(function(e) { if (enLivret(e)) l[cleFiche(e)] = true; });
       return Object.keys(l).filter(function(k) { return chapitresLivret(k).length; }).sort(function(a, b) { return a.localeCompare(b, 'fr', { numeric: true }); });
     }
+    // Un livret se suit : un chapitre validé valide aussi tous ceux d'avant, même jamais donnés (fait[id]) ; pas pour le Coran
     function etatLivret(el, cle) {
-      var ch = chapitresLivret(cle), f = fichesLivret(el, cle), faits = 0, encours = null, dernier = '';
-      ch.forEach(function(t) { var e = f[t.id]; if (!e) return; if (chapitreFait(e)) faits++; else if (!encours) encours = t; if (String(e.date) > dernier) dernier = String(e.date); });
-      return { chapitres: ch, fiches: f, faits: faits, encours: encours, dernier: dernier, commence: Object.keys(f).length > 0 };
+      var ch = chapitresLivret(cle), f = fichesLivret(el, cle), faits = 0, encours = null, dernier = '', fait = {}, jusque = -1;
+      if (!estCoran(cle)) ch.forEach(function(t, i) { var e = f[t.id]; if (e && enLivret(e) && normaliserNote(e.note) === 'V') jusque = i; });
+      ch.forEach(function(t, i) { var e = f[t.id]; if (i <= jusque || chapitreFait(e)) { fait[t.id] = true; faits++; } if (!e) return; if (!fait[t.id] && !encours) encours = t; if (String(e.date) > dernier) dernier = String(e.date); });
+      return { chapitres: ch, fiches: f, fait: fait, faits: faits, encours: encours, dernier: dernier, commence: Object.keys(f).length > 0 };
     }
     function ficheChapitre(el, t, date) {
       return { id: 'liv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), date: date.toISOString(), compte: 'enseignant', eleve: el, classe: classeDe(el),
@@ -154,16 +156,25 @@
     // Premier chapitre à donner (à partir de tel chapitre) : null si le livret est déjà en cours ou entièrement donné
     function premierChapitre(el, cle, depuis) {
       var et = etatLivret(el, cle);
-      if (et.chapitres.some(function(t) { var e = et.fiches[t.id]; return e && enLivret(e) && !chapitreFait(e); })) return null;
+      if (et.chapitres.some(function(t) { var e = et.fiches[t.id]; return e && enLivret(e) && !et.fait[t.id]; })) return null;
       var i = Math.max(0, et.chapitres.findIndex(function(t) { return String(t.id) === String(depuis || ''); }));
-      return et.chapitres.slice(i).filter(function(t) { return !et.fiches[t.id]; })[0] || null;
+      return et.chapitres.slice(i).filter(function(t) { return !et.fiches[t.id] && !et.fait[t.id]; })[0] || null;
     }
-    // Un chapitre de livret vient d'être validé : le chapitre suivant pas encore donné arrive
+    // Un chapitre de livret vient d'être validé : ceux d'avant restés « En cours » le sont aussi, et le chapitre suivant arrive
     function suiteLivret(e) {
       if (!enLivret(e) || !chapitreFait(e)) return;
       if (estCoran(cleFiche(e))) return;
       var cle = cleFiche(e), ch = chapitresLivret(cle), i = ch.findIndex(function(t) { return String(t.id) === String(e.texteId); });
       if (i === -1) return;
+      if (normaliserNote(e.note) === 'V') {
+        var f = fichesLivret(e.eleve, cle), avant = ch.slice(0, i).map(function(t) { return f[t.id]; }).filter(function(x) { return x && enLivret(x) && !normaliserNote(x.note); });
+        avant.forEach(function(x) { x.note = 'V'; });
+        if (avant.length) {
+          var l = lireImpressions(); l.forEach(function(y) { if (avant.some(function(x) { return x.id === y.id; })) y.note = 'V'; }); ecrireImpressions(l);
+          avant.reduce(function(p, x) { return p.then(function() { return majOuCreer(x); }); }, Promise.resolve()).catch(function() { afficherAvis('Chapitres précédents pas tous enregistrés : le script Google ne répond pas.'); });
+          afficherQuandLibre();
+        }
+      }
       var t = premierChapitre(e.eleve, cle, e.texteId);
       if (!t) { if (i === ch.length - 1) afficherAvis(affNom(e.eleve, ' ') + ' a terminé « ' + nomLivret(cle) + ' ».'); return; }
       var neuve = ficheChapitre(e.eleve, t, new Date());
@@ -935,11 +946,11 @@
       aDepuisLab.hidden = !cle; aInfoLivret.hidden = !cle && !sourate;
       aDepuisNom.textContent = coran ? 'Sourate' : 'À partir du chapitre';
       aInfoLivret.textContent = coran ? 'Chaque sourate est indépendante : la mettre « Validé » ne donne pas la suivante.'
-        : 'L\'élève reçoit ce chapitre ; le suivant est donné tout seul dès que vous le mettez « Validé ».';
+        : 'L\'élève reçoit ce chapitre ; le suivant est donné tout seul dès que vous le mettez « Validé », et tous ceux d\'avant comptent comme validés.';
       if (!cle) return;
-      var f = aEleve.value ? fichesLivret(aEleve.value, cle) : {}, premier = aEleve.value && !coran ? premierChapitre(aEleve.value, cle) : null;
+      var et = aEleve.value ? etatLivret(aEleve.value, cle) : { fiches: {}, fait: {} }, premier = aEleve.value && !coran ? premierChapitre(aEleve.value, cle) : null;
       aDepuis.innerHTML = (coran ? '<option value="">—</option>' : '') + chapitresLivret(cle).map(function(t, i) {
-        return '<option value="' + esc(t.id) + '"' + (premier === t ? ' selected' : '') + '>' + esc(numChapitre(t, i)) + '. ' + esc(sansNum(t.titre)) + (f[t.id] ? ' (déjà donné)' : '') + '</option>';
+        return '<option value="' + esc(t.id) + '"' + (premier === t ? ' selected' : '') + '>' + esc(numChapitre(t, i)) + '. ' + esc(sansNum(t.titre)) + (et.fait[t.id] ? ' (validé)' : et.fiches[t.id] ? ' (déjà donné)' : '') + '</option>';
       }).join('');
     }
 
@@ -1352,8 +1363,8 @@
         var ar = sansNum(t.titre).match(/^(.*?)\s*([\u0600-\u06FF][\u0600-\u06FF\s]*)$/);
         return esc(ar ? ar[1] : sansNum(t.titre)) + (ar ? ' <span class="ar">' + esc(ar[2]) + '</span>' : '');
       };
-      var debut = function(t, i, sep) { return '<td class="c' + sep + '">' + esc(numChapitre(t, i)) + '</td><td' + (et.fiches[t.id] ? ' class="fait"' : '') + '>' + titre(t) + '</td>'; };
-      var etat = function(e) { return !e ? '' : normaliserNote(e.note) ? afficherNote(e) : '<span class="encours">En cours</span>'; };
+      var debut = function(t, i, sep) { return '<td class="c' + sep + '">' + esc(numChapitre(t, i)) + '</td><td' + (et.fiches[t.id] || et.fait[t.id] ? ' class="fait"' : '') + '>' + titre(t) + '</td>'; };
+      var etat = function(e, fait) { return fait && !(e && normaliserNote(e.note)) ? '<span class="ok">Validé</span>' : !e ? '' : normaliserNote(e.note) ? afficherNote(e) : '<span class="encours">En cours</span>'; };
       var corps, entete, suivi = '', moitie = Math.ceil(nb / 2);
       if (coran) {
         entete = '<th>N°</th><th>Sourate</th><th>Donné le</th><th>Résultat</th><th>Appréciation</th>';
@@ -1366,7 +1377,7 @@
         var cellules = function(i, sep) {
           var t = liste[i], e = t && et.fiches[t.id];
           return !t ? '<td class="' + sep + '"></td><td></td><td></td>'
-            : debut(t, i, sep) + '<td class="n">' + etat(e) + (e ? ' <span class="t">' + esc(dateFr(e.date, true)) + '</span>' : '') + '</td>';
+            : debut(t, i, sep) + '<td class="n">' + etat(e, et.fait[t.id]) + (e ? ' <span class="t">' + esc(dateFr(e.date, true)) + '</span>' : '') + '</td>';
         };
         corps = liste.slice(0, moitie).map(function(t, i) { return '<tr>' + cellules(i, '') + cellules(i + moitie, ' sep') + '</tr>'; }).join('');
         var appr = l.filter(function(e) { return e.appreciation; });
