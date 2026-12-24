@@ -415,7 +415,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   (`TARIFS` dans la page : partenaire 8 / 14 / 14 / 39 / 39 / 39 ; en ligne 39), « Qui fait quoi ? »
   (en ligne / enseignant de l'école partenaire / parents), formulaire « S'abonner » → e-mail (mailto) à
   assvavie@gmail.com, FAQ. Style plus commercial mais sobre : bandeau vert dégradé en tête (« Je m'abonne » doré), cartes à ombre légère, formule partenaire sur fond vert pâle, coches ✓. Liens (`LIEN_OFFRE` dans header.html) en bas de chaque article et en fin du menu gauche.
-- `inscription.html` = **page publique d'inscription** (autonome, sans connexion, style du blog ; une seule offre : `PRIX`, 39 €/mois, **deux séances en présentiel par mois**, pas de visio) : ce qu'il apprend, déroulement, prix, formulaire, questions.
+- `inscription.html` = **page publique d'inscription** (autonome, sans connexion, style du blog ; une seule offre : `PRIX`, 39 €/mois, **deux séances en présentiel par mois + fiches imprimées** ; l'espace en ligne n'est qu'un **complément**, ne pas le mettre en avant ; pas de visio) : ce qu'il apprend, déroulement, prix, formulaire, questions.
   Aucune mention de l'association. Formulaire → POST `action=inscription` (Code.gs V12 `actionInscription` : onglet « Inscriptions », statut « À contacter », e-mail à l'auteur + accusé au parent, 30 par heure) ;
   si le script refuse : e-mail déjà écrit (mailto). **Pas encore annoncée** : `noindex`, aucun lien vers elle ; à relier depuis index.html quand les mentions légales et conditions seront en ligne.
 - `espace.html` = **espace élève** (abonnés, lien à partager par l'enseignant) : page autonome, sans header.html ;
