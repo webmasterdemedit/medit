@@ -363,7 +363,7 @@ function qcfPagesSources(html) {
 
 // Extrait du Coran suivi d'un paragraphe entre guillemets : petit titre « Traduction » entre les deux
 function qcfTraductions(html) {
-  function sansSources(h) { return h.replace(/<(span|cite)[^>]*>[^<]*<\/\1>/g, '').replace(/<[^>]+>/g, '').trim(); }
+  function sansSources(h) { return h.replace(/<(span|cite|sup)[^>]*>[^<]*<\/\1>/g, '').replace(/<[^>]+>/g, '').trim(); }
   function estExtrait(h) { return /^(\{(?!hafs|v1-)[^{}]*\d[^{}]*\}[\s.]*)+$/.test(sansSources(h)); }
   function estTraduction(h) { h = sansSources(h); return /^[«"“]/.test(h) && /[»"”]\s*[.,;]?$/.test(h) && /[A-Za-zÀ-ÿ]/.test(h); }
   function titre(b) { return '<' + b + ' class="qcf-traduction"><span>Traduction</span></' + b + '>'; }
@@ -379,8 +379,64 @@ function qcfTraductions(html) {
   });
 }
 
+// Notes de bas de page : « ^2 » dans le texte, puis « 2. … » (ou « ^2 … ») au début d'une ligne plus bas.
+// Une ligne numérotée sans appel avant elle reste une simple ligne ; un « ^2 » sans note s'écrit en exposant.
+var QCF_NOTE_RE = /^\s*(?:\^(\d{1,3})\s*[.)]?|(\d{1,3})\s*[.)])\s+(?=\S)/;
+function qcfNotes(html) {
+  html = String(html);
+  if (!/\^\d/.test(html)) return html;
+  var JETONS = /<(style|script)[\s\S]*?<\/\1>|<[^>]*>|\^(\d{1,3})(?!\d)/g;
+  var reperes = [];   // appels et lignes numérotées, dans l'ordre du texte
+  html.replace(JETONS, function(m, b, n, i) {
+    if (n && !/(<p(\s[^>]*)?>|<br>|\n)\s*$/.test(html.slice(Math.max(0, i - 200), i))) reperes.push({ n: +n, i: i, appel: true });
+    return m;
+  });
+  function entier(h) { return ['em', 'strong', 'span', 'cite'].every(function(b) { return h.split('<' + b).length === h.split('</' + b + '>').length; }); }
+  function lignes(dedans) {   // plusieurs lignes dans un même paragraphe (blog)
+    var l = dedans.split(/(?:<br>|\n)(?=\s*(?:\^\d{1,3}|\d{1,3}\s*[.)])\s)/);
+    return l.every(entier) ? l : [dedans];
+  }
+  var P = /<p((?:\s[^>]*)?)>([\s\S]*?)<\/p>/g;
+  html.replace(P, function(m, a, dedans, i) {
+    lignes(dedans).forEach(function(l, k) { var x = l.match(QCF_NOTE_RE); if (x) reperes.push({ n: +(x[1] || x[2]), i: i + k / 1000 + .5, cle: i + ':' + k }); });
+    return m;
+  });
+  reperes.sort(function(a, b) { return a.i - b.i; });
+  var notes = {};   // la note = la dernière ligne « n. » après l'appel (avant un nouvel appel du même numéro)
+  reperes.forEach(function(r, j) {
+    if (r.appel || !reperes.slice(0, j).some(function(x) { return x.appel && x.n === r.n; })) return;
+    var suivant = reperes.slice(j + 1).filter(function(x) { return x.n === r.n; })[0];
+    if (!suivant || suivant.appel) notes[r.cle] = r.n;
+  });
+  var fin = -1;   // fin de la note précédente : filet seulement au-dessus de la première
+  html = html.replace(P, function(m, attr, dedans, i) {
+    var l = lignes(dedans);
+    if (!l.some(function(x, k) { return notes[i + ':' + k]; })) return m;
+    var suite = fin >= 0 && !/\S/.test(html.slice(fin, i).replace(/<\/?div[^>]*>/g, ''));
+    fin = i + m.length;
+    return l.map(function(x, k) {
+      var n = notes[i + ':' + k];
+      if (!n) { suite = false; return '<p' + attr + '>' + x + '</p>'; }
+      var classes = 'note-pied' + (suite ? '' : ' note-premiere'); suite = true;
+      return '<p class="' + classes + '" data-note="' + n + '"><span class="note-corps"><span class="note-num">' + n + '</span>' + x.replace(QCF_NOTE_RE, '') + '</span></p>';
+    }).join('');
+  });
+  return html.replace(JETONS, function(m, b, n) { return n ? '<sup class="note-appel" data-note="' + n + '">' + n + '</sup>' : m; });
+}
+// Un clic sur le petit chiffre mène à la note ; un clic sur le numéro de la note ramène au texte
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', function(e) {
+  var x = e.target.closest && e.target.closest('.note-appel, .note-num'); if (!x) return;
+  var appel = x.classList.contains('note-appel'), n = (appel ? x : x.closest('.note-pied')).dataset.note;
+  var l = [].filter.call(document.querySelectorAll((appel ? '.note-pied' : '.note-appel') + '[data-note="' + n + '"]'), function(y) {
+    return x.compareDocumentPosition(y) & (appel ? 4 : 2);   // la note qui suit, ou l'appel qui précède
+  });
+  var but = appel ? l[0] : l[l.length - 1];
+  if (but) but.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
 function qcfConvertir(html) {
   if (!html) return html;
+  html = qcfNotes(html);
   html = qcfPagesSources(html);
   if (html.indexOf('{') === -1) return html;
   html = qcfTraductions(html);
@@ -397,7 +453,8 @@ function qcfConvertir(html) {
 // Règles @font-face pour les pages présentes dans le HTML
 function qcfCss(html) {
   var locales = ' ' + QCF_PAGES_LOCALES + ' ', vues = {}, css = '';
-  css += "@font-face{font-family:'kwh-hafs';src:url('/medit/fonts/qcf/hafs.woff2') format('woff2');font-display:block}";
+  // Sans ، ؛ ؟ : cette police les dessine en ronds noirs, la police suivante les écrit
+  css += "@font-face{font-family:'kwh-hafs';src:url('/medit/fonts/qcf/hafs.woff2') format('woff2');font-display:block;unicode-range:U+0-60B,U+60D-61A,U+61C-61E,U+620-10FFFF}";
   css += "@font-face{font-family:'kwh-uthman';src:url('/medit/fonts/qcf/uthman.woff2') format('woff2');font-display:block}";
   String(html || '').replace(/\{(v1-\d{1,3}|\d{1,3}):/g, function(m, cle) { vues[cle] = 1; return m; });
   String(html || '').replace(/font-family:'q([12])-(\d{1,3})'/g, function(m, v, n) { vues[(v === '1' ? 'v1-' : '') + n] = 1; return m; });
@@ -486,6 +543,15 @@ var QCF_STYLE =
   // flex : la lettrine du paragraphe ne prend pas la première lettre
   '.qcf-source span{color:inherit !important}.qcf-source,.qcf-source span,.qcfp-num{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}.qcf-source{display:flex;justify-content:center;direction:ltr;text-align:center;text-align-last:center;text-indent:0;margin:.8em 0 -.45em;font-family:"EB Garamond",serif;font-style:italic;font-weight:600;font-size:.92em;line-height:1.35;color:#7a705f !important;break-after:avoid;page-break-after:avoid}' +
   'html.lecture-sombre .qcf-source,html.lecture-sombre .qcfp-num{color:#a89f8c !important}' +
+  // Notes de bas de page : appel vert, court filet doré, texte plus petit, numéro doré dans la marge
+  '.note-appel{font-size:.66em;line-height:0;vertical-align:super;font-style:normal;font-weight:600;color:#2d6a4f !important;padding-left:.08em;text-indent:0;cursor:pointer}' +
+  'p.note-pied.note-pied.note-pied{text-indent:0 !important;margin-bottom:0 !important;direction:ltr}' +
+  '.note-pied+p:not(.note-pied){margin-top:1em !important}' +
+  '.note-corps{display:block;font-size:.84em;line-height:1.42;padding:0 0 .35em 1.7em;text-indent:0}' +
+  '.note-num{display:inline-block;width:1.7em;margin-left:-1.7em;font-weight:600;color:#9a7b3c !important;cursor:pointer}' +
+  '.note-premiere .note-corps::before{content:"";display:block;width:7em;border-top:1px solid #c9b88f;margin:1.3em 0 .8em -1.7em}' +
+  '.note-appel,.note-num{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}' +
+  'html.lecture-sombre .note-appel{color:#6fbf95 !important}html.lecture-sombre .note-num{color:#c9a85e !important}html.lecture-sombre .note-premiere .note-corps::before{border-color:#6d6144}' +
   // « Traduction » : petites capitales vertes entre deux filets dorés
   '.qcf-traduction{display:flex;align-items:center;justify-content:center;gap:.9em;margin:1.1em 0 .55em;text-indent:0;break-after:avoid;page-break-after:avoid}' +
   '.qcf-traduction::before,.qcf-traduction::after{content:"";width:2.6em;border-top:1px solid #c9b88f}' +
