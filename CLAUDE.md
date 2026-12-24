@@ -426,7 +426,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   si le script refuse : e-mail déjà écrit (mailto). **Pas encore annoncée** : `noindex`, aucun lien vers elle ; à relier depuis index.html quand les mentions légales et conditions seront en ligne.
 - `espace.html` = **espace élève** (abonnés, lien à partager par l'enseignant) : page autonome, sans header.html ;
   sans connexion → connexion.html ; action `espaceEleve` (Code.gs) qui ne renvoie que les fiches de cet élève.
-  **Même style que l'accueil** (bande verte fixe à gauche « Kitab wa Hikmah · Mon espace · date », cadres à filet fin,
+  **Même style que l'accueil** (bande verte fixe à gauche « qiraat.fr » seul, cadres à filet fin,
   titres Cormorant SC + ❧, EB Garamond, zoom 1,05 ; plus de Nunito ni d'emoji). Cadres : **Mon relevé de notes** (synthèse en
   4 encadrés Évaluations/Exercices/Lectures/Absences comme le PDF, tableau Type numéroté · date · thème · texte · résultat ·
   appréciation, défile), En chiffres, Mes livrets, Messages, **Mon bulletin de suivi**
