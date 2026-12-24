@@ -485,18 +485,16 @@ function ajouterBandeEtNumeros(printHtml, texte) {
     + ' padding-bottom: 3cm; font-family: "Cormorant SC", "EB Garamond", serif; font-size: 15pt; font-weight: 700; letter-spacing: 3px; color: #d9d2c3; background: transparent;';
   var styleNum = 'content: counter(page); vertical-align: bottom; padding-bottom: 0.45cm;'
     + ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 10pt; letter-spacing: 1.5px; color: #7a705f;';
-  // Nom du site en haut à gauche de chaque page, à l'horizontale : vert du thème très clair, trait fin, à peine visible
-  var styleSite = 'content: "qiraat.fr"; vertical-align: top; text-align: left; padding-top: 0.65cm; white-space: nowrap;'
-    + ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 13pt; font-weight: 300; letter-spacing: 3px; color: #cfe0d6;';
+  // Nom du site en haut à gauche de chaque page, à l'horizontale : vert du thème très clair, grand et espacé
+  var styleSite = 'content: "qiraat.fr"; vertical-align: top; text-align: left; padding-top: 0.5cm; white-space: nowrap;'
+    + ' font-family: "Cormorant SC", "EB Garamond", serif; font-size: 19pt; font-weight: 500; letter-spacing: 8px; color: #bfd6c9;';
   var css = '<style>'
     + '@page { margin-bottom: 1.5cm; @top-left { ' + styleSite + ' } }'
     // Même place qu'avant : la bande à environ 1,1 cm du bord du papier
     + '@page :right { @right-bottom { ' + styleBande + ' padding-right: 0.95cm; } @bottom-left { ' + styleNum + ' text-align: left; } }'
     + '@page :left { @left-bottom { ' + styleBande + ' padding-right: 0.25cm; } @bottom-right { ' + styleNum + ' text-align: right; } }'
     + '</style>';
-  // Mot invisible : sans lui, le navigateur ne charge pas la police fine, utilisée seulement dans la marge
-  var chargerFine = '<span aria-hidden="true" style="position:absolute;top:0;left:0;visibility:hidden;font:300 13pt \'Cormorant SC\',serif">qiraat.fr</span>';
-  return printHtml.replace('</head>', css + '</head>').replace('<body>', '<body>' + chargerFine);
+  return printHtml.replace('</head>', css + '</head>');
 }
 
 // ============================================================
@@ -1019,7 +1017,7 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
 <meta charset="UTF-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Cormorant+SC:wght@300;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Cormorant+SC:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* ============================================================
    POLICE POINTILLÉE — KFGQPC Alphabet Dotted

@@ -133,7 +133,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - Recopier (`c:`) garde sa police d'écriture (pas KFGQPC) ; modèle et cases à 1,3em, 1,54em dans un texte qui cite le Coran ; modèle à trait fin (contour 0,6 px, sans ombre) ; cases deux fois plus longues que le mot (mot écrit deux fois en transparent).
 - Relier (`l:`) : la colonne de droite est centrée verticalement sur celle de gauche.
 - Copies d'une classe : en bas, « Prénom · classe · n° de page ».
-- **« qiraat.fr » en haut à gauche de chaque page** (`styleSite` dans `ajouterBandeEtNumeros`, demandé) : à l'horizontale, dans la marge, Cormorant SC fin (300), vert très clair, à peine visible ; la bande verticale ne change pas. Pas dans le livret.
+- **« qiraat.fr » en haut à gauche de chaque page** (`styleSite` dans `ajouterBandeEtNumeros`, demandé) : à l'horizontale, dans la marge, Cormorant SC 19 pt (500), lettres très espacées, vert très clair #bfd6c9 ; la bande verticale ne change pas. Pas dans le livret.
 - **Rappels** (impression.js, accord donné) : petit « rappel » en petites capitales dorées au-dessus du n° et du titre (`genre-texte`), seulement si `genre` = rappel.
 - En-tête élève (impression.js, accord donné) : « Classe · Nom et prénom · Fait le · Ma feuille n° ».
 - Menu ⎙ à droite : « Imprimer tout » (texte + exercices = Ctrl+P), « Imprimer sans en-tête », « Imprimer en petit », « Imprimer les exercices », « Imprimer le texte ».
