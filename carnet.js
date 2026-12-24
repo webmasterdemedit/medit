@@ -253,7 +253,7 @@
       +   '<div class="a-rubrique">'
       +     (a.numero ? '<span class="a-numero">Note n°' + a.numero + '</span>' : '')
       +     (a.numero && (a.theme || o.theme) ? '<span class="a-sep"> · </span>' : '')
-      +     ((a.theme || o.theme) ? '<a class="a-theme k-theme" href="/medit/thème.html?cat=' + encodeURIComponent(a.theme || o.theme) + '"><span class="d">#</span>' + esc(a.theme || o.theme) + '</a>' : '')
+      +     ((a.theme || o.theme) ? '<a class="a-theme k-theme" href="/thème.html?cat=' + encodeURIComponent(a.theme || o.theme) + '"><span class="d">#</span>' + esc(a.theme || o.theme) + '</a>' : '')
       +   '</div>'
       +   '<h1>' + esc(a.titre) + '</h1>'
       +   (meta.length ? '<div class="a-meta">' + meta.map(esc).join(' · ') + '</div>' : '')
@@ -261,7 +261,7 @@
       +   (a.chapeauEcrit ? '<p class="a-chapeau">' + enrichir(a.chapeauEcrit) + '</p>' : '')
       +   '<div class="a-corps">' + corpsHtml(a.corps) + '</div>'
       +   '<div class="a-fin">❧</div>'
-      +   (a.tags.length ? '<div class="a-tags">' + a.tags.map(function(t) { return '<a class="k-tag" href="/medit/tag.html?tag=' + encodeURIComponent(t) + '">#' + esc(t) + '</a>'; }).join('') + '</div>' : '')
+      +   (a.tags.length ? '<div class="a-tags">' + a.tags.map(function(t) { return '<a class="k-tag" href="/tag.html?tag=' + encodeURIComponent(t) + '">#' + esc(t) + '</a>'; }).join('') + '</div>' : '')
       +   ((prec || suiv) ? '<nav class="carnet-nav">'
             + (prec ? '<button class="prec" data-i="' + (i - 1) + '"><small>← Précédent</small>' + esc(prec.titre) + '</button>' : '')
             + (suiv ? '<button class="suiv" data-i="' + (i + 1) + '"><small>Suivant →</small>' + esc(suiv.titre) + '</button>' : '')
@@ -327,7 +327,7 @@
         + '</li>';
     });
     html += '</ul>'
-      + '<a class="carnet-tout" href="/medit/carnet.html">Tout le carnet →</a>'
+      + '<a class="carnet-tout" href="/carnet.html">Tout le carnet →</a>'
       + '</div>';
     conteneur.innerHTML = html;
 

@@ -16,8 +16,8 @@ var QCF_PAGES_LOCALES = 'v1-2 v1-107 v1-564 1 3 4 5 6 7 8 9 10 11 12 13 15 16 17
 var QCF_DEPOT = 'https://raw.githubusercontent.com/nuqayah/qpc-fonts/8a4f39d563ea69c994416a1692827e38156c548d/';
 // Images du livret fournies par le site (si le dossier du thème ne les a pas)
 var QCF_IMAGES = {
-  'tanwin-normal': '/medit/illustrations/madaniyya/tanwin-normal.png',
-  'tanwin-decale': '/medit/illustrations/madaniyya/tanwin-decale.png'
+  'tanwin-normal': '/illustrations/madaniyya/tanwin-normal.png',
+  'tanwin-decale': '/illustrations/madaniyya/tanwin-decale.png'
 };
 var QCF_RE = /\{(v1-\d{1,3}|p\d{1,3}|\d{1,3}|hafs):([^{}\n]+)\}/g;
 
@@ -62,7 +62,7 @@ function qcfChargerSimples(texte) {
       });
     });
     return Promise.all(Object.keys(sourates).filter(function(s) { return !QCF_SIMPLES[s]; }).map(function(s) {
-      return qcfJson('/medit/fonts/qcf4/simple/' + s + '.json').then(function(d) { QCF_SIMPLES[s] = d; }).catch(function() {});
+      return qcfJson('/fonts/qcf4/simple/' + s + '.json').then(function(d) { QCF_SIMPLES[s] = d; }).catch(function() {});
     }));
   });
 }
@@ -140,7 +140,7 @@ function qcfChargerCorriges(texte) {
       if (p) (QCF4_PAGES[p[1]] || []).forEach(function(l) { if (l[0] === 'l') l[1].forEach(function(g) { sourates[g[1].split(':')[0]] = 1; }); });
     });
     return Promise.all(Object.keys(sourates).filter(function(s) { return !QCF_CORRIGES.lus[s] && ['1', '102', '108'].indexOf(s) === -1; }).map(function(s) {   // rien à corriger dans ces trois sourates
-      return qcfJson('/medit/fonts/qcf4/corrige/' + s + '.json').then(function(d) {
+      return qcfJson('/fonts/qcf4/corrige/' + s + '.json').then(function(d) {
         QCF_CORRIGES.lus[s] = 1;
         Object.assign(QCF_CORRIGES.marques, d.marques);
         Object.keys(d.mots).forEach(function(f) { QCF_CORRIGES.mots[f] = Object.assign(QCF_CORRIGES.mots[f] || {}, d.mots[f]); });
@@ -187,7 +187,7 @@ function qcfChargerVersets(texte) {
   var sourates = {};
   String(texte || '').replace(QCF4_VERSET_RE, function(m, s) { if (!QCF4_VERSETS[s]) sourates[s] = 1; return m; });
   return Promise.all([p].concat(Object.keys(sourates).map(function(s) {
-    return fetch('/medit/fonts/qcf4/s/' + s + '.json').then(function(r) { return r.json(); })
+    return fetch('/fonts/qcf4/s/' + s + '.json').then(function(r) { return r.json(); })
       .then(function(d) { QCF4_VERSETS[s] = d; }).catch(function() {});
   })));
 }
@@ -221,12 +221,12 @@ function qcfChargerPages(texte) {
   // Cadres : pages des versets lues dans fonts/qcf4/s/N.json
   return Promise.all(cadres.map(function(c) {
     var d = QCF4_VERSETS[c[0]];
-    return (d ? Promise.resolve(d) : qcfJson('/medit/fonts/qcf4/s/' + c[0] + '.json').then(function(x) { QCF4_VERSETS[c[0]] = x; return x; }))
+    return (d ? Promise.resolve(d) : qcfJson('/fonts/qcf4/s/' + c[0] + '.json').then(function(x) { QCF4_VERSETS[c[0]] = x; return x; }))
       .then(function(x) { for (var v = c[1]; v <= c[2]; v++) (x[v] || []).forEach(function(g) { pages[g[0]] = 1; }); })
       .catch(function() {});
   })).then(function() {
     return Promise.all(Object.keys(pages).filter(function(n) { return !QCF4_PAGES[n]; }).map(function(n) {
-      return qcfJson('/medit/fonts/qcf4/p/' + n + '.json').then(function(d) { QCF4_PAGES[n] = d; }).catch(function() {});
+      return qcfJson('/fonts/qcf4/p/' + n + '.json').then(function(d) { QCF4_PAGES[n] = d; }).catch(function() {});
     }));
   });
 }
@@ -496,8 +496,8 @@ function qcfConvertir(html) {
 function qcfCss(html) {
   var locales = ' ' + QCF_PAGES_LOCALES + ' ', vues = {}, css = '';
   // Sans ، ؛ ؟ : cette police les dessine en ronds noirs, la police suivante les écrit
-  css += "@font-face{font-family:'kwh-hafs';src:url('/medit/fonts/qcf/hafs.woff2') format('woff2');font-display:block;unicode-range:U+0-60B,U+60D-61A,U+61C-61E,U+620-10FFFF}";
-  css += "@font-face{font-family:'kwh-uthman';src:url('/medit/fonts/qcf/uthman.woff2') format('woff2');font-display:block}";
+  css += "@font-face{font-family:'kwh-hafs';src:url('/fonts/qcf/hafs.woff2') format('woff2');font-display:block;unicode-range:U+0-60B,U+60D-61A,U+61C-61E,U+620-10FFFF}";
+  css += "@font-face{font-family:'kwh-uthman';src:url('/fonts/qcf/uthman.woff2') format('woff2');font-display:block}";
   String(html || '').replace(/\{(v1-\d{1,3}|\d{1,3}):/g, function(m, cle) { vues[cle] = 1; return m; });
   String(html || '').replace(/font-family:'q([12])-(\d{1,3})'/g, function(m, v, n) { vues[(v === '1' ? 'v1-' : '') + n] = 1; return m; });
   String(html || '').replace(/\{p(\d{1,3}):/g, function(m, n) { vues['q4-' + qcf4Police(parseInt(n, 10))] = 1; return m; });
@@ -510,7 +510,7 @@ function qcfCss(html) {
     var v1 = cle.indexOf('v1-') === 0, n = parseInt(v1 ? cle.slice(3) : cle, 10);
     var nom = (v1 ? 'q1-' : 'q2-') + n, n3 = ('00' + n).slice(-3);
     if (locales.indexOf(' ' + cle + ' ') !== -1)
-      css += "@font-face{font-family:'" + nom + "';src:url('/medit/fonts/qcf/" + nom + ".woff2') format('woff2');font-display:block}";
+      css += "@font-face{font-family:'" + nom + "';src:url('/fonts/qcf/" + nom + ".woff2') format('woff2');font-display:block}";
     css += "@font-face{font-family:'" + nom + "w';src:url('" + QCF_DEPOT + (v1 ? 'mushaf/QCF_P' + n3 + '.TTF' : 'mushaf-v2/QCF2' + n3 + '.ttf') + "') format('truetype');font-display:block}";
   });
   return css;
@@ -713,7 +713,7 @@ var QCF_STYLE =
   'p.note-pied.note-pied.note-pied.note-pied{text-indent:0 !important;margin-bottom:0 !important;direction:ltr}' +
   '.note-pied+p:not(.note-pied){margin-top:1em !important}' +
   // Vrai gras italique d'EB Garamond (absent des polices chargées par les pages) ; autre nom pour ne pas toucher aux autres italiques
-  '@font-face{font-family:kwh-gras-italique;font-style:italic;font-weight:700;src:url(/medit/fonts/eb-garamond-latin-700-italic.woff2) format("woff2");font-display:block}' +
+  '@font-face{font-family:kwh-gras-italique;font-style:italic;font-weight:700;src:url(/fonts/eb-garamond-latin-700-italic.woff2) format("woff2");font-display:block}' +
   '.note-corps{display:block;font-size:.9em;line-height:1.42;padding:0 0 .35em 1.7em;text-indent:0}' +
   '.note-num{display:inline-block;width:1.7em;margin-left:-1.7em;font-style:normal;font-weight:600;color:#9a7b3c !important;cursor:pointer}' +
   '.note-premiere .note-corps::before{content:"";display:block;width:7em;border-top:1px solid #c9b88f;margin:1.3em 0 .8em -1.7em}' +

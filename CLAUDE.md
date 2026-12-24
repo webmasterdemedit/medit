@@ -1,10 +1,11 @@
 # qiraat.fr · Kitab wa Hikmah — consignes du projet
 
-Site statique (GitHub Pages, servi sous `/medit/`, adresse `https://qiraat.fr/medit/`), données dans un Google Sheet
+Site statique (GitHub Pages, adresse `https://qiraat.fr/`, chemins absolus depuis la racine : `/site.css`, jamais `/medit/…`), données dans un Google Sheet
 via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js`.
 
-**Domaine `qiraat.fr`** : réglé dans le dépôt `webmasterdemedit.github.io` (CNAME, `index.html` et `404.html` = adresses courtes, `qiraat.fr/espace` → `/medit/espace.html`),
-jamais dans celui-ci (sinon les chemins `/medit/` casseraient). Les anciennes adresses github.io y renvoient. DNS chez WordPress.com. `config.js` force https.
+**Domaine `qiraat.fr`** : fichier `CNAME` de ce dépôt (DNS chez WordPress.com). Adresses courtes sans `.html` : `qiraat.fr/espace`, `qiraat.fr/inscription`.
+Anciennes adresses : `webmasterdemedit.github.io/medit/…` y est renvoyée par GitHub, `qiraat.fr/medit/…` par `404.html`. Le dépôt `webmasterdemedit.github.io` ne fait plus que renvoyer ici.
+Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impression.js` (à ne pas modifier) l'appelle par `/medit/fonts/…` : ne pas la supprimer.
 
 ## Règles de travail
 
@@ -319,7 +320,7 @@ jamais dans celui-ci (sinon les chemins `/medit/` casseraient). Les anciennes ad
 - Pages autonomes restées ouvertes (rien de privé) : presentation*.html, aide*.html, fiche-suivi.html.
 - Étapes suivantes : 2. espace étudiant intégré ; 3. inscription + abonnement mensuel ; 4. finitions (exercices enregistrés, progression, certificat).
 
-## Blog public = première page du site (`index.html`, adresse `/medit/`)
+## Blog public = première page du site (`index.html`, adresse `/`)
 
 - Ouvert à tous, **sans connexion** : seulement les rappels (genre `rappel`, publiés), un par texte (niveau le plus haut). **Rien de l'enseignement** : ni niveau, ni n° de chapitre,
   ni exercices, vocabulaire, livret, impression. Seul lien : bouton « Espace élève » en haut à droite (→ connexion.html ; « Mon espace » si déjà connecté).

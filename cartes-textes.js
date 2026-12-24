@@ -8,8 +8,8 @@
 // (accueil, page thème, liste des textes…).
 //
 // Utilisation dans une page :
-//   <script src="/medit/impression.js"></script>
-//   <script src="/medit/cartes-textes.js"></script>
+//   <script src="/impression.js"></script>
+//   <script src="/cartes-textes.js"></script>
 //   html += CartesTextes.carte(texte, { valide: true, dateValidation: '…' });
 //   conteneur.innerHTML = html;
 //   CartesTextes.remplirVignettes(listeDesTextes);
@@ -69,7 +69,7 @@
     var extrait = options.extrait || t.description || t.extrait || '';
     if (extrait.length > 220) extrait = extrait.substring(0, 220).replace(/\s+\S*$/, '') + '…';
 
-    return '<a class="ct-carte" href="/medit/texte.html?id=' + encodeURIComponent(t.id) + '">'
+    return '<a class="ct-carte" href="/texte.html?id=' + encodeURIComponent(t.id) + '">'
       + '<div class="ct-vignette" data-id="' + esc(t.id) + '"></div>'
       + '<div class="ct-corps">'
       +   '<div class="ct-num">' + (n !== null ? '<span class="mot-chapitre">' + n.mot + '</span>' + n.n : '❧') + '</div>'

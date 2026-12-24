@@ -7,10 +7,10 @@
 // ============================================================
 var KwhSession = (function() {
   var CLE = 'kwh_session', VERROU = 'kwh_verrou';
-  var LIBRE = /\/connexion\.html$/.test(location.pathname);
+  var LIBRE = /\/connexion(\.html)?$/.test(location.pathname);
   // Un élève n'a que son espace, et ses textes ouverts dans la fenêtre de l'espace (texte.html dans un cadre)
-  var ESPACE = /\/espace\.html$/.test(location.pathname);
-  var FEUILLE = /\/texte\.html$/.test(location.pathname) && window.parent !== window;
+  var ESPACE = /\/espace(\.html)?$/.test(location.pathname);
+  var FEUILLE = /\/texte(\.html)?$/.test(location.pathname) && window.parent !== window;
 
   function lire() {
     try {
@@ -39,14 +39,14 @@ var KwhSession = (function() {
   }
   function aller(adresse) { document.documentElement.style.visibility = 'hidden'; location.replace(adresse); }
   function versConnexion() {
-    aller('/medit/connexion.html?retour=' + encodeURIComponent(location.pathname + location.search + location.hash));
+    aller('/connexion.html?retour=' + encodeURIComponent(location.pathname + location.search + location.hash));
   }
   function refuse() {
     effacerTextes();
     try { localStorage.removeItem(CLE); localStorage.setItem(VERROU, '1'); } catch (e) {}
     if (!LIBRE) versConnexion();
   }
-  function deconnecter() { fermer(); location.href = '/medit/connexion.html'; }
+  function deconnecter() { fermer(); location.href = '/connexion.html'; }
 
   // Tous les appels au script Google passent ici
   var fetchNavigateur = window.fetch.bind(window);
@@ -75,7 +75,7 @@ var KwhSession = (function() {
   }
 
   var moi = lire(), eleve = !!moi && moi.role === 'etudiant', feuille = eleve && FEUILLE;
-  if (eleve && !ESPACE && !FEUILLE && !LIBRE) aller('/medit/espace.html');
+  if (eleve && !ESPACE && !FEUILLE && !LIBRE) aller('/espace.html');
   if (feuille) {
     document.documentElement.classList.add('feuille-seule');
     // Rien ne sort de la feuille : liens du site sans effet, Échap ferme la fenêtre

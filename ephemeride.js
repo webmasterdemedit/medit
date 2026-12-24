@@ -166,7 +166,7 @@
     var maintenant = new Date();
     var hij = dateHegirienne(maintenant);
     var lien = (choix.texteId)
-      ? '<a class="ephem-lien" href="/medit/texte.html?id=' + encodeURIComponent(choix.texteId) + '">lire le texte →</a>'
+      ? '<a class="ephem-lien" href="/texte.html?id=' + encodeURIComponent(choix.texteId) + '">lire le texte →</a>'
       : '';
     zone.innerHTML = ''
       + '<div class="ephem">'

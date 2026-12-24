@@ -7,7 +7,7 @@ le navigateur reprend alors les nouveaux fichiers tout de suite (plus besoin de 
 import re, glob, os, time
 racine = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 v = time.strftime('%Y%m%d%H%M')
-motif = re.compile(r"(/medit/[\w\-./%]+?\.(?:js|css)|/medit/header\.html)(\?v=[\w]+)?(?=['\"])")
+motif = re.compile(r"(?<=['\"])(/(?!/)[\w\-./%]+?\.(?:js|css)|/header\.html)(\?v=[\w]+)?(?=['\"])")
 n = 0
 for f in glob.glob(os.path.join(racine, '*.html')):
     s = open(f, encoding='utf8').read()
