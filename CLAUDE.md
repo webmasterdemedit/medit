@@ -1,4 +1,4 @@
-# Kitab wa Hikmah — consignes du projet
+# qiraat.fr · Kitab wa Hikmah — consignes du projet
 
 Site statique (GitHub Pages, servi sous `/medit/`, adresse `https://qiraat.fr/medit/`), données dans un Google Sheet
 via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js`.
@@ -66,7 +66,7 @@ jamais dans celui-ci (sinon les chemins `/medit/` casseraient). Les anciennes ad
 
 - On ne voit que le texte. **Volet gauche seulement sur un texte** (ni ailleurs, ni bouton ☰) : « Table des chapitres », #Thème centré, chapitres du thème, « Tous les textes → », offre. Souris au bord **droit** : outils (☾ fond, ⎙ imprimer,
   ✍ note, ↗ partager, i informations : date de création en premier, puis colonnes et texte serré). Sur téléphone : boutons ☰ et ⋯ (un toucher).
-- **Bande verticale** à gauche du texte : « Kitab wa Hikmah », saut de ligne (`.bande-br`), puis `niveau · thème · #tags`
+- **Bande verticale** à gauche du texte : « qiraat.fr Kitab wa Hikmah », saut de ligne (`.bande-br`), puis `niveau · thème · #tags`
   (ordre de l'en-tête d'impression) ; en fenêtre réduite (< 860 px) **toute la bande passe tout en haut, au-dessus du menu** (insérée avant `.menu-haut`),
   à l'horizontale : nom du site, niveau, thème · tags (flex, `order`), avec son vert en sépia/sombre ; téléphone (< 600 px) : sous les boutons ☰ / loupe / ⋯. Pas d'en-tête au survol sur grand écran.
 - **Partout sur le site, un seul par texte** : data-manager.js (`appliquerUnSeulNiveau`, `unSeulParNiveau`) ne garde dans `textes`/`tousLesTextes` que le niveau le plus haut d'un même texte (accueil, thème, tag, recherche, livrets…) ; la liste complète = `d.tousNiveaux` (non enregistrée, le cache garde tout ; `getTousLesTextes()` la renvoie, recherche par id, ex. impression d'un niveau inférieur) : page d'un texte (`trouverTexte`) et `_textesChrono` (choix du niveau).
@@ -118,7 +118,8 @@ jamais dans celui-ci (sinon les chemins `/medit/` casseraient). Les anciennes ad
   mot isolé du Mushaf (`{2:43:6}`, cases `tab:`) 4, passage suivi (verset entier 12 mots, page 150, cadre 12/ligne) 2 par mot ; les codes
   (`tab:`, `/`, `{…}`) ne comptent pas ; codes `:simple`, `:corrige` et `{grand:…}` comptés comme le vrai texte ; recopier `c:` 28 par mot (≈ 2 min), pointillés `pnt:` 14 par mot (≈ 1 min).
 - Ligne du bas : « Auteur : W. Khan. Écrit [date et heure de création du fichier], imprimé [date] à [heure]. n°post_… ».
-- Le nom du site est « Kitab wa Hikmah » partout (titres d'onglet, pied de page, partage) ; plus de « Qiraat ».
+- **Nom du site : `qiraat.fr` en titre, « Kitab wa Hikmah » en sous-titre** (`.sous-nom`, doré) : blog, connexion, accueil, bandes, pied de page, onglets (« … — qiraat.fr »), partage, application, lettre de l'espace élève.
+  « Kitab wa Hikmah » seul = nom de la collection et du programme : livrets, fiches imprimées (impression.js), PDF du Suivi, autres courriers.
 - **Site d'auteur** : aucune mention de Va & Vie sur les pages publiques (accueil, offre, livret : éditeur = Kitab wa Hikmah), sauf le point de retrait des commandes. Restent internes : Suivi, Courriers, presentation.html.
 
 - Impression directe d'un texte : la bande (Kitab wa Hikmah · thème · niveau · #tags) est dans
