@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612241844', false);
+    xhr.open('GET', '/medit/header.html?v=202612241850', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -88,8 +88,8 @@
     </div>
   </div>
 
-  <script src="/medit/config.js?v=202612241844"></script>
-  <script src="/medit/data-manager.js?v=202612241844"></script>
+  <script src="/medit/config.js?v=202612241850"></script>
+  <script src="/medit/data-manager.js?v=202612241850"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -789,7 +789,7 @@
         + '</div>'
         + '<p class="suivi-option" id="aDateInfo"></p>'
         + '<p class="suivi-option" id="aInfoLivret" hidden></p>'
-        + '<div class="suivi-encart-actions"><button class="k-btn bi-ok" onclick="enregistrerAjout()">Enregistrer</button></div>'
+        + '<div class="suivi-encart-actions"><button class="k-btn bi-ok" onclick="enregistrerAjout()" title="Ctrl + Entrée">Enregistrer</button></div>'
         + '</div>';
     }
 
@@ -843,10 +843,13 @@
       majAjoutLivret();
       var suite = aNote.closest('label').hidden ? (aDepuisLab.hidden ? aCherche : aDepuis) : aNote; suite.focus();
     }
-    // Flèches = se déplacer, Entrée = choisir, Échap = effacer
+    // Flèches = se déplacer, Entrée = choisir
     function toucheTexte(e) {
       var l = Array.from(aTrouves.querySelectorAll('.ajout-trouve')), i = l.findIndex(function(b) { return b.classList.contains('choisi'); });
-      if (e.key === 'Enter') { e.preventDefault(); if (l[i]) choisirTexte(l[i]); return; }
+      if (e.key === 'Enter') {   // Ctrl + Entrée sur un texte pas encore choisi : le choisit seulement, sans enregistrer
+        if (e.ctrlKey && !l[i]) return;
+        e.preventDefault(); if (l[i]) { e.stopPropagation(); choisirTexte(l[i]); } return;
+      }
       if (!l.length || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
       e.preventDefault();
       l[i].classList.remove('choisi'); i = (i + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length;
@@ -991,7 +994,7 @@
         + '</div>'
         + '<div id="cTextes" class="ajout-textes"></div>'
         + '<div class="suivi-encart-actions ajout-actions"><span id="cResume" class="ajout-resume"></span>'
-        +   '<button class="k-btn bi-ok" onclick="enregistrerAjoutClasse()">Enregistrer</button></div>'
+        +   '<button class="k-btn bi-ok" onclick="enregistrerAjoutClasse()" title="Ctrl + Entrée">Enregistrer</button></div>'
         + '</div>';
       majListeTextesClasse();
     }
@@ -1279,6 +1282,17 @@
     document.addEventListener('keydown', function(e) {
       var plus = e.key === '+' || e.key === '=' || e.code === 'NumpadAdd' || e.code === 'Equal';
       if (plus && ((e.ctrlKey && e.shiftKey) || (e.altKey && !e.ctrlKey))) { e.preventDefault(); ajouter(); return; }
+      // Ctrl + Entrée = bouton vert du cadre ouvert (Enregistrer, Envoyer) ; Échap = fermer ce cadre
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.repeat && (e.target === document.body || encart.contains(e.target))) {
+        var b = encart.querySelector('.suivi-encart-actions .bi-ok, .msg-ecrire .bi-ok');
+        if (b) { e.preventDefault(); b.click(); }
+        return;
+      }
+      if (e.key === 'Escape' && encart.innerHTML && !document.querySelector('#boiteImpression.visible')) {
+        var m = document.getElementById('msgRep');
+        if (m && m.value.trim() && !confirm('Fermer sans envoyer votre message ?')) return;
+        encart.innerHTML = ''; return;
+      }
       // « a » tout seul, hors d'une case, sans formulaire déjà ouvert (il serait effacé)
       if (String(e.key).toLowerCase() !== 'a' || e.ctrlKey || e.altKey || e.metaKey || e.repeat || !registre.innerHTML) return;
       if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || document.getElementById('aEleve') || document.getElementById('cClasse')) return;
