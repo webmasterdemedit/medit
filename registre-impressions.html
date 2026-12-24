@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612241752', false);
+    xhr.open('GET', '/medit/header.html?v=202612241811', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -88,8 +88,8 @@
     </div>
   </div>
 
-  <script src="/medit/config.js?v=202612241752"></script>
-  <script src="/medit/data-manager.js?v=202612241752"></script>
+  <script src="/medit/config.js?v=202612241811"></script>
+  <script src="/medit/data-manager.js?v=202612241811"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -768,6 +768,7 @@
 
     // ---- Ajouter une impression pour UN élève ----
     function ouvrirAjout() {
+      dateClasse = null;
       var el = fEleve.value, cl = el ? classeDe(el) : fClasse.value;
       var groupes = textesParTheme();
       var livrets = groupes.filter(function(g) { return g.entier; });
@@ -787,16 +788,30 @@
         + '<div class="suivi-encart-titre">ajouter une impression pour un élève<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
         + '<div class="suivi-form">'
         +   '<label>Élève <select id="aEleve" onchange="majAjoutLivret()"><option value="">—</option>' + optEleves + '</select></label>'
-        +   '<label>Date <input id="aDate" type="date" value=""></label>'
+        +   '<label>Date <input id="aDate" type="date" value="" oninput="dateClasse = null; aDateInfo.textContent = \'\'"></label>'
         +   '<label class="large">Texte <select id="aTexte" onchange="majAjoutLivret()"><option value="">—</option>' + optTextes + '</select></label>'
         +   '<label class="large" id="aDepuisLab" hidden><span id="aDepuisNom"></span> <select id="aDepuis"></select></label>'
         +   '<label data-texte>Impression <select id="aMode">' + OPT_MODES + '</select></label>'
         +   '<label data-texte>Note <input id="aNote" placeholder="15, TB, Lu, Abs…"></label>'
         +   '<label class="large" data-texte>Appréciation <input id="aAppr"></label>'
         + '</div>'
+        + '<p class="suivi-option" id="aDateInfo"></p>'
         + '<p class="suivi-option" id="aInfoLivret" hidden></p>'
         + '<div class="suivi-encart-actions"><button class="k-btn bi-ok" onclick="enregistrerAjout()">Enregistrer</button></div>'
         + '</div>';
+    }
+
+    // Texte déjà donné dans la classe de l'élève : la date la plus ancienne est proposée (hors livrets : chacun avance à son rythme).
+    // Une date tapée à la main n'est jamais remplacée. dateClasse = { iso, jour } tant que la date proposée est dans la case.
+    var dateClasse = null;
+    function proposerDate(horsLivret) {
+      if (aDate.value && !dateClasse) return;
+      var c = aEleve.value ? classeDe(aEleve.value) : '', id = aTexte.value;
+      var iso = c && id && horsLivret ? lignesHorsLivret(c).filter(function(e) { return String(e.texteId) === id && e.eleve !== aEleve.value && !isNaN(new Date(e.date)); }).map(function(e) { return e.date; })[0] : '';
+      var d = iso ? new Date(iso) : null, deux = function(n) { return String(n).padStart(2, '0'); };
+      dateClasse = d ? { iso: d.toISOString(), jour: d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate()) } : null;
+      aDate.value = d ? dateClasse.jour : '';
+      aDateInfo.textContent = d ? 'Date reprise de la classe : ce texte y a été donné la première fois le ' + dateFr(iso, true) + '. Vous pouvez la changer.' : '';
     }
 
     // Livret choisi : on demande seulement le chapitre de départ (le premier pas encore reçu)
@@ -804,6 +819,7 @@
       var cle = aTexte.value.indexOf('livret:') === 0 ? aTexte.value.slice(7) : '';
       var sourate = !cle && aTexte.value && estCoran(cleLivret(texteParId(aTexte.value))), coran = sourate || (cle && estCoran(cle));
       encart.querySelectorAll('[data-texte]').forEach(function(l) { l.hidden = !!cle || !!sourate; });
+      proposerDate(!cle && !sourate);
       aDepuisLab.hidden = !cle; aInfoLivret.hidden = !cle && !sourate;
       aDepuisNom.textContent = coran ? 'Sourate' : 'À partir du chapitre';
       aInfoLivret.textContent = coran ? 'Chaque sourate est indépendante : la mettre « Validé » ne donne pas la suivante.'
@@ -820,7 +836,8 @@
       if (!nom) { aEleve.focus(); return; }
       if (!tid) { aTexte.focus(); return; }
       var t = texteParId(tid);
-      var d = aDate.value ? new Date(aDate.value + 'T12:00:00') : new Date();
+      // Date reprise de la classe : même heure aussi, pour garder l'ordre des fiches
+      var d = dateClasse && aDate.value === dateClasse.jour ? new Date(dateClasse.iso) : aDate.value ? new Date(aDate.value + 'T12:00:00') : new Date();
       var liv = tid.indexOf('livret:') === 0 ? tid.slice(7) : cleLivret(t);
       if (estCoran(liv)) {
         var s = tid.indexOf('livret:') === 0 ? texteParId(aDepuis.value) : t;
