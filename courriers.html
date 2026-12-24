@@ -7,7 +7,7 @@
   <title>Courriers aux parents</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612242013', false);
+    xhr.open('GET', '/medit/header.html?v=202612242025', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -86,7 +86,6 @@
         <label data-pour="convocation">Rendez-vous le <input id="rdvDate" type="date"></label>
         <label data-pour="convocation">à <input id="rdvHeure" type="time" value="17:00"></label>
         <label class="large" data-pour="compte">Mot de passe <span class="ajout-niv">(pris dans le Sheet ; à remplir ici seulement s'il manque)</span><input id="mdpManuel"></label>
-        <label data-pour="compte">Prix habituel offert (€ / mois) <input id="prixOffert" type="number" value="3"></label>
         <label class="large" data-pour="convocation absences felicitations">Précision (facultatif) <textarea id="motif" rows="3" placeholder="ex. : au sujet de ses devoirs / ses très bons résultats en lecture…"></textarea></label>
         <label data-pour="tous">Date de la lettre <input id="dateLettre" type="date"></label>
         <label class="large" data-pour="tous">Signature <input id="signataire" value="W. Khan, enseignant · Programme Kitab wa Hikmah"></label>
@@ -107,8 +106,8 @@
     <div id="messages" class="crr-messages"></div>
   </div>
 
-  <script src="/medit/config.js?v=202612242013"></script>
-  <script src="/medit/data-manager.js?v=202612242013"></script>
+  <script src="/medit/config.js?v=202612242025"></script>
+  <script src="/medit/data-manager.js?v=202612242025"></script>
 
   <script>
     var ASSO = {
@@ -237,7 +236,7 @@
         rdv: $('rdvDate').value ? dateLongue($('rdvDate').value) : '', rdvHeure: ($('rdvHeure').value || '').replace(':', 'h'),
         nouvClasse: eleves.length ? (($('nouvClasseSel').value && classes[$('nouvClasseSel').value] && classes[$('nouvClasseSel').value].nom) || $('nouvClasseSel').value || '…') : (($('nouvClasseTxt').value || '').trim() || '…'),
         nouvHor: ($('nouvHor').value || '').trim(), raison: ($('raisonChgt').value || '').trim(),
-        tarif: $('avecTarif').checked, motif: ($('motif').value || '').trim(), mdpManuel: ($('mdpManuel').value || '').trim(), prixOffert: parseFloat($('prixOffert').value) || 0
+        tarif: $('avecTarif').checked, motif: ($('motif').value || '').trim(), mdpManuel: ($('mdpManuel').value || '').trim()
       };
     }
     function euros(n) { return String(Math.round(n * 100) / 100).replace('.', ',') + '\u00a0€'; }
@@ -323,8 +322,8 @@
         + '<header><div class="e-nom">Kitab wa Hikmah</div><div class="e-orn">❦</div><h1>Votre espace élève est ouvert</h1>'
         +   '<div class="e-pour">' + (nomEleve ? esc(nomEleve) : '……………………………………') + (v.classe ? ' · ' + esc(v.classe) : '') + '</div></header>'
         + '<p>Assalamou alaykoum wa rahmatoullah,</p>'
-        + '<p>Votre enfant dispose désormais de son <b>espace personnel en ligne</b> : ses textes, ses devoirs, ses notes et ses progrès y sont réunis. Cet accès lui est <b>offert</b>'
-        +   (v.prixOffert ? ', au lieu de ' + euros(v.prixOffert) + ' par mois' : '') + '.</p>'
+        + '<p>Votre enfant dispose désormais de son <b>espace personnel en ligne</b> : ses textes, ses devoirs, ses notes et ses progrès y sont réunis.</p>'
+        + '<p>Cet espace lui est ouvert dans le cadre de sa souscription au programme <b>Kitab wa Hikmah</b>.</p>'
         + '<section class="e-acces"><div class="e-ids"><h2>Se connecter</h2>'
         +   ligne('Adresse', esc(ADRESSE_ESPACE), 'e-adr') + ligne('Prénom', esc(idt.prenom || '……………………')) + ligne('Mot de passe', esc(idt.mdp || '……………………'), 'e-mdp') + '</div>'
         +   '<div class="e-qr"><img src="/medit/illustrations/qr-espace.svg" alt=""><i>à scanner avec le téléphone</i></div></section>'
@@ -634,8 +633,8 @@
       if (v.modele === 'compte') {
         var noms = destinataires(), idt = identifiants(v, noms.length === 1 ? noms[0] : '');
         M.push(['E-mail : ouverture de l\'espace élève', 'Objet : L\'espace élève de votre enfant est ouvert – Kitab wa Hikmah\n\nAssalamou alaykoum,\n\n'
-          + 'Votre enfant dispose désormais de son espace personnel en ligne : ses textes, ses devoirs, ses notes et ses progrès y sont réunis. Cet accès lui est offert'
-          + (v.prixOffert ? ', au lieu de ' + euros(v.prixOffert) + ' par mois' : '') + '.\n\n'
+          + 'Votre enfant dispose désormais de son espace personnel en ligne : ses textes, ses devoirs, ses notes et ses progrès y sont réunis.\n\n'
+          + 'Cet espace lui est ouvert dans le cadre de sa souscription au programme Kitab wa Hikmah.\n\n'
           + 'Se connecter :\n- Adresse : https://' + ADRESSE_ESPACE + '\n- Prénom : ' + (idt.prenom || '…') + '\n- Mot de passe : ' + (idt.mdp || '…') + '\n\n'
           + 'Ce que l\'on y trouve :\n' + MODE_EMPLOI.map(function(m) { return '- ' + m[0] + ' : ' + m[1]; }).join('\n')
           + '\n\nPour une question ou une absence, écrivez à l\'enseignant par la messagerie de l\'espace : c\'est désormais le moyen de communiquer avec nous.'

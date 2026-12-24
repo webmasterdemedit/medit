@@ -406,7 +406,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   cotisation » (`avecTarif`) : décochée, aucune case d'argent ni mention ; cochée, les cases s'ouvrent et la lettre dit
   « nouvelle cotisation de 60 € par mois et par enfant, programme compris ».
   Famille **Espace en ligne** → « Ouverture de l'espace élève » (`feuilleEspace`) : feuille à part, courte, **au nom de Kitab wa Hikmah seul, aucune
-  mention de l'association** (ni en-tête, ni pied de page, ni e-mail) : titre, accès offert « au lieu de X € par mois » (case Prix habituel, 3 par défaut),
+  mention de l'association** (ni en-tête, ni pied de page, ni e-mail) : titre, espace ouvert « dans le cadre de sa souscription au programme » (aucun prix),
   encadré de connexion (adresse espace.html, prénom, mot de passe = champ `mdp` de getEleves, ou case « Mot de passe » si absent, QR code
   `illustrations/qr-espace.svg`), 6 cadres (`MODE_EMPLOI`, à tenir à jour avec espace.html), messagerie = moyen de communiquer ; une seule page ; e-mail équivalent.
   Réglages retenus (localStorage `courrier_*` : cotisation, participation, période, signature, minutes, dernier modèle).
