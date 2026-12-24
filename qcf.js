@@ -266,14 +266,18 @@ function qcfCadreHtml(lignes, pages, source, simple, entiere, l1, l2) {
   lignes.replace(/data-l="(\d+)"/g, function(m, l) { max = Math.max(max, +l); return m; });
   return source + '<span class="qcf-page-large"><span class="qcf-page qcf-page-simple" style="font-size:' + (10000 / (max + 380)).toFixed(2) + 'cqw">' + h + '</span>';
 }
+// Lignes qui ne remplissent pas la largeur (fins de sourate), page → lignes : centrées, jamais étirées
+// (mesurées dans les polices QCF4 : moins de 17 em ; toutes les autres lignes du Mushaf font 17,2 à 21,5 em)
+var QCF_LIGNES_COURTES = { 255: [2], 528: [9], 534: [6], 545: [6], 586: [1], 593: [2], 594: [5], 600: [10], 602: [5, 11, 15], 603: [10, 15], 604: [4, 9, 14, 15] };
+function qcfCourte(page, ligne) { return (QCF_LIGNES_COURTES[page] || []).indexOf(ligne) !== -1; }
 function qcfPage(m, n, l1, l2, simple) {
   var d = QCF4_PAGES[n]; if (!d) return m;
   var a = l1 ? +l1 : 1, b = l1 ? +(l2 || l1) : d.length;
   var centre = (+n <= 2);
   var gardees = d.slice(a - 1, b);
-  var lignes = gardees.map(function(l) {
+  var lignes = gardees.map(function(l, i) {
     if (l[0] === 'h') return '<span class="qcfp-l qcfp-titre">سورة ' + l[1] + '</span>';
-    var cl = l[0] === 'b' || centre ? 'qcfp-centre' : '';
+    var cl = l[0] === 'b' || centre || qcfCourte(n, a + i) ? 'qcfp-centre' : '';
     return simple === true ? qcfLigneSimple(l, n, cl) : qcfLigne(l[1], cl);
   }).join('');
   return qcfCadreHtml(lignes, [+n], qcfSource(gardees), simple, gardees.length === d.length, a, Math.min(b, d.length));
@@ -297,7 +301,7 @@ function qcfCadre(m, so, v1, v2, simple) {
       if (!garde.length) return;
       l1 = l1 || i + 1; l2 = i + 1;
       gardees.push(['l', garde]);
-      var cl = garde.length < l[1].length ? 'qcfp-partielle' : '';
+      var cl = garde.length < l[1].length || qcfCourte(n, i + 1) ? 'qcfp-partielle' : '';
       lignes.push(simple === true ? qcfLigneSimple(['l', garde], n, cl) : qcfLigne(garde, cl));
     });
   });
@@ -560,7 +564,7 @@ function qcfTableau(lignes) {
 var QCF_STYLE =
   '.qcf-verset .qcf{unicode-bidi:bidi-override;direction:rtl;font-size:1.25em}' +
   '.qcf-page{display:table;margin:.8em auto;padding:.7em 1.1em .4em;border:3px double #9a7b3c;direction:rtl;font-size:1.2em;line-height:2.5;-webkit-box-decoration-break:clone;box-decoration-break:clone}' +
-  '.qcfp-l{display:block;text-align:justify;text-align-last:justify;white-space:nowrap}' +
+  '.qcfp-l{display:block;text-indent:0;text-align:justify;text-align-last:justify;white-space:nowrap}' +
   '.qcfp-l .qcf{unicode-bidi:bidi-override;direction:rtl;word-spacing:.35em}' +
   '.qcfp-l{break-inside:avoid}.qcfp-partielle{text-align:center;text-align-last:center}' +
   '.qcfp-centre{text-align:center;text-align-last:center}' +
