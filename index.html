@@ -15,8 +15,8 @@
   <meta name="theme-color" content="#2d6a4f" />
   <link rel="icon" href="/medit/icones/icone-192.png" />
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-  <script src="/medit/config.js?v=202612240933"></script>
-  <script src="/medit/qcf.js?v=202612240933"></script>
+  <script src="/medit/config.js?v=202612241037"></script>
+  <script src="/medit/qcf.js?v=202612241037"></script>
   <!-- Première page du site, blog public : page autonome, sans connexion (ni header.html, ni session.js). Données : action « rappels » du script. -->
   <style>
     :root { --vert: #2d6a4f; --or: #9a7b3c; --encre: #1a1712; --doux: #7a705f; --filet: #e2dccf; --sc: "Cormorant SC", Georgia, serif; }
@@ -60,7 +60,8 @@
     .pied-billet { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin-top: 10px; font-size: 16.5px; font-style: italic; color: var(--doux); }
     .tag { font-style: italic; color: var(--doux); border: 1px solid var(--filet); border-radius: 20px; padding: 0 11px 1px; font-size: 16px; } .tag:hover { color: var(--vert); border-color: var(--vert); }
     .une { padding: 44px 0 46px; } .une h2 { font-size: 46px; line-height: 1.08; } .une p { font-size: 21px; } .une .vignette { width: 200px; height: 200px; }
-    .suite { display: block; margin: 34px auto 0; }
+    .pages { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; margin: 34px 0 0; font: 600 21px/1 var(--sc); color: var(--doux); }
+    .pages a, .pages b { min-width: 40px; padding: 9px 6px 12px; text-align: center; } .pages a:hover { color: var(--vert); } .pages b { color: var(--vert); border-bottom: 2px solid var(--or); padding-bottom: 10px; }
     .btn { border: 1px solid var(--vert); background: #fff; color: var(--vert); font: 600 17px var(--sc); letter-spacing: 1px; padding: 8px 20px 10px; cursor: pointer; } .btn:hover, .btn.plein { background: var(--vert); color: #fff; }
     .rien { text-align: center; padding: 60px 0; font-style: italic; color: var(--doux); }
     .nuage { text-align: center; padding: 40px 0 0; } .nuage h3 { margin: 0 0 12px; font: 600 19px var(--sc); letter-spacing: 2px; color: var(--or); } .nuage .tag { display: inline-block; margin: 0 4px 8px; }
@@ -111,11 +112,12 @@
       .billet h2 { font-size: 27px; } .une h2 { font-size: 36px; } .une p { font-size: 19px; }
       .billet .vignette, .une .vignette { width: 84px; height: 84px; align-self: start; }
       .page-titre h1 { font-size: 36px; }
+      .pages { gap: 0; } .pages a, .pages b { min-width: 36px; }
       .lecture { padding-top: 28px; } .l-tete h1 { font-size: 38px; } .corps { font-size: 20px; }
       .corps .i-petit { width: 96px; } .corps .i-moyen { width: 130px; } .corps .i-gauche { margin-right: 16px; } .corps .i-droite { margin-left: 16px; }
       .im { grid-template-columns: minmax(0, 1fr); } .im canvas { max-width: 230px; margin: 0 auto; order: -1; } .im textarea { height: 110px; }
     }
-    @media print { .haut, .themes, .partage, .voisins, .memes, .bulle { display: none; } }
+    @media print { .haut, .themes, .partage, .voisins, .memes, .pages, .bulle { display: none; } }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   </style>
 </head>
@@ -134,7 +136,7 @@
   </div></dialog>
 
   <script>
-    var CLE = 'kwh_blog', TEXTES = [], IMAGES = {}, NB = 12, montres = NB, recherche = '', ICI = null;
+    var CLE = 'kwh_blog', TEXTES = [], IMAGES = {}, NB = 12, ICI = null;
     var AR = '\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF';
     function $(id) { return document.getElementById(id); }
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -211,16 +213,30 @@
     }
     function htmlListe(l, une) {
       if (!l.length) return '<p class="rien">Aucun rappel trouvé.</p>';
-      return l.slice(0, montres).map(function(t, i) { return billet(t, une && !i); }).join('') + (l.length > montres ? '<button class="btn suite" onclick="montres += NB; afficher(true)">Voir plus de rappels</button>' : '');
+      var q = new URLSearchParams(location.search), fin = Math.ceil(l.length / NB), n = Math.min(Math.max(parseInt(q.get('page'), 10) || 1, 1), fin);
+      return l.slice((n - 1) * NB, n * NB).map(function(t, i) { return billet(t, une && n === 1 && !i); }).join('') + pagination(n, fin, q);
+    }
+    // « ← 1 … 4 5 6 … 21 → » : la page est dans l'adresse (?page=2), avec le thème, le mot-clé ou la recherche
+    function pagination(n, fin, q) {
+      if (fin < 2) return '';
+      function aller(k, texte, nom) { if (k > 1) q.set('page', k); else q.delete('page'); return '<a data-i href="' + attr('?' + q) + '" aria-label="' + nom + '">' + texte + '</a>'; }
+      var h = n > 1 ? aller(n - 1, '←', 'Page précédente') : '', avant = 0;
+      for (var k = 1; k <= fin; k++) {
+        if (k > 1 && k < fin && Math.abs(k - n) > 1 && !(k === 2 && n === 4) && !(k === fin - 1 && n === fin - 3)) continue;
+        if (k - avant > 1) h += '<span>…</span>';
+        h += k === n ? '<b aria-current="page">' + k + '</b>' : aller(k, k, 'Page ' + k); avant = k;
+      }
+      return '<nav class="pages" aria-label="Pages">' + h + (n < fin ? aller(n + 1, '→', 'Page suivante') : '') + '</nav>';
     }
     function chercher(v) {
-      recherche = v; montres = NB; var mots = simple(v).split(/\s+/).filter(Boolean);
+      var mots = simple(v).split(/\s+/).filter(Boolean);
       $('liste').innerHTML = htmlListe(TEXTES.filter(function(t) { var s = simple([t.titre, t.theme, t.tags.join(' '), nu(t.texte)].join(' ')); return mots.every(function(m) { return s.indexOf(m) !== -1; }); }), !mots.length);
     }
+    function taper(v) { history.replaceState(history.state, '', v.trim() ? lien({ q: v }) : location.pathname); chercher(v); }   // retour à la page 1
     function compter(cle) { var n = {}; TEXTES.forEach(function(t) { [].concat(t[cle]).forEach(function(x) { if (x) n[x] = (n[x] || 0) + 1; }); }); return Object.keys(n).sort(function(a, b) { return n[b] - n[a] || a.localeCompare(b, 'fr'); }); }
 
     function afficher(garder) {
-      var q = new URLSearchParams(location.search), id = q.get('t'), theme = q.get('theme'), tag = q.get('tag'), h = '', titre = 'Kitab wa Hikmah — Rappels';
+      var q = new URLSearchParams(location.search), id = q.get('t'), theme = q.get('theme'), tag = q.get('tag'), recherche = q.get('q') || '', h = '', titre = 'Kitab wa Hikmah — Rappels';
       ICI = id ? TEXTES.filter(function(t) { return t.id === id; })[0] : null;
       document.querySelector('.themes').hidden = !TEXTES.length;
       $('themes').innerHTML = compter('theme').map(function(n) { return aTheme(n, n === theme || (ICI && n === ICI.theme)); }).join('');
@@ -233,11 +249,11 @@
         h = '<div class="cadre"><div class="page-titre"><h1><i>#</i>' + esc(theme || tag) + '</h1><p>' + l.length + ' rappel' + (l.length > 1 ? 's' : '') + '</p></div>' + htmlListe(l) + '</div>'; titre = '#' + (theme || tag) + ' — Kitab wa Hikmah';
       } else {
         var tags = compter('tags');
-        h = '<div class="cadre"><input class="chercher" type="search" placeholder="Chercher un rappel…" aria-label="Chercher un rappel" oninput="chercher(this.value)" value="' + attr(recherche) + '"><div id="liste"></div>'
+        h = '<div class="cadre"><input class="chercher" type="search" placeholder="Chercher un rappel…" aria-label="Chercher un rappel" oninput="taper(this.value)" value="' + attr(recherche) + '"><div id="liste"></div>'
           + (tags.length ? '<div class="nuage"><h3>Mots-clés</h3>' + tags.map(aTag).join('') + '</div>' : '') + '</div>';
       }
       $('page').innerHTML = h; document.title = titre;
-      if ($('liste')) { var m = montres; chercher(recherche); if (m !== montres) { montres = m; if (!recherche) $('liste').innerHTML = htmlListe(TEXTES, true); } }
+      if ($('liste')) chercher(recherche);
       if (ICI) remplirCorps(ICI);
       if (!garder) window.scrollTo({ top: 0, behavior: 'instant' });
     }
@@ -306,7 +322,7 @@
     document.addEventListener('click', function(e) {
       var a = e.target.closest('a[data-i]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
       e.preventDefault(); var h = a.getAttribute('href');
-      history.replaceState({ y: scrollY }, ''); history.pushState({}, '', h === '?' ? location.pathname : h); montres = NB; if (h === '?') recherche = ''; afficher();
+      history.replaceState({ y: scrollY }, ''); history.pushState({}, '', h === '?' ? location.pathname : h); afficher();
     });
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     window.addEventListener('popstate', function(e) { afficher(true); window.scrollTo({ top: (e.state && e.state.y) || 0, behavior: 'instant' }); });

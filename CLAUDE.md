@@ -320,7 +320,7 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   ni exercices, vocabulaire, livret, impression. Seul lien : bouton « Espace élève » en haut à droite (→ connexion.html ; « Mon espace » si déjà connecté).
 - Page autonome (styles dedans ; ni header.html, ni session.js, ni site.css) ; `qcf.js` pour les versets. Données : action publique `rappels` de Code.gs V9 (`actionRappels`, cache 5 min ;
   ne renvoie que id, titre, thème, date, tags, texte et les images utilisées). Copie gardée : localStorage `kwh_blog`.
-- Adresses : `?t=post_…` (article), `?theme=…`, `?tag=…`. Liste : date à gauche, thème, titre, extrait, tags, image. Partage : WhatsApp, Telegram, Facebook, X, lien, « Créer une image » (1080 × 1350, phrase
+- Adresses : `?t=post_…` (article), `?theme=…`, `?tag=…`, `?q=…` (recherche), avec `&page=2` : 12 rappels par page, **pagination** en bas (« ← 1 … 4 5 6 … 21 → », `pagination`), jamais de « Voir plus ». Liste : date à gauche, thème, titre, extrait, tags, image. Partage : WhatsApp, Telegram, Facebook, X, lien, « Créer une image » (1080 × 1350, phrase
   au choix ou sélectionnée). Aperçu des liens partagés : le même pour tous (`icones/partage.png`), les réseaux ne lisent pas le JavaScript.
 - `rappels.html` (première adresse) y renvoie. L'accueil connecté reste `accueil.html` (départ de l'application installée ; liens « Accueil » des pages connectées, jamais `index.html`).
 
