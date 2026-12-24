@@ -49,6 +49,11 @@ function appliquerUnSeulNiveau(d) {
 // cleLivret : « Thème » ou « Thème//Livret » ; groupesLivrets : les textes d'un thème regroupés par livret,
 // livrets dans l'ordre des noms (Partie 1, Partie 2…), textes hors livret à la fin (livret '').
 function cleLivret(t) { return (t.categorie || '').trim() + (t.livret ? '//' + t.livret : ''); }
+// Livret du Coran (Mushaf, avec ou sans signes de tajwid) : la plupart de ses textes s'appellent « Sourate … ».
+// Ses sourates sont indépendantes : en valider une ne donne pas la suivante (Suivi, espace élève).
+function livretCoran(liste) {
+    return liste.length > 0 && liste.filter(function(t) { return /^\s*(\d+(\.\d+)?[\s.]+)?sourate\s/i.test(t.titre || ''); }).length > liste.length / 2;
+}
 function comparerLivrets(a, b) {
     a = a || ''; b = b || '';
     return a === b ? 0 : !a ? 1 : !b ? -1 : a.localeCompare(b, 'fr', { numeric: true, sensitivity: 'base' });

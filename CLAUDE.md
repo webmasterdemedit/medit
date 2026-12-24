@@ -468,6 +468,8 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
   L'élève reçoit **une** fiche (mode `livret`, id `liv_…`) ; dans le tableau du Suivi, sa case Note est un choix **En cours / Validé** (note `V`, `choixLivret`) ;
   « Validé » donne le chapitre suivant (`suiteLivret`). Jamais « Absent ». Ces fiches sont hors du relevé, du tableau des notes, des fiches non reçues ; elles ont leur
   PDF « Livret · nom » (élève : une ligne par chapitre, 1 page ; classe : où en est chacun). Un texte donné seul n'entraîne pas la suite.
+  **Coran = exception** (`livretCoran` dans data-manager.js, `estCoran` : livret dont la plupart des textes s'appellent « Sourate … », Mushaf normal ou non-tajwid) : chaque sourate est indépendante ;
+  valider n'en donne pas d'autre, plusieurs en cours à la fois, pas de « Livret entier » pour une classe ; une sourate choisie seule devient aussi une fiche de livret (En cours / Validé), jamais donnée deux fois au même élève.
   Espace élève (`ficheDeLivret`) : **pas** dans le relevé, le bulletin ni les chiffres, seulement le cadre « Mes livrets » : tous les numéros de chapitre, vert = validé.
 
 - Une seule case « Note », reconnue automatiquement, **jamais de conversion** :

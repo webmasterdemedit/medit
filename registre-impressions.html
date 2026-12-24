@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612241743', false);
+    xhr.open('GET', '/medit/header.html?v=202612241752', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -88,8 +88,8 @@
     </div>
   </div>
 
-  <script src="/medit/config.js?v=202612241743"></script>
-  <script src="/medit/data-manager.js?v=202612241743"></script>
+  <script src="/medit/config.js?v=202612241752"></script>
+  <script src="/medit/data-manager.js?v=202612241752"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -123,6 +123,9 @@
     function chapitresLivret(cle) {
       return trierDansCategorie(unSeulParNiveau(textes.filter(function(t) { return t.statut !== 'archive' && cleLivret(t) === cle; })));
     }
+    // Coran : chaque sourate est indépendante, aucune suite automatique
+    function estCoran(cle) { return cle.indexOf('//') !== -1 && livretCoran(chapitresLivret(cle)); }
+    function dejaDonnee(el, cle, id) { var e = fichesLivret(el, cle)[id]; return !!e && enLivret(e); }
     function nomLivret(cle) { return cle.split('//')[1]; }
     function numChapitre(t, i) { var m = String(t.titre || '').match(/^\s*(\d+)(\.\d+)?\s/); return m ? (m[2] ? 'Rév.' : m[1]) : String(i + 1); }
     // Fiches d'un élève dans un livret, par texte (la dernière si un texte a été donné deux fois)
@@ -158,6 +161,7 @@
     // Un chapitre de livret vient d'être validé : le chapitre suivant pas encore donné arrive
     function suiteLivret(e) {
       if (!enLivret(e) || !chapitreFait(e)) return;
+      if (estCoran(cleFiche(e))) return;
       var cle = cleFiche(e), ch = chapitresLivret(cle), i = ch.findIndex(function(t) { return String(t.id) === String(e.texteId); });
       if (i === -1) return;
       var t = premierChapitre(e.eleve, cle, e.texteId);
@@ -785,12 +789,12 @@
         +   '<label>Élève <select id="aEleve" onchange="majAjoutLivret()"><option value="">—</option>' + optEleves + '</select></label>'
         +   '<label>Date <input id="aDate" type="date" value=""></label>'
         +   '<label class="large">Texte <select id="aTexte" onchange="majAjoutLivret()"><option value="">—</option>' + optTextes + '</select></label>'
-        +   '<label class="large" id="aDepuisLab" hidden>À partir du chapitre <select id="aDepuis"></select></label>'
+        +   '<label class="large" id="aDepuisLab" hidden><span id="aDepuisNom"></span> <select id="aDepuis"></select></label>'
         +   '<label data-texte>Impression <select id="aMode">' + OPT_MODES + '</select></label>'
         +   '<label data-texte>Note <input id="aNote" placeholder="15, TB, Lu, Abs…"></label>'
         +   '<label class="large" data-texte>Appréciation <input id="aAppr"></label>'
         + '</div>'
-        + '<p class="suivi-option" id="aInfoLivret" hidden>L\'élève reçoit ce chapitre ; le suivant est donné tout seul dès que vous le mettez « Validé ».</p>'
+        + '<p class="suivi-option" id="aInfoLivret" hidden></p>'
         + '<div class="suivi-encart-actions"><button class="k-btn bi-ok" onclick="enregistrerAjout()">Enregistrer</button></div>'
         + '</div>';
     }
@@ -798,11 +802,15 @@
     // Livret choisi : on demande seulement le chapitre de départ (le premier pas encore reçu)
     function majAjoutLivret() {
       var cle = aTexte.value.indexOf('livret:') === 0 ? aTexte.value.slice(7) : '';
-      encart.querySelectorAll('[data-texte]').forEach(function(l) { l.hidden = !!cle; });
-      aDepuisLab.hidden = aInfoLivret.hidden = !cle;
+      var sourate = !cle && aTexte.value && estCoran(cleLivret(texteParId(aTexte.value))), coran = sourate || (cle && estCoran(cle));
+      encart.querySelectorAll('[data-texte]').forEach(function(l) { l.hidden = !!cle || !!sourate; });
+      aDepuisLab.hidden = !cle; aInfoLivret.hidden = !cle && !sourate;
+      aDepuisNom.textContent = coran ? 'Sourate' : 'À partir du chapitre';
+      aInfoLivret.textContent = coran ? 'Chaque sourate est indépendante : la mettre « Validé » ne donne pas la suivante.'
+        : 'L\'élève reçoit ce chapitre ; le suivant est donné tout seul dès que vous le mettez « Validé ».';
       if (!cle) return;
-      var f = aEleve.value ? fichesLivret(aEleve.value, cle) : {}, premier = aEleve.value ? premierChapitre(aEleve.value, cle) : null;
-      aDepuis.innerHTML = chapitresLivret(cle).map(function(t, i) {
+      var f = aEleve.value ? fichesLivret(aEleve.value, cle) : {}, premier = aEleve.value && !coran ? premierChapitre(aEleve.value, cle) : null;
+      aDepuis.innerHTML = (coran ? '<option value="">—</option>' : '') + chapitresLivret(cle).map(function(t, i) {
         return '<option value="' + esc(t.id) + '"' + (premier === t ? ' selected' : '') + '>' + esc(numChapitre(t, i)) + '. ' + esc(sansNum(t.titre)) + (f[t.id] ? ' (déjà donné)' : '') + '</option>';
       }).join('');
     }
@@ -813,6 +821,15 @@
       if (!tid) { aTexte.focus(); return; }
       var t = texteParId(tid);
       var d = aDate.value ? new Date(aDate.value + 'T12:00:00') : new Date();
+      var liv = tid.indexOf('livret:') === 0 ? tid.slice(7) : cleLivret(t);
+      if (estCoran(liv)) {
+        var s = tid.indexOf('livret:') === 0 ? texteParId(aDepuis.value) : t;
+        if (!s.id) { aDepuis.focus(); return; }
+        if (dejaDonnee(nom, liv, s.id)) { alert(affNom(nom, ' ') + ' a déjà « ' + sansNum(s.titre) + ' ».'); return; }
+        ajouterLignes([ficheChapitre(nom, s, d)]);
+        afficherAvis('Donnée à ' + affNom(nom, ' ') + ' : ' + sansNum(s.titre) + '.');
+        return;
+      }
       if (tid.indexOf('livret:') === 0) {
         var cle = tid.slice(7), ch = premierChapitre(nom, cle, aDepuis.value);
         if (!ch) { alert(affNom(nom, ' ') + ' a déjà « ' + nomLivret(cle) + ' » : un chapitre est en cours, ou tout est déjà donné.'); return; }
@@ -858,7 +875,7 @@
         var items = g.textes.filter(function(t) { return !q || sansAccents(t.titre + ' ' + g.theme).indexOf(q) !== -1; });
         if (!items.length) return '';
         return '<div class="ajout-theme"><div class="ajout-theme-titre">' + esc(g.theme)
-          + '</div>' + (g.entier && !q ? '<label class="ajout-texte ajout-livret"><input type="checkbox" value="livret:' + esc(g.entier) + '"' + (choixTextesClasse.indexOf('livret:' + g.entier) !== -1 ? ' checked' : '')
+          + '</div>' + (g.entier && !q && !estCoran(g.entier) ? '<label class="ajout-texte ajout-livret"><input type="checkbox" value="livret:' + esc(g.entier) + '"' + (choixTextesClasse.indexOf('livret:' + g.entier) !== -1 ? ' checked' : '')
             + ' onchange="cocherTexteClasse(this)"> Livret entier, un chapitre après l\'autre</label>' : '') + items.map(function(t) {
           var id = String(t.id), coche = choixTextesClasse.indexOf(id) !== -1;
           return '<label class="ajout-texte' + (deja[id] ? ' deja' : '') + '"><input type="checkbox" value="' + esc(id) + '"' + (coche ? ' checked' : '')
@@ -895,6 +912,11 @@
           noms.forEach(function(nom) { var ch = premierChapitre(nom, tid.slice(7)); if (ch) nouvelles.push(ficheChapitre(nom, ch, quand)); });
           return;
         }
+        var liv = cleLivret(t);
+        if (estCoran(liv)) {   // sourate : une fiche de livret, sauf pour ceux qui l'ont déjà
+          noms.forEach(function(nom) { if (!dejaDonnee(nom, liv, tid)) nouvelles.push(ficheChapitre(nom, t, quand)); });
+          return;
+        }
         noms.forEach(function(nom) {
           nouvelles.push({
             id: 'imp_' + base + '_' + (n++), date: dk, compte: 'enseignant', eleve: nom, classe: c,
@@ -903,7 +925,7 @@
           });
         });
       });
-      if (!nouvelles.length) { alert('Tous les élèves de cette classe ont déjà ce livret.'); return; }
+      if (!nouvelles.length) { alert('Tous les élèves de cette classe ont déjà ces textes.'); return; }
       ajouterLignes(nouvelles);
       afficherAvis(nouvelles.length + ' fiches ajoutées pour ' + libClasse(c) + ' (' + choixTextesClasse.length + ' texte'
         + (choixTextesClasse.length > 1 ? 's' : '') + ').');
@@ -1147,34 +1169,40 @@
       var x = Math.max(0, Math.min(1, part || 0)) * 100;
       return '<span class="barre">' + (x > 0 ? '<span class="b-clair" style="width:' + x.toFixed(1) + '%"></span>' : '') + '</span>';
     }
+    // Chapitre en cours ; Coran : toutes les sourates en cours
+    function enCoursLivret(et, coran) {
+      return esc((coran ? et.chapitres.filter(function(t) { return et.fiches[t.id] && !chapitreFait(et.fiches[t.id]); }) : [et.encours])
+        .map(function(t) { return sansNum(t.titre).replace(coran ? /^Sourate\s+/i : /^$/, ''); }).join(', '));
+    }
     // Récapitulatif d'un élève : une ligne par chapitre
     function livretElevePdf(cle) {
       var el = fEleve.value, et = etatLivret(el, cle), nb = et.chapitres.length;
       var l = et.chapitres.map(function(t) { return et.fiches[t.id]; }).filter(Boolean).sort(ordreChrono);
-      var corps = et.chapitres.map(function(t, i) {
+      var coran = estCoran(cle), liste = coran ? et.chapitres.filter(function(t) { return et.fiches[t.id]; }) : et.chapitres;   // Coran : les sourates données
+      var corps = liste.map(function(t, i) {
         var e = et.fiches[t.id], ar = sansNum(t.titre).match(/^(.*?)\s*([\u0600-\u06FF][\u0600-\u06FF\s]*)$/);
         return '<tr><td class="c">' + esc(numChapitre(t, i)) + '</td><td' + (e ? ' class="fait"' : '') + '>' + esc(ar ? ar[1] : sansNum(t.titre)) + (ar ? ' <span class="ar">' + esc(ar[2]) + '</span>' : '') + '</td>'
           + '<td class="d">' + (e ? esc(dateFr(e.date, true)) : '') + '</td><td class="n">' + (!e ? '' : normaliserNote(e.note) ? afficherNote(e) : '<span class="encours">En cours</span>') + '</td><td class="a">' + esc((e && e.appreciation) || '') + '</td></tr>';
       }).join('');
-      var synthese = '<table class="synthese"><thead><tr><th>Chapitres validés</th><th>Avancement</th><th>En cours</th></tr></thead><tbody><tr>'
+      var synthese = '<table class="synthese"><thead><tr><th>' + (coran ? 'Sourates validées' : 'Chapitres validés') + '</th><th>Avancement</th><th>En cours</th></tr></thead><tbody><tr>'
         + '<td><b>' + et.faits + ' / ' + nb + '</b></td>'
         + '<td class="cbarre">' + barreSimple(et.faits / nb) + '<div class="t">' + Math.round(et.faits / nb * 100) + ' % du livret</div></td>'
-        + '<td>' + (et.encours ? esc(sansNum(et.encours.titre)) : et.faits === nb ? '<span class="ok">Livret terminé</span>' : '—') + '</td></tr></tbody></table>';
+        + '<td>' + (et.encours ? enCoursLivret(et, coran) : et.faits === nb ? '<span class="ok">Livret terminé</span>' : '—') + '</td></tr></tbody></table>';
       documentPdf(nomLivret(cle), affNom(el, ' ') + ' - Livret ' + nomLivret(cle), ficheEleve(el, periodeDe(l)),
-        '<th>N°</th><th>Chapitre</th><th>Donné le</th><th>Résultat</th><th>Appréciation</th>', corps,
-        synthese + SIGNATURES_ELEVE, { compact: true, classe: ' large-a' + (nb > 18 ? ' long' : '') });   // jusqu'à une trentaine de chapitres sur une page
+        '<th>N°</th><th>' + (coran ? 'Sourate' : 'Chapitre') + '</th><th>Donné le</th><th>Résultat</th><th>Appréciation</th>', corps,
+        synthese + SIGNATURES_ELEVE, { compact: true, classe: ' large-a' + (liste.length > 18 ? ' long' : '') });   // jusqu'à une trentaine de chapitres sur une page
     }
     // Où en est chaque élève de la classe dans ce livret
     function livretClassePdf(cle) {
-      var c = classeChoisie(), noms = elevesDeClasse(c), nb = chapitresLivret(cle).length;
+      var c = classeChoisie(), noms = elevesDeClasse(c), nb = chapitresLivret(cle).length, coran = estCoran(cle);
       var corps = noms.map(function(nom, i) {
         var et = etatLivret(nom, cle);
         return '<tr><td class="c">' + (i + 1) + '</td><td><b>' + esc(affNom(nom, ' ')) + '</b></td><td class="n">' + (et.commence ? '<b>' + et.faits + ' / ' + nb + '</b>' : '—') + '</td>'
-          + '<td class="cbarre" style="width:18%">' + barreSimple(et.faits / nb) + '</td><td>' + (et.encours ? esc(sansNum(et.encours.titre)) : et.commence && et.faits === nb ? '<span class="ok">Terminé</span>' : '—') + '</td>'
+          + '<td class="cbarre" style="width:18%">' + barreSimple(et.faits / nb) + '</td><td>' + (et.encours ? enCoursLivret(et, coran) : et.commence && et.faits === nb ? '<span class="ok">Terminé</span>' : '—') + '</td>'
           + '<td class="d">' + (et.dernier ? esc(dateFr(et.dernier, true)) : '—') + '</td></tr>';
       }).join('');
       documentPdf(nomLivret(cle), libClasse(c) + ' - Livret ' + nomLivret(cle), ficheClasse(c, '—'),
-        '<th>N°</th><th>Élève</th><th>Chapitres validés</th><th>Avancement</th><th>En cours</th><th>Dernière fiche</th>', corps,
+        '<th>N°</th><th>Élève</th><th>' + (coran ? 'Sourates validées' : 'Chapitres validés') + '</th><th>Avancement</th><th>En cours</th><th>Dernière fiche</th>', corps,
         SIGNATURES_CLASSE, { compact: true });
     }
 

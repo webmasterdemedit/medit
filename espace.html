@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — Kitab wa Hikmah</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/medit/config.js?v=202612241743"></script>
-  <script src="/medit/session.js?v=202612241743"></script>
-  <script src="/medit/data-manager.js?v=202612241743"></script>
+  <script src="/medit/config.js?v=202612241752"></script>
+  <script src="/medit/session.js?v=202612241752"></script>
+  <script src="/medit/data-manager.js?v=202612241752"></script>
   <style>
     :root { --vert: #2d6a4f; --vert-f: #1f4d39; --or: #9a7b3c; --or-c: #e0c27a; --encre: #1a1712; --doux: #7a705f; --filet: #d9d2c3;
       --rouge-p: #f2d3cb; --rouge: #b5503c; --gris-p: #f0ebe0; }
@@ -587,7 +587,7 @@
       $('nbALire').textContent = l.length;
       $('aLire').innerHTML = l.map(function(e) {
         var t = TEXTES.filter(function(t) { return String(t.id) === String(e.texteId); })[0];
-        return '<div class="ar-ligne">' + miniCouvFiche(e) + '<div>' + lienTexte(e.texteId, sansNum(e.titre)) + '<small title="' + esc(depuis(e.date)) + '">' + esc(t ? t.livret : '') + '</small></div><button class="k-btn" onclick="ouvrirTexte(\'' + esc(encodeURIComponent(e.texteId)) + '\')">' + (aFaireLivret(e) === 'À lire' ? 'Lire' : 'Réviser') + ' le chapitre</button></div>';
+        return '<div class="ar-ligne">' + miniCouvFiche(e) + '<div>' + lienTexte(e.texteId, sansNum(e.titre)) + '<small title="' + esc(depuis(e.date)) + '">' + esc(t ? t.livret : '') + '</small></div><button class="k-btn" onclick="ouvrirTexte(\'' + esc(encodeURIComponent(e.texteId)) + '\')">' + (aFaireLivret(e) === 'À lire' ? 'Lire' : 'Réviser') + (/^sourate\s/i.test(sansNum(e.titre)) ? ' la sourate' : ' le chapitre') + '</button></div>';
       }).join('');
     }
     function ouvrirDevoir(id) {
@@ -933,16 +933,16 @@
       });
     }
     function blocLivret(l) {
-      var faits = 0, encours = '';
+      var faits = 0, encours = '', coran = livretCoran(l.chapitres);   // Coran : sourates indépendantes, plusieurs en cours
       var cases = l.chapitres.map(function(t, i) {
         var e = l.recus[t.id], fait = e && ['ok', 'revoir'].indexOf(etat(e.note)) !== -1 && ['NL', 'NF'].indexOf(norm(e.note)) === -1, m = String(t.titre).match(/^\s*(\d+)(\.\d+)?\s/);
-        if (fait) faits++; else if (e && !encours) encours = sansNum(t.titre);
+        if (fait) faits++; else if (e && (!encours || coran)) encours += (encours ? ', ' : '') + sansNum(t.titre).replace(coran ? /^Sourate\s+/i : /^$/, '');
         // Chapitre reçu : un clic ouvre le texte
         return '<' + (e ? 'button onclick="ouvrirTexte(\'' + esc(encodeURIComponent(t.id)) + '\')"' : 'div') + ' class="chap' + (fait ? ' ok' : e ? ' encours' : '') + '" title="' + esc(sansNum(t.titre)) + (fait ? ' · validé' : e ? ' · en cours' : '') + '">'
           + (m ? (m[2] ? 'r' : m[1]) : i + 1) + '</' + (e ? 'button' : 'div') + '>';
       }).join('');
       var nb = l.chapitres.length, appr = l.chapitres.filter(function(t) { return l.recus[t.id] && l.recus[t.id].appreciation; }).slice(-3).reverse();
-      return '<div class="liv' + (nb > 20 ? ' long' : '') + '">' + miniCouv(l.cat, l.nom) + '<div class="liv-tete"><div class="liv-nom"><span>' + esc(l.nom) + '</span><b>' + faits + ' <small>/ ' + nb + '</small></b></div><div class="sous">' + (faits === nb ? 'Livret terminé, bravo !' : (faits > 1 ? faits + ' chapitres validés' : faits + ' chapitre validé') + (encours ? ' · en cours : <b>' + esc(encours) + '</b>' : '')) + '</div>'
+      return '<div class="liv' + (nb > 20 ? ' long' : '') + '">' + miniCouv(l.cat, l.nom) + '<div class="liv-tete"><div class="liv-nom"><span>' + esc(l.nom) + '</span><b>' + faits + ' <small>/ ' + nb + '</small></b></div><div class="sous">' + (faits === nb ? 'Livret terminé, bravo !' : faits + (coran ? ' sourate' : ' chapitre') + (faits > 1 ? 's' : '') + (coran ? ' validée' : ' validé') + (faits > 1 ? 's' : '') + (encours ? ' · en cours : <b>' + esc(encours) + '</b>' : '')) + '</div>'
         + '<div class="grande-piste"><span style="width:' + (faits / nb * 100) + '%"></span></div></div><div class="chapitres">' + cases + '</div>'
         + (appr.length ? '<ul class="b-appr">' + appr.map(function(t) { return '<li>' + esc(sansNum(t.titre) + ' : ' + l.recus[t.id].appreciation) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
     }
