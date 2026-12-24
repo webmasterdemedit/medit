@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/medit/header.html?v=202612241815', false);
+    xhr.open('GET', '/medit/header.html?v=202612241829', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -88,8 +88,8 @@
     </div>
   </div>
 
-  <script src="/medit/config.js?v=202612241815"></script>
-  <script src="/medit/data-manager.js?v=202612241815"></script>
+  <script src="/medit/config.js?v=202612241829"></script>
+  <script src="/medit/data-manager.js?v=202612241829"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -801,17 +801,74 @@
         + '</div>';
     }
 
-    // Texte déjà donné dans la classe de l'élève : la date la plus ancienne est proposée (hors livrets : chacun avance à son rythme).
-    // Une date tapée à la main n'est jamais remplacée. dateClasse = { iso, jour } tant que la date proposée est dans la case.
+    // Fiche entrée sans date : elle garde le jour de la saisie, et son identifiant le dit (« imp_sd_<cette date>_… »).
+    // Dès que sa date change, les deux ne sont plus égaux : elle compte alors comme datée.
+    function idSansDate(d, n) { return 'imp_sd_' + d.getTime() + '_' + Date.now().toString(36) + '_' + (n || 0); }
+    // 'oui', '' (datée) ou 'peut-etre' : anciennes fiches (identifiant = moment de la saisie), où une vraie impression du jour ne se distingue pas
+    function sansDate(e) {
+      var m = /^imp_(sd_)?(\d{12,})/.exec(e.id), ecart = m ? new Date(e.date) - Number(m[2]) : NaN;
+      if (isNaN(ecart)) return '';
+      if (m[1]) return Math.abs(ecart) < 2000 ? 'oui' : '';
+      var reste = ((ecart % 60000) + 60000) % 60000;   // ajout à une classe : une minute d'écart par texte
+      return ecart > -5000 && ecart < 3600000 && (reste < 2000 || reste > 55000) ? 'peut-etre' : '';
+    }
+    function jourLocal(iso) { var d = new Date(iso), deux = function(n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate()); }
+    // Fiches d'un texte dans une classe, de la plus ancienne à la plus récente (hors livrets : chacun avance à son rythme)
+    function fichesDuTexte(c, tid) { return lignesHorsLivret(c).filter(function(e) { return String(e.texteId) === String(tid) && !isNaN(new Date(e.date)); }); }
+
+    // Texte déjà donné dans la classe de l'élève : la date la plus ancienne est proposée (une vraie date d'abord).
+    // Une date tapée à la main n'est jamais remplacée. dateClasse = { iso, jour, sans } tant que la date proposée est dans la case.
     var dateClasse = null;
     function proposerDate(horsLivret) {
       if (aDate.value && !dateClasse) return;
       var c = aEleve.value ? classeDe(aEleve.value) : '', id = aTexte.value;
-      var iso = c && id && horsLivret ? lignesHorsLivret(c).filter(function(e) { return String(e.texteId) === id && e.eleve !== aEleve.value && !isNaN(new Date(e.date)); }).map(function(e) { return e.date; })[0] : '';
-      var d = iso ? new Date(iso) : null, deux = function(n) { return String(n).padStart(2, '0'); };
-      dateClasse = d ? { iso: d.toISOString(), jour: d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate()) } : null;
-      aDate.value = d ? dateClasse.jour : '';
-      aDateInfo.textContent = d ? 'Date reprise de la classe : ce texte y a été donné la première fois le ' + dateFr(iso, true) + '. Vous pouvez la changer.' : '';
+      var f = c && id && horsLivret ? fichesDuTexte(c, id).filter(function(e) { return e.eleve !== aEleve.value; }) : [];
+      var e = f.filter(function(x) { return !sansDate(x); })[0] || f[0];
+      dateClasse = e ? { iso: new Date(e.date).toISOString(), jour: jourLocal(e.date), sans: !!sansDate(e) } : null;
+      aDate.value = e ? dateClasse.jour : '';
+      aDateInfo.textContent = !e ? '' : dateClasse.sans ? 'Entré sans date dans la classe, le ' + dateFr(e.date, true) + '. Si vous mettez la vraie date, ces fiches la prendront aussi.'
+        : 'Date reprise de la classe : ce texte y a été donné la première fois le ' + dateFr(e.date, true) + '. Vous pouvez la changer.';
+    }
+
+    // Une vraie date vient d'être entrée pour ces textes : les fiches de la classe entrées sans date prennent la plus ancienne vraie date
+    function daterFiches(c, tids, apres) {
+      var sures = [], douteuses = [];
+      tids.forEach(function(tid) {
+        var f = fichesDuTexte(c, tid), ref = f.filter(function(e) { return !sansDate(e); })[0]; if (!ref) return;
+        f.forEach(function(e) {
+          var s = sansDate(e); if (!s || jourLocal(e.date) === jourLocal(ref.date)) return;
+          (s === 'oui' ? sures : douteuses).push({ e: e, date: ref.date });
+        });
+      });
+      if (douteuses.length && !confirm('Ces fiches portent la date du jour où elles ont été entrées ou imprimées :\n\n'
+        + douteuses.slice(0, 12).map(function(x) { return '• ' + affNom(x.e.eleve, ' ') + ' · ' + sansNum(x.e.titre) + ' : ' + dateFr(x.e.date, true) + ' → ' + dateFr(x.date, true); }).join('\n')
+        + (douteuses.length > 12 ? '\n… et ' + (douteuses.length - 12) + ' autres' : '') + '\n\nLeur mettre la date de la classe ?')) douteuses = [];
+      var tout = sures.concat(douteuses); if (!tout.length) return;
+      var l = lireImpressions();
+      tout.forEach(function(x) {
+        x.e.date = x.date;
+        // Copie gardée ici jusqu'à la fin : si l'envoi est coupé, la fiche est renvoyée à la prochaine ouverture
+        l = l.filter(function(y) { return y.id !== x.e.id; }); l.push(Object.assign({}, x.e, { envoye: false }));
+      });
+      ecrireImpressions(l);
+      toutes.sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); }); afficher();
+      apres.then(function() { return envoyerDates(tout.map(function(x) { return x.e; })); });
+    }
+    // Le script Google ne change pas une date : la ligne du Sheet est réécrite, même identifiant, avec sa note la plus récente
+    function envoyerDates(fiches) {
+      var lire = function() { return appelEcole('getImpressions').then(function(d) { if (!d || !d.success) throw 0; var m = {}; d.impressions.forEach(function(x) { m[x.id] = x; }); return m; }); };
+      return lire().then(function(sheet) {
+        return fiches.reduce(function(p, e) {
+          return p.then(function() {
+            var x = sheet[e.id];
+            if (x) { e.note = x.note || e.note; e.appreciation = x.appreciation || e.appreciation; }
+            return x ? appelEcole('supprimerImpression', { id: e.id }).catch(function() {}) : null;
+          }).then(function() { return envoyerImpressionAttendre(e); });
+        }, Promise.resolve());
+      }).then(lire).then(function(sheet) {
+        if (!fiches.every(function(e) { return sheet[e.id] && jourLocal(sheet[e.id].date) === jourLocal(e.date); })) throw 0;
+        afficherAvis(fiches.length > 1 ? fiches.length + ' fiches sans date mises à jour.' : 'Fiche sans date mise à jour : ' + affNom(fiches[0].eleve, ' ') + '.');
+      }).catch(function() { afficherAvis('Dates pas toutes enregistrées : le script Google ne répond pas. Rechargez la page pour vérifier.'); });
     }
 
     // Livret choisi : on demande seulement le chapitre de départ (le premier pas encore reçu)
@@ -854,12 +911,14 @@
         afficherAvis('Livret donné à ' + affNom(nom, ' ') + ' : ' + sansNum(ch.titre) + '.');
         return;
       }
-      ajouterLignes([{
-        id: 'imp_' + Date.now(), date: d.toISOString(), compte: 'enseignant', eleve: nom, classe: classeDe(nom),
+      var sans = dateClasse && aDate.value === dateClasse.jour ? dateClasse.sans : !aDate.value;
+      var envoi = ajouterLignes([{
+        id: sans ? idSansDate(d) : 'imp_d_' + Date.now(), date: d.toISOString(), compte: 'enseignant', eleve: nom, classe: classeDe(nom),
         texteId: tid, titre: t.titre || '', theme: t.categorie || '', niveau: String(t.niveau == null ? '' : t.niveau),
         mode: aMode.value, note: normaliserNote(aNote.value), appreciation: (aAppr.value || '').trim()
       }]);
       afficherAvis('Impression ajoutée pour ' + affNom(nom, ' ') + '.');
+      if (!sans) daterFiches(classeDe(nom), [tid], envoi);
     }
 
     // ---- Ajouter pour UNE CLASSE : plusieurs textes d'un coup ----
@@ -921,7 +980,7 @@
       var noms = elevesDeClasse(c);
       if (!noms.length) { alert('Aucun élève dans cette classe.'); return; }
       var d = cDate.value ? new Date(cDate.value + 'T12:00:00') : new Date();
-      var base = Date.now(), n = 0, nouvelles = [];
+      var sans = !cDate.value, base = Date.now(), n = 0, nouvelles = [];
       // Une minute d'écart par texte : l'ordre des fiches suit l'ordre où les textes ont été cochés
       choixTextesClasse.forEach(function(tid, k) {
         var t = texteParId(tid), quand = new Date(d.getTime() + k * 60000), dk = quand.toISOString();
@@ -936,28 +995,30 @@
         }
         noms.forEach(function(nom) {
           nouvelles.push({
-            id: 'imp_' + base + '_' + (n++), date: dk, compte: 'enseignant', eleve: nom, classe: c,
+            id: sans ? idSansDate(quand, n++) : 'imp_d_' + base + '_' + (n++), date: dk, compte: 'enseignant', eleve: nom, classe: c,
             texteId: tid, titre: t.titre || '', theme: t.categorie || '', niveau: String(t.niveau == null ? '' : t.niveau),
             mode: cMode.value, note: '', appreciation: ''
           });
         });
       });
       if (!nouvelles.length) { alert('Tous les élèves de cette classe ont déjà ces textes.'); return; }
-      ajouterLignes(nouvelles);
+      var envoi = ajouterLignes(nouvelles);
       afficherAvis(nouvelles.length + ' fiches ajoutées pour ' + libClasse(c) + ' (' + choixTextesClasse.length + ' texte'
         + (choixTextesClasse.length > 1 ? 's' : '') + ').');
+      if (!sans) daterFiches(c, choixTextesClasse, envoi);
     }
 
     // Enregistre dans ce navigateur, envoie au Sheet une par une, met à jour le tableau
     function enregistrerLignes(nouvelles) {
       var liste = lireImpressions(); nouvelles.forEach(function(e) { liste.push(e); }); ecrireImpressions(liste);
-      nouvelles.reduce(function(p, e) { return p.then(function() { return envoyerImpressionAttendre(e); }); }, Promise.resolve());
       nouvelles.slice().reverse().forEach(function(e) { toutes.unshift(e); });
+      return nouvelles.reduce(function(p, e) { return p.then(function() { return envoyerImpressionAttendre(e); }); }, Promise.resolve());
     }
     function ajouterLignes(nouvelles) {
-      enregistrerLignes(nouvelles);
+      var envoi = enregistrerLignes(nouvelles);
       encart.innerHTML = '';
       remplirFiltres(); afficher();
+      return envoi;
     }
 
     function envoyerImpressionAttendre(e) {

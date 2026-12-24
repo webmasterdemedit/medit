@@ -353,6 +353,9 @@ via Google Apps Script (`config.js` → `SCRIPT_URL`), lues par `data-manager.js
     avec la moyenne de la classe). Raccourci **A** (hors d'une case ; aussi Ctrl+Maj++ ou Alt++) = bouton « Ajouter », curseur sur le texte à choisir. Formulaires d'ajout :
     date vide par défaut (vide = aujourd'hui) ; pour un élève, si le texte (hors livret) a déjà été donné dans sa classe, la date la plus ancienne
     (et son heure) est proposée toute seule (`proposerDate`), modifiable, jamais à la place d'une date tapée.
+    **Fiches entrées sans date** (`sansDate`, id `imp_sd_<date>_…` ; `imp_d_` = datée, `imp_p_` = imprimée depuis un texte) : dès qu'une vraie date est entrée pour ce texte
+    dans la classe (élève ou classe), elles prennent la plus ancienne vraie date (`daterFiches`) ; anciennes fiches `imp_<moment>` : confirmation demandée.
+    Ligne du Sheet supprimée puis réécrite avec le même id (`envoyerDates` ; le script ne sait pas changer une date).
     Barre : piste = textes du thème, remplie jusqu'aux distribués ; vert = points acquis
     (moyenne des évaluations /20), rouge pâle = non atteints, gris = sans évaluation.
     Toujours des PDF, jamais de tableur ; pas de vocabulaire dans le suivi.
