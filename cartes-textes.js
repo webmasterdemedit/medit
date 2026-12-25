@@ -74,7 +74,7 @@
       + '<div class="ct-corps">'
       +   '<div class="ct-num">' + (n !== null ? '<span class="mot-chapitre">' + n.mot + '</span>' + n.n : '❧') + '</div>'
       +   '<div class="ct-texte">'
-      +     ((t.categorie && !options.sansTheme) ? '<div class="ct-theme k-theme"><span class="d">#</span>' + esc(t.categorie) + '</div>' : '')
+      +     ((t.categorie && !options.sansTheme) ? '<div class="ct-theme k-theme">' + esc(t.categorie) + '</div>' : '')
       +     '<div class="ct-titre">' + esc(sansNumero(t.titre)) + '</div>'
       +     (meta.length ? '<div class="ct-meta">' + meta.join('') + '</div>' : '')
       +     (extrait ? '<div class="ct-extrait">' + esc(extrait) + '</div>' : '')

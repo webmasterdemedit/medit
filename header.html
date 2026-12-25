@@ -5,9 +5,9 @@
 <link rel="apple-touch-icon" href="/icones/icone-192.png" />
 <script>
   // Application installable (Chrome / Edge : « Installer qiraat.fr ») + pages consultables sans internet
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js?v=202612251351', { scope: '/' }).catch(function() {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js?v=202612251402', { scope: '/' }).catch(function() {});
 </script>
-<link rel="stylesheet" href="/site.css?v=202612251351" />
+<link rel="stylesheet" href="/site.css?v=202612251402" />
 
 <script>
   // Site simplifié : tout le site est épuré (pas d'en-tête, menus au survol des bords).
@@ -31,7 +31,7 @@
     window._stockageBloque = true;
   })();
 </script>
-<script src="/session.js?v=202612251351"></script>
+<script src="/session.js?v=202612251402"></script>
 <script>
   (function() {
     try {
@@ -72,8 +72,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/config.js?v=202612251351'))
-    .then(function() { return window.DataManager ? null : chargerScript('/data-manager.js?v=202612251351'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/config.js?v=202612251402'))
+    .then(function() { return window.DataManager ? null : chargerScript('/data-manager.js?v=202612251402'); });
 }
 
 
@@ -126,7 +126,7 @@ function ouvrirRecherche() {
       return mots.every(function(m) { return cle.indexOf(m) !== -1; });
     }).slice(0, 30);
     res.innerHTML = trouves.length ? trouves.map(function(t) {
-      return '<a href="/texte.html?id=' + encodeURIComponent(t.id) + '"><span class="r-th">#' + echapSom(t.categorie || '') + '</span>'
+      return '<a href="/texte.html?id=' + encodeURIComponent(t.id) + '"><span class="r-th">' + echapSom(t.categorie || '') + '</span>'
         + echapSom(titreMenu(t.titre))
         + (String(t.niveau == null ? '' : t.niveau).trim() ? '<span class="r-niv">niveau ' + echapSom(t.niveau) + '</span>' : '') + '</a>';
     }).join('') : '<div class="r-vide">Aucun texte trouvé.</div>';
@@ -276,7 +276,7 @@ function afficherSommaire() {
   if (actuelT) {
     var catA = actuelT.categorie || '';
     html += '<div class="som-entete">Table des chapitres</div><div class="som-liste som-theme"><a class="som-cat" href="/thème.html?cat=' + encodeURIComponent(catA) + '">'
-      + '<span class="d">#</span>' + echapSom(catA || 'Sans thème') + '</a>'
+      + echapSom(catA || 'Sans thème') + '</a>'
       + (actuelT.livret ? '<div class="som-livret">' + echapSom(actuelT.livret) + '</div>' : '');
     unParTexte(trierDansCategorie(textes.filter(function(t) { return memeLivret(t, actuelT); })), idActuel).forEach(function(t) { html += lien(t); });
     html += '<a class="som-tous" href="/accueil.html#derniers">Tous les textes →</a></div>';
@@ -308,7 +308,7 @@ function afficherNavArticles(tPrec, tSuiv, mode, actuel) {
       : (sens === 'prec' ? '← Texte plus ancien' : 'Texte plus récent →');
     var sous = mode === 'theme'
       ? (n !== Infinity ? etiquetteChapitre(t.titre) : (t.categorie || ''))
-      : (t.categorie ? '#' + t.categorie : '');
+      : (t.categorie || '');
     return '<a class="nav-article ' + sens + '" href="/texte.html?id=' + encodeURIComponent(t.id) + '">'
       + '<span class="nav-article-sens">' + etiquette + '</span>'
       + '<span class="nav-article-titre">' + echapSom(titreSansNum(t.titre)) + '</span>'
@@ -914,10 +914,11 @@ document.addEventListener('keydown', function(e) {
 });
 
 // ---- Couverture de livret : dessin commun dans data-manager.js (couvertureLivret) ----
-// htmlCouv({ titre, couleur, cat, livret }) ; remplirCouvertures() pose ensuite l'image « couverture » du dossier, s'il y en a une.
+// htmlCouv({ cat, livret }) ou, pour un livret publié ailleurs, htmlCouv({ titre, couleur }) ; remplirCouvertures() pose ensuite l'image « couverture » du dossier, s'il y en a une.
 function htmlCouv(o) {
   function attr(x) { return echapSom(x).replace(/"/g, '&quot;'); }
-  return couvertureLivret({ titre: o.titre, couleur: o.couleur, diese: o.cat && !o.livret,
+  var themes = DataManager.getThemes(), i = infosDossier(themes, o.cat, o.livret);
+  return couvertureLivret({ titre: o.titre || o.livret || o.cat, titreArabe: i.titreArabe, sousTitre: i.sousTitre, couleur: o.couleur || couleurDuTheme(themes, o.cat),
     attributs: (o.cat ? ' data-couv-cat="' + attr(o.cat) + '"' : '') + (o.livret ? ' data-couv-livret="' + attr(o.livret) + '"' : '') });
 }
 // Page d'un livret (couverture et chapitres) ; adresse pour le feuilleter et lien de commande (CONFIG.LIVRETS_COMMANDE : « Thème » ou « Thème//Livret »)
@@ -958,7 +959,7 @@ function afficherBlocLivret() {
   var nb = duTheme.length;
   var lien = lienCommande(cat, livret);
   var feuilleter = lienFeuilleter(cat, livret);
-  var desc = livret ? '' : (info.sousTitre || info.description || '');   // la description est celle du thème
+  var desc = infosDossier(DataManager.getThemes(), cat, livret).sousTitre || (livret ? '' : info.description || '');   // la description est celle du thème
   var bloc = vieuxBloc;
   if (!bloc) {
     bloc = document.createElement('section'); bloc.id = 'blocLivret'; bloc.className = 'bloc-livret';
@@ -967,10 +968,10 @@ function afficherBlocLivret() {
   bloc.innerHTML = '<div class="bl-entete">ce texte est extrait du livret</div>'
     + '<div class="bl-corps">'
     +   '<a class="bl-couv" href="' + (lien || (livret ? lienPageLivret(cat, livret) : feuilleter)) + '"' + (lien ? ' target="_blank" rel="noopener"' : '') + '>'
-    +     htmlCouv({ cat: cat, livret: livret, titre: livret || cat, couleur: info.couleur })
+    +     htmlCouv({ cat: cat, livret: livret })
     +   '</a>'
     +   '<div class="bl-texte">'
-    +     '<div class="bl-titre">' + (livret ? '' : '<span class="d">#</span>') + echapSom(livret || cat) + '</div>'
+    +     '<div class="bl-titre">' + echapSom(livret || cat) + '</div>'
     +     (desc ? '<p class="bl-desc">' + echapSom(desc) + '</p>' : '')
     +     '<div class="bl-meta">' + nb + ' chapitre' + (nb > 1 ? 's' : '') + (txtNiv ? ' · ' + echapSom(txtNiv) : '')
     +       ' · texte et exercices, prêt à imprimer</div>'

@@ -11,7 +11,7 @@
 
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612251351', false);
+    xhr.open('GET', '/header.html?v=202612251402', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) {
@@ -104,8 +104,8 @@
 
   </template>
 
-  <script src="/config.js?v=202612251351"></script>
-  <script src="/data-manager.js?v=202612251351"></script>
+  <script src="/config.js?v=202612251402"></script>
+  <script src="/data-manager.js?v=202612251402"></script>
 
   <script>
   (function() {
@@ -129,7 +129,6 @@
     function nbQuestions(t) {
       return String(t.contenu || '').split(/\n/).filter(function(l) { return /^\s*(q|qs|i|red\d*|c|pnt|vf|tt|o|l|m|r|\d+col)\s*:/i.test(l) || /\|\s*(q|qs|i|red\d*|c|pnt|vf|tt|o|l|m|r)\s*:/i.test(l); }).length;
     }
-    var PALETTE = ['#2d6a4f', '#9a7b3c', '#52796f', '#b08d57', '#3a5a40', '#7a705f', '#84a98c', '#c2a878', '#1b4332', '#a3916b'];
 
     // ---- Éphéméride : une citation par jour (Coran et hadiths authentiques) ----
     var CITATIONS = [
@@ -185,8 +184,6 @@
     var v = VOCABLES[numJour % VOCABLES.length];
     var HTML_VOCABLE = '<div class="acc-ar">' + v[0] + '</div><div class="acc-translit">' + esc(v[1]) + '</div><div class="acc-sens">' + esc(v[2]) + '</div>';
 
-    var themesInfo = {};
-    function couleurTheme(nom, i) { var t = themesInfo[nom]; return (t && t.couleur && t.couleur !== '#2d6a4f' ? t.couleur : PALETTE[i % PALETTE.length]); }
 
     // En-tête de la partie « Les cours » (les rappels commencent directement par « Le dernier rappel »)
     var TETE_COURS = '<header class="acc-partie-tete"><div class="acc-fleuron">❦</div><h2>Les cours</h2>'
@@ -210,7 +207,7 @@
       var liste = tous.filter(function(t) { return !filtre || t.categorie === filtre; });
       $('accListe').innerHTML = liste.map(function(t) {
         var d = dateDe(t), niv = String(t.niveau == null ? '' : t.niveau).trim();
-        return '<a class="acc-ligne" href="' + lien(t) + '"><span class="acc-l-th">#' + esc(t.categorie || '—') + '</span>'
+        return '<a class="acc-ligne" href="' + lien(t) + '"><span class="acc-l-th">' + esc(t.categorie || '—') + '</span>'
           + '<span class="acc-l-titre">' + esc(sansNum(t.titre)) + '</span>'
           + '<span class="acc-l-meta">' + (niv ? 'niv. ' + esc(niv) + ' · ' : '') + esc(quand(d)) + '</span></a>';
       }).join('') || '<div class="acc-vide">Aucun texte.</div>';
@@ -227,11 +224,10 @@
       var parTheme = {};
       tous.forEach(function(t) { var k = t.categorie || 'Sans thème'; (parTheme[k] = parTheme[k] || []).push(t); });
       var noms = Object.keys(parTheme).sort(function(a, b) { return parTheme[b].length - parTheme[a].length || a.localeCompare(b, 'fr'); });
-      var rang = {}; noms.forEach(function(n, i) { rang[n] = i; });
 
       $('accNbTotal').textContent = tous.length + (genre === 'rappel' ? ' rappels' : ' textes');
       $('accFiltres').innerHTML = noms.map(function(n) {
-        return '<button data-th="' + esc(n) + '" >#' + esc(n) + '</button>';
+        return '<button data-th="' + esc(n) + '">' + esc(n) + '</button>';
       }).join('');
       afficherListe();
 
@@ -243,9 +239,9 @@
       var h = '<div class="acc-gros">' + semaine.length + '<span> texte' + (semaine.length > 1 ? 's' : '') + ' écrit' + (semaine.length > 1 ? 's' : '') + '</span></div>';
       if (semaine.length) {
         h += '<div class="acc-pile">' + semNoms.map(function(n) {
-          return '<span style="width:' + (sem[n] / semaine.length * 100) + '%;background:' + couleurTheme(n, rang[n]) + '" title="' + esc(n) + ' : ' + sem[n] + '"></span>';
+          return '<span style="width:' + (sem[n] / semaine.length * 100) + '%;background:' + couleurDuTheme(DataManager.getThemes(), n) + '" title="' + esc(n) + ' : ' + sem[n] + '"></span>';
         }).join('') + '</div><div class="acc-legende">' + semNoms.map(function(n) {
-          return '<div><i style="background:' + couleurTheme(n, rang[n]) + '"></i>' + esc(n) + '<b>' + Math.round(sem[n] / semaine.length * 100) + ' %</b></div>';
+          return '<div><i style="background:' + couleurDuTheme(DataManager.getThemes(), n) + '"></i>' + esc(n) + '<b>' + Math.round(sem[n] / semaine.length * 100) + ' %</b></div>';
         }).join('') + '</div><div class="acc-petite-liste">' + semaine.slice(0, 6).map(function(t) {
           return '<a href="' + lien(t) + '">' + esc(sansNum(t.titre)) + '<span>' + esc(quand(dateDe(t))) + '</span></a>';
         }).join('') + (semaine.length > 6 ? '<div class="acc-plus">et ' + (semaine.length - 6) + ' autre' + (semaine.length - 6 > 1 ? 's' : '') + '…</div>' : '') + '</div>';
@@ -305,7 +301,7 @@
       if (u) {
         var extrait = String(u.contenu || '').split(/\n\s*\n/).map(function(p) { return p.replace(/\{[^}]*\}|\[[^\]]*\]|\^+\d{1,3}|^\s*\w+\s*:.*$/gm, '').trim(); })
           .filter(function(p) { return p.length > 40 && !/^(colonne|texte|zoom|img|tab)\s*:/i.test(p); })[0] || '';
-        $('accUne').innerHTML = '<div class="acc-l-th">#' + esc(u.categorie || '') + '</div><a class="acc-une-titre" href="' + lien(u) + '">' + esc(sansNum(u.titre)) + '</a>'
+        $('accUne').innerHTML = '<div class="acc-l-th">' + esc(u.categorie || '') + '</div><a class="acc-une-titre" href="' + lien(u) + '">' + esc(sansNum(u.titre)) + '</a>'
           + '<div class="acc-l-meta">' + (u.niveau ? 'niveau ' + esc(u.niveau) + ' · ' : '') + esc(quand(dateDe(u))) + '</div>'
           + (extrait ? '<p class="acc-extrait">' + esc(extrait.slice(0, 260)) + (extrait.length > 260 ? '…' : '') + '</p>' : '')
           + '<a class="k-btn" href="' + lien(u) + '">' + (genre === 'rappel' ? 'Lire le rappel' : 'Lire le texte') + '</a>';
@@ -319,7 +315,7 @@
         cadreL.querySelector('.acc-cadre-titre').innerHTML = 'Les thèmes';
         $('accLivrets').className = 'nuage-themes';
         $('accLivrets').innerHTML = noms.map(function(n) {
-          return '<a class="nuage-theme" href="/thème.html?cat=' + encodeURIComponent(n) + '"><span class="d">#</span>' + esc(n) + '</a>';
+          return '<a class="nuage-theme" href="/thème.html?cat=' + encodeURIComponent(n) + '">' + esc(n) + '</a>';
         }).join('');
       } else {
       var autres = (window.CONFIG && CONFIG.LIVRETS_PUBLIES) || [];
@@ -331,8 +327,8 @@
       $('accLivrets').innerHTML = tousLivrets.map(function(x) {
         var n = x.theme, nb = x.nb, l = lienCommande(n, x.livret), f = x.livret ? lienPageLivret(n, x.livret) : lienFeuilleter(n);
         return '<a class="acc-livret" href="' + esc(l || f) + '"' + (l ? ' target="_blank" rel="noopener"' : '') + '>'
-          + htmlCouv({ cat: n, livret: x.livret, titre: x.livret || n, couleur: couleurTheme(n, rang[n]) })
-          + '<span class="acc-livret-nb">' + (x.livret ? '#' + esc(n) + ' · ' : '') + nb + ' chapitre' + (nb > 1 ? 's' : '') + '</span>'
+          + htmlCouv({ cat: n, livret: x.livret })
+          + '<span class="acc-livret-nb">' + (x.livret ? esc(n) + ' · ' : '') + nb + ' chapitre' + (nb > 1 ? 's' : '') + '</span>'
           + '<span class="acc-livret-act">' + (l ? 'Commander' : x.livret ? 'Voir le livret' : 'Feuilleter') + '</span></a>';
       }).join('') + autres.map(function(o) {
         return '<a class="acc-livret ailleurs" href="' + esc(o.lien || '#') + '" target="_blank" rel="noopener">'
@@ -380,7 +376,6 @@
     }
 
     DataManager.charger().then(function(data) {
-      ((data && data.themes) || []).forEach(function(t) { themesInfo[t.titre || t.theme] = t; });
       var tous = ((data && (data.textes || data.tousLesTextes)) || []).slice()
         .filter(function(t) { return dateDe(t); })
         .sort(function(a, b) { return dateDe(b) - dateDe(a); });

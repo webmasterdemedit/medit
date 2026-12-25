@@ -69,6 +69,20 @@ function couvertureDossier(themes, cat, livret) {
     if (!livret) return t.couverture || '';
     return ((t.livrets || []).filter(function(l) { return l.nom === livret; })[0] || {}).couverture || '';
 }
+// Sous-titre et titre arabe (lignes « sous-titre: » et « titre-arabe: » du fichier infos.txt, dans le dossier du thème ou du livret).
+// Livrets de la feuille Thèmes : { nom, couverture, sousTitre, titreArabe } ; nom vide = le dossier du thème lui-même
+function infosDossier(themes, cat, livret) {
+    var t = (themes || []).filter(function(x) { return x.titre === cat; })[0] || {};
+    var l = (t.livrets || []).filter(function(x) { return x.nom === (livret || ''); })[0] || {};
+    return { sousTitre: l.sousTitre || (livret ? '' : t.sousTitre) || '', titreArabe: l.titreArabe || '' };
+}
+// Couleur d'un thème : « couleur: » de son infos.txt, sinon (vert par défaut) une couleur de reliure selon sa place dans la feuille Thèmes.
+// La même partout : couvertures (bandes et dos) et accueil.
+var COULEURS_THEMES = ['#2d6a4f', '#1f4e79', '#7a3b2e', '#5b3f6b', '#8a5a1f', '#1f5c63', '#6b2d3c', '#4a5d23', '#3d4f5c', '#6a4a32'];
+function couleurDuTheme(themes, cat) {
+    var i = (themes || []).map(function(x) { return x.titre; }).indexOf(cat), c = i < 0 ? '' : themes[i].couleur;
+    return c && c.toLowerCase() !== '#2d6a4f' ? c : COULEURS_THEMES[Math.max(i, 0) % COULEURS_THEMES.length];
+}
 // Charge l'image → { url, entiere } ; entiere = format A4 en hauteur (vraie couverture, montrée telle quelle), sinon simple illustration
 function chargerCouverture(url) {
     return new Promise(function(ok) {
@@ -82,17 +96,19 @@ function chargerCouverture(url) {
 
 // LA couverture de livret (format A4), partout la même, sur le modèle de la « Méthode Madaniyya » : papier crème à arabesques
 // (illustrations/motif-couverture.svg), une bande à la couleur du thème de chaque côté, titre en haut, image du dossier dessous, signature en bas.
-// o = { titre, couleur, diese, classe, attributs } ; partie arabe du titre (« Le Petit Alif الألف الصغير ») écrite au-dessus.
+// o = { titre, titreArabe, sousTitre, couleur, classe, attributs } ; sans titreArabe, la partie arabe du titre (« Le Petit Alif الألف الصغير ») est écrite au-dessus.
 function couvertureLivret(o) {
     function esc(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     var titre = String(o.titre || ''), ar = (titre.match(/[\u0600-\u06FF][\u0600-\u06FF\s]*/) || [''])[0].trim();
     if (ar && ar !== titre.trim()) titre = titre.replace(ar, '').replace(/\s+/g, ' ').trim(); else ar = '';
     // Taille du titre (en % de la largeur) : le mot le plus long tient sur une ligne, un long titre reste dans son cadre
-    var n = titre.length + (o.diese ? 1 : 0), mot = Math.max.apply(null, titre.split(/[\s-]+/).map(function(m) { return m.length; }));
-    var taille = Math.max(4, Math.min(12, 118 / Math.max(mot + (o.diese ? 1 : 0), 1), Math.sqrt(3800 / Math.max(n, 1))));
+    ar = o.titreArabe || ar;
+    var mot = Math.max.apply(null, titre.split(/[\s-]+/).map(function(m) { return m.length; }));
+    var taille = Math.max(4, Math.min(12, 118 / Math.max(mot, 1), Math.sqrt(3800 / Math.max(titre.length, 1))));
     return '<span class="couv-a4 couv-papier' + (o.classe ? ' ' + o.classe : '') + '" style="--c:' + esc(o.couleur || '#2d6a4f') + ';--t:' + taille.toFixed(1) + 'cqw"' + (o.attributs || '') + '>'
-        + '<span class="ca-haut">' + (ar ? '<span class="ca-arabe">' + ar + '</span>' : '')
-        + '<span class="ca-titre">' + (o.diese ? '<i>#</i>' : '') + esc(titre) + '</span></span>' + SIGNATURE_COUV + '</span>';
+        + '<span class="ca-haut">' + (ar ? '<span class="ca-arabe" style="font-size:' + Math.min(11, 190 / ar.replace(/[\u064B-\u065F\u0670]/g, '').length).toFixed(1) + 'cqw">' + esc(ar) + '</span>' : '')
+        + '<span class="ca-titre">' + esc(titre) + '</span>'
+        + (o.sousTitre ? '<span class="ca-sous">' + esc(o.sousTitre) + '</span>' : '') + '</span>' + SIGNATURE_COUV + '</span>';
 }
 // Signature du bas (1re et 4e de couverture) : rosace, puis qiraat.fr / Kitab wa Hikmah / Édition
 var SIGNATURE_COUV = '<span class="ca-pied"><img src="/icones/logo.svg" alt=""><span><span class="ca-site">qiraat.fr</span><span class="ca-nom">Kitab wa Hikmah</span><span class="ca-site">Édition</span></span></span>';
@@ -106,17 +122,17 @@ function poserCouverture(el, im) {
 (function() {
     var s = document.createElement('style');
     s.textContent = '@font-face{font-family:couv-arabe;src:url(/fonts/qcf/hafs.woff2) format("woff2")}'
-        // Papier, arabesques et bandes : aussi pour la 4e de couverture du livret
+        // Papier, arabesques et bandes
         + '.couv-papier.couv-papier{background:linear-gradient(90deg,var(--c) 8%,transparent 8% 92%,var(--c) 92%),url(/illustrations/motif-couverture.svg) center/100% 100% no-repeat,#fffdf3;'
         + '-webkit-print-color-adjust:exact;print-color-adjust:exact}'
         + '.couv-a4{container-type:inline-size;display:block;position:relative;width:100%;aspect-ratio:210/297;box-sizing:border-box;overflow:hidden;text-align:center;'
         + 'box-shadow:0 1px 2px rgba(26,23,18,.12),0 6px 16px rgba(26,23,18,.14)}'
-        + '.couv-a4 .ca-haut{position:absolute;left:12%;right:12%;top:8%;height:66%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3cqw}'
+        + '.couv-a4 .ca-haut{position:absolute;left:12%;right:12%;top:8%;height:66%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4cqw}'
         + '.couv-a4 .ca-titre{font-family:"EB Garamond",serif;font-weight:700;font-size:var(--t);line-height:1.15;color:color-mix(in srgb,var(--c) 88%,#000);text-wrap:balance}'
-        + '.couv-a4 .ca-titre i{font-style:normal;color:#d9a02b}'
-        + '.couv-a4 .ca-arabe{font-family:couv-arabe,serif;font-size:11cqw;line-height:1.5;color:#1c2f24;direction:rtl}'
+        + '.couv-a4 .ca-sous{font-family:"EB Garamond",serif;font-size:5cqw;line-height:1.15;color:#b98a1e;text-wrap:balance}'
+        + '.couv-a4 .ca-arabe{font-family:couv-arabe,serif;white-space:nowrap;line-height:1.35;color:#1c2f24;direction:rtl}'
         // Avec une image : titre en haut, image dessous, à la place et à la taille de celle de la Méthode Madaniyya
-        + '.couv-a4.ca-illustree .ca-haut{top:6%;height:40%}.couv-a4.ca-illustree .ca-titre{font-size:calc(var(--t)*.85)}'
+        + '.couv-a4.ca-illustree .ca-haut{top:4%;height:44%;gap:1.6cqw}.couv-a4.ca-illustree .ca-titre{font-size:calc(var(--t)*.85)}'
         + '.couv-a4 .ca-image{position:absolute;left:23%;top:49.5%;width:54%;height:30%;object-fit:contain}'
         + '.ca-pied{position:absolute;left:0;right:0;bottom:6%;display:flex;align-items:center;justify-content:center;gap:1.7cqw;white-space:nowrap;text-align:left;font-family:"Cormorant SC",serif;line-height:1}'
         + '.ca-pied img{width:8cqw;height:8cqw}.ca-pied>span{display:flex;flex-direction:column}'

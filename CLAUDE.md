@@ -45,8 +45,8 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   (petites capitales) suivis de ❧ ; filets fins, **pas de cadres**.
 - Couleurs reprises d'`impression.js` : encre `#1a1712`, vert thème `#2d6a4f`,
   doré `#9a7b3c`, gris-brun `#7a705f`. Mêmes couleurs pour les mêmes éléments.
-- Classes communes : `k-titre`, `k-sous-titre`, `k-theme` (#Thème, petites
-  capitales vertes, # doré), `k-tag` (#mot, italique, pastille fine), `k-grand`,
+- Classes communes : `k-titre`, `k-sous-titre`, `k-theme` (Thème, petites
+  capitales vertes ; **jamais de # devant un thème**, le # est réservé aux mots-clés, demandé), `k-tag` (#mot, italique, pastille fine), `k-grand`,
   `k-section`, `k-ligne`, `k-btn`, `k-onglet`, `k-vide`, `k-page`.
 - Fonds : blanc / sépia / sombre (bouton ☾, `localStorage.lecture_fond`).
   En sépia et sombre : marge gauche du texte en vert, bande en doré ;
@@ -63,10 +63,10 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - **Menu du haut** (toutes les pages sauf Suivi/Courriers, `.menu-haut` dans header.html) : « Accueil » → `accueil.html`,
   « Thèmes » → `thèmes.html`, « Textes » → `accueil.html#derniers` (cadre « Les derniers textes »).
 - **Sous chaque article** (`LIENS_AUTEUR`) : Carnet de l'auteur · Mots-clés · Composer un livret · Exercices faits en ligne (pas d'espace lecteur : formulations neutres).
-- **Menu gauche sur un texte** : seulement `#Thème` (lien vers la page du thème) + les textes de ce thème dans l'ordre des
+- **Menu gauche sur un texte** : seulement `Thème` (lien vers la page du thème) + les textes de ce thème dans l'ordre des
   chapitres, puis « Tous les textes → » ; les flèches ← → suivent aussi l'ordre du thème. 
 
-- On ne voit que le texte. **Volet gauche seulement sur un texte** (ni ailleurs, ni bouton ☰) : « Table des chapitres », #Thème centré, chapitres du thème, « Tous les textes → », offre. Souris au bord **droit** : outils (☾ fond, ⎙ imprimer,
+- On ne voit que le texte. **Volet gauche seulement sur un texte** (ni ailleurs, ni bouton ☰) : « Table des chapitres », Thème centré, chapitres du thème, « Tous les textes → », offre. Souris au bord **droit** : outils (☾ fond, ⎙ imprimer,
   ✍ note, ↗ partager, i informations : date de création en premier, puis colonnes et texte serré). Sur téléphone : boutons ☰ et ⋯ (un toucher).
 - **Bande verticale** à gauche du texte : « qiraat.fr Kitab wa Hikmah », saut de ligne (`.bande-br`), puis `niveau · thème · #tags`
   (ordre de l'en-tête d'impression) ; en fenêtre réduite (< 860 px) **toute la bande passe tout en haut, au-dessus du menu** (insérée avant `.menu-haut`),
@@ -96,11 +96,12 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   globale `[dir="rtl"]` existe) ; source `[...]` placée en haut du paragraphe.
 - **Couverture de livret commune** (`couvertureLivret`, `poserCouverture`, `SIGNATURE_COUV` et leurs styles dans data-manager.js : un seul endroit, écran et impression) : format A4,
   **sur le modèle de la couverture « Méthode Madaniyya »** (demandé) : papier crème à arabesques pâles (`illustrations/motif-couverture.svg`, dessiné par `outils/motif-couverture/generer.py`),
-  une bande à la couleur du thème de chaque côté (`.couv-papier`), titre en gras EB Garamond à la couleur du thème (taille selon sa longueur ; # doré pour un thème ; partie arabe du titre au-dessus),
+  une bande à la couleur du thème de chaque côté (`.couv-papier`), titre en gras EB Garamond à la couleur du thème (taille selon sa longueur), titre arabe au-dessus et sous-titre doré dessous s'ils existent (`infosDossier`, voir infos.txt),
   en bas petite signature sans fond : rosace, puis « qiraat.fr / Kitab wa Hikmah / Édition » (à peine plus grande que « Rawdat ul-Atfal »). Jamais d'images des textes, ni d'auteur, ni de chapitres.
-  La même partout : accueil, thème, livret, fin de texte, espace élève (`miniCouv`), livret imprimé et fenêtre de commande ; **4e de couverture** du livret : même papier, mêmes bandes, même signature.
+  La même partout : accueil, thème, livret, fin de texte, espace élève (`miniCouv`), livret imprimé et fenêtre de commande ; **4e de couverture** du livret : toute à la couleur des bandes, texte crème, même signature (si le dossier a sa couverture A4 : couleur lue sur sa bande de gauche, `couleurBandes` dans livret.html).
+  **Couleur** (`couleurDuTheme`, data-manager.js ; couvertures et accueil) : `couleur:` d'infos.txt, sinon une des 10 couleurs `COULEURS_THEMES` selon la place du thème dans la feuille.
   Image « couverture » mise dans le dossier : voir Livrets. `htmlCouv` + `remplirCouvertures` (header.html) l'appellent pour les pages du site.
-- Fin de chaque texte : bloc « ce texte est extrait du livret #Thème » (mini
+- Fin de chaque texte : bloc « ce texte est extrait du livret Thème » (mini
   couverture A4, description, chapitres/niveaux, bouton). Liens de commande
   (Amazon) par thème dans `config.js` → `LIVRETS_COMMANDE` ; sans lien :
   « Feuilleter le livret » (`livret.html?cat=…`).
@@ -109,12 +110,12 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   puis tous les cadres calculés sur les rappels seuls (éphéméride et vocable seulement ici) ; ensuite **« Les cours »** (tout le reste), mêmes cadres. Sans rappel, la partie est masquée. Dans les rappels, le cadre « Les livrets » devient « Les thèmes » (nuage comme thèmes.html, liens vers thème.html) ; livrets seulement dans les cours ; plus de cadre « Les thèmes · où j'en suis » (retiré des deux parties) ; tout en bas, bouton « Commander un livret » → creer-livret.html.
 - **Accueil = `accueil.html`** (réservé aux personnes connectées ; l'ancienne adresse `textes.html` y renvoie ; `data-page="accueil"`) : bande verte fixe à gauche (seulement « Kitab wa Hikmah » ; menu Accueil · Thèmes · Textes en haut, hors bande, comme ailleurs),
   Deux cadres d'images en fondu (#accDiapo1 colonne droite, #accDiapo2 rangée du bas) : images tirées des lignes `img:` des textes via chargerImagesTheme, changent toutes les ~2 s ; clic = ouvre le texte ; cadres masqués s'il n'y a aucune image.
-  en-tête avec date grégorienne + hégirienne ; à gauche « Les derniers textes » (filtre par #thème, défile dans son cadre, cadre
+  en-tête avec date grégorienne + hégirienne ; à gauche « Les derniers textes » (filtre par thème, défile dans son cadre, cadre
   collant en grand écran) ; à droite : Ces 7 derniers jours (nombre, proportion par thème, liste), En chiffres (textes, thèmes,
   mots, questions, jours d'écriture, mois), Éphéméride (date + citation du jour, Coran/hadiths, liste `CITATIONS`),
   Vocable du jour (`VOCABLES`), Par niveau ; en bas : Le chemin d'écriture (16 semaines + repères), Mois par mois, À la une,
   **Les livrets** (une couverture par thème → Feuilleter, ou Commander si `LIVRETS_COMMANDE` ; puis `CONFIG.LIVRETS_PUBLIES` = livrets publiés ailleurs {titre, sous, lien, couleur}),
-  Les thèmes (nombre, niveaux, dernier texte). Styles `.acc-*` dans site.css. **Téléphone / fenêtre < 900 px** (fin de site.css) : une colonne, bande verte en haut à l'horizontale, pas de zoom, `.acc-page` min-width 0 (body en flex : sinon débordement), filtres #thème sur une ligne qui défile, livrets 2 par ligne.
+  Les thèmes (nombre, niveaux, dernier texte). Styles `.acc-*` dans site.css. **Téléphone / fenêtre < 900 px** (fin de site.css) : une colonne, bande verte en haut à l'horizontale, pas de zoom, `.acc-page` min-width 0 (body en flex : sinon débordement), filtres thème sur une ligne qui défile, livrets 2 par ligne.
 
 ## Impression (impression.js)
 
@@ -250,7 +251,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 ## Page thème
 
 - Sommaire divisé par niveau, comme le sommaire des livrets (`livret.html`).
-- `thèmes.html` (« Thèmes » du menu du haut) : seulement les #thèmes à la suite (`.nuage-themes`, Cormorant SC vert, # doré).
+- `thèmes.html` (« Thèmes » du menu du haut) : seulement les thèmes à la suite (`.nuage-themes`, Cormorant SC vert).
 
 ## Livrets (dossiers d'un thème)
 
@@ -262,12 +263,14 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - **Couverture** = image `couverture` (ou `cover`) du dossier du livret (ou du thème sans livret) : au format A4 en hauteur → couverture entière telle quelle ;
   autre format → titre en haut, image dessous, à la place et à la taille de celle de la Méthode Madaniyya (54 % × 30 % de la page) ; aucune → couverture commune (titre seul). `couvertureDossier`, `chargerCouverture`, `poserCouverture`
   (data-manager.js) ; aussi en 1re page du livret imprimé. Données : colonne N « Livrets » de Thèmes (`livrets: [{nom, couverture}]`).
+- **`infos.txt`** (dossier d'un thème ou d'un livret, lu par « th gs » V5, `lireFichierInfos`) : `sous-titre:` et `titre-arabe:` (couverture) ; pour un thème aussi `couleur:`, `description:`, `date:`, `auteur:`.
+  Livrets de la colonne N : `{nom, couverture, sousTitre, titreArabe}` ; nom vide = titre arabe du thème lui-même. Code.gs inchangé.
 - thème.html : les couvertures des livrets, cliquables, **sans leurs chapitres**, puis « Autres textes » ; **page d'un livret** = `thème.html?cat=…&livret=…`
   (`lienPageLivret` : couverture, Commander/Feuilleter, chapitres). livret.html = le livret à feuilleter/imprimer. Page texte : bande thème · livret,
   menu et flèches limités au livret, couverture du livret en bas (aucune pour un texte hors livret d'un thème divisé). Accueil : une couverture par livret → sa page.
   livret.html : `?cat=Thème&livret=Nom` ou `themes=A|B//Livret|C//` (« C// » = hors livret). creer-livret : une case par livret.
   Commande : `LIVRETS_COMMANDE['Thème//Livret']`. Suivi : filtre Livret (livret où le texte est rangé aujourd'hui), livret donné chapitre par chapitre (voir Notation), progression et bulletin par livret. Espace élève : « Mes textes » et bulletin par livret. `impression.js` inchangé (pas de livret sur les feuilles).
-- Scripts (« texte GS » V28 `dossiersDuTheme_`, `dossiersTextes_` ; « th gs » V4 ; Code.gs V8). Un texte retiré puis remis reprend
+- Scripts (« texte GS » V28 `dossiersDuTheme_`, `dossiersTextes_` ; « th gs » V5 ; Code.gs V8). Un texte retiré puis remis reprend
   son ancien `post_…` (`idAncien_`, propriété `ancien_<fichier>`), donc ses notes. 1re synchro complète automatique (`STRUCTURE_LUE`).
 
 ## Synchronisation avec le Drive

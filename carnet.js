@@ -165,7 +165,6 @@
       + '.carnet-fermer:hover{color:#1a1712;}'
       + '.carnet-article{max-width:620px;margin:0 auto;padding:44px 34px 70px;}'
       + '.carnet-article .a-rubrique{text-align:center;font-family:"Cormorant SC","EB Garamond",serif;letter-spacing:2px;font-size:14px;color:#2d6a4f;}'
-      + '.carnet-article .a-rubrique .d{color:#e6b400;}'
       + '.carnet-article .a-numero{color:#9a7b3c;letter-spacing:2px;}'
       + '.carnet-article .a-theme{color:#2d6a4f;text-decoration:none;}'
       + '.carnet-article .a-theme:hover{text-decoration:underline;}'
@@ -174,7 +173,6 @@
       /* Page carnet */
       + '.cp-filtres{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:0 0 30px;}'
       + '.cp-filtre{background:none;border:none;cursor:pointer;font-family:"EB Garamond",serif;font-size:17px;color:#7a705f;padding:2px 0;border-bottom:0.6px solid transparent;}'
-      + '.cp-filtre .d{color:#e6b400;}'
       + '.cp-filtre.actif{color:#2d6a4f;border-bottom-color:#9a7b3c;}'
       + '.cp-filtre:hover{color:#2d6a4f;}'
       + '.cp-annee{font-family:"Cormorant SC","EB Garamond",serif;font-weight:600;font-size:22px;letter-spacing:3px;color:#9a7b3c;'
@@ -188,7 +186,6 @@
       + '.cp-date{display:block;font-style:italic;font-size:14.5px;color:#7a705f;margin-top:2px;}'
       + '.cp-droite{font-family:"EB Garamond",serif;min-width:0;}'
       + '.cp-theme{font-family:"Cormorant SC","EB Garamond",serif;font-size:15px;letter-spacing:1.5px;color:#2d6a4f;}'
-      + '.cp-theme .d{color:#e6b400;}'
       + '.cp-titre{font-weight:600;font-size:25px;line-height:1.2;margin:2px 0 6px;color:var(--text);}'
       + '.cp-chapeau{font-style:italic;font-size:17px;line-height:1.5;color:var(--text-secondary);}'
       + '.cp-lire{display:inline-block;margin-top:8px;font-size:14.5px;color:#2d6a4f;}'
@@ -253,7 +250,7 @@
       +   '<div class="a-rubrique">'
       +     (a.numero ? '<span class="a-numero">Note n°' + a.numero + '</span>' : '')
       +     (a.numero && (a.theme || o.theme) ? '<span class="a-sep"> · </span>' : '')
-      +     ((a.theme || o.theme) ? '<a class="a-theme k-theme" href="/thème.html?cat=' + encodeURIComponent(a.theme || o.theme) + '"><span class="d">#</span>' + esc(a.theme || o.theme) + '</a>' : '')
+      +     ((a.theme || o.theme) ? '<a class="a-theme k-theme" href="/thème.html?cat=' + encodeURIComponent(a.theme || o.theme) + '">' + esc(a.theme || o.theme) + '</a>' : '')
       +   '</div>'
       +   '<h1>' + esc(a.titre) + '</h1>'
       +   (meta.length ? '<div class="a-meta">' + meta.map(esc).join(' · ') + '</div>' : '')
@@ -369,7 +366,7 @@
 
     var filtre = '';
     var hFiltres = '<div class="cp-filtres"><button class="cp-filtre actif" data-t="">toutes les notes</button>'
-      + themes.map(function(t) { return '<button class="cp-filtre" data-t="' + esc(t) + '"><span class="d">#</span>' + esc(t) + '</button>'; }).join('')
+      + themes.map(function(t) { return '<button class="cp-filtre" data-t="' + esc(t) + '">' + esc(t) + '</button>'; }).join('')
       + '</div><div class="cp-liste"></div>';
     conteneur.innerHTML = hFiltres;
     var liste = conteneur.querySelector('.cp-liste');
@@ -388,7 +385,7 @@
           +   (n.date ? '<span class="cp-date">' + esc(formaterDate(n.date)) + '</span>' : '')
           + '</div>'
           + '<div class="cp-droite">'
-          +   (n.theme ? '<div class="cp-theme k-theme"><span class="d">#</span>' + esc(n.theme) + '</div>' : '')
+          +   (n.theme ? '<div class="cp-theme k-theme">' + esc(n.theme) + '</div>' : '')
           +   '<h3 class="cp-titre">' + esc(n.titre) + '</h3>'
           +   (n.chapeau ? '<div class="cp-chapeau">' + esc(n.chapeau) + '</div>' : '')
           +   '<span class="cp-lire">Lire la note →</span>'

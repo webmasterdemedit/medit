@@ -16,7 +16,7 @@
        Le livret est découpé en vraies pages A4 par le script :
        chaque page porte son en-tête et son numéro.
        ============================================================ -->
-  <link rel="stylesheet" href="/page-livret.css?v=202612251351" />
+  <link rel="stylesheet" href="/page-livret.css?v=202612251402" />
 </head>
 <body>
 
@@ -36,11 +36,11 @@
   </div>
   <div id="mesure"></div>
 
-  <script src="/config.js?v=202612251351"></script>
-  <script src="/session.js?v=202612251351"></script>
-  <script src="/data-manager.js?v=202612251351"></script>
-  <script src="/qcf.js?v=202612251351"></script>
-  <script src="/impression.js?v=202612251351"></script>
+  <script src="/config.js?v=202612251402"></script>
+  <script src="/session.js?v=202612251402"></script>
+  <script src="/data-manager.js?v=202612251402"></script>
+  <script src="/qcf.js?v=202612251402"></script>
+  <script src="/impression.js?v=202612251402"></script>
 
   <script>
     // ============================================================
@@ -49,7 +49,7 @@
     var AUTEUR = 'W. KHAN';
     var COLLECTION = 'Programme Kitab-wa-hikmat';
     var EDITEUR = 'Kitab wa Hikmah';
-    var DEVISE = '« Ne méditent-ils donc pas sur le Coran ? Ou bien se trouve-t-il des cadenas sur leurs cœurs ? »<br>— Coran 47:24';
+    var DEVISE = '« Ne méditent-ils donc pas sur le Coran ? Ou bien se trouve-t-il des cadenas sur leurs cœurs&nbsp;?&nbsp;»<br>— Coran 47:24';
 
     // ============================================================
     // OUTILS
@@ -64,7 +64,6 @@
     }
     function titreSansNumero(titre) { return String(titre || '').replace(/^\s*\d+(?:\.\d+)?\s+/, '').trim(); }
     function statut(t) { document.getElementById('barreStatut').textContent = t; }
-    function params_titrePerso() { return !!new URLSearchParams(window.location.search).get('titre'); }
     function pause() { return new Promise(function(r) { setTimeout(r, 0); }); }
 
     function envelopperArabe(racine) {
@@ -333,7 +332,6 @@
 
       // Titre auto : nom du thème s'il n'y en a qu'un, sinon « Kitab wa hikmah »
       var seul = themesDemandes.length === 1 && !tout ? themesDemandes[0].split('//') : [];
-      window.THEME_SEUL = !!seul[0] && !seul[1];   // un thème entier : « #Thème » sur la couverture
       var cat = params.get('titre') || seul[1] || seul[0] || 'Kitab wa hikmah';
       // Mention de niveau seulement si une partie des niveaux est choisie
       window.NIVEAUX_CHOISIS = (params.get('niveaux') ? niveauxDemandes.slice().sort(function(a, b) { return a - b; }) : []);
@@ -391,7 +389,12 @@
               var polices = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
               // Couverture : l'image « couverture » du dossier (livret ou thème demandé)
               Promise.all([chargerCouverture(seul[0] ? couvertureDossier(data.themes, seul[0], seul[1]) : ''), polices])
-                .then(function(r) { assembler(cat, infoTheme, complets, images || {}, r[0]); });
+                .then(function(r) {
+                  var i = infosDossier(data.themes, seul[0], seul[1]);
+                  couleurBandes(r[0], couleurDuTheme(data.themes, seul[0])).then(function(c) {
+                    assembler(cat, Object.assign({}, infoTheme, i, { couleur: c }), complets, images || {}, r[0]);
+                  });
+                });
             });
             return;
           }
@@ -406,6 +409,25 @@
         console.error(e);
         livretEl.innerHTML = '<div class="erreur-livret">Erreur de chargement. Vérifiez votre connexion.</div>';
         statut('');
+      });
+    }
+
+    // Couleur du dos : celle du thème, ou celle de la bande de gauche quand le dossier a sa propre couverture entière
+    function couleurBandes(im, couleur) {
+      return new Promise(function(ok) {
+        if (!im || !im.entiere) { ok(couleur); return; }
+        var img = new Image(); img.crossOrigin = 'anonymous';
+        img.onload = function() {
+          try {
+            var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 100; c.height = 141;
+            x.drawImage(img, 0, 0, 100, 141);
+            var p = x.getImageData(2, 70, 1, 1).data;
+            // Bord clair (pas de bande) : la couleur du thème
+            ok(p[0] * .3 + p[1] * .59 + p[2] * .11 < 130 ? 'rgb(' + p[0] + ',' + p[1] + ',' + p[2] + ')' : couleur);
+          } catch (e) { ok(couleur); }
+        };
+        img.onerror = function() { ok(couleur); };
+        img.src = im.url + (im.url.indexOf('?') < 0 ? '?' : '&') + 'c=1';   // autre adresse : la copie déjà gardée n'a pas l'autorisation de lecture
       });
     }
 
@@ -460,8 +482,8 @@
 
       // ---- 1. Première de couverture (titres générés automatiquement) ----
       // Couverture commune du site (data-manager.js), ou l'image « couverture » du dossier
-      document.documentElement.style.setProperty('--c', info.couleur || '#2d6a4f');
-      COUVERTURE = { titre: cat, diese: !plusieurs && !params_titrePerso() && window.THEME_SEUL, couleur: info.couleur, image: couverture };
+      document.documentElement.style.setProperty('--c', info.couleur);
+      COUVERTURE = { titre: cat, titreArabe: info.titreArabe, sousTitre: info.sousTitre, couleur: info.couleur, image: couverture };
       poserCouverture(pageSimple('couv', couvertureLivret(COUVERTURE)).firstChild, couverture);
 
       // ---- 2. Page blanche avec mentions légales ----
@@ -646,7 +668,7 @@
       var complement = (4 - (total % 4)) % 4;
       for (var b = 0; b < complement; b++) pageSimple('blanche', '');
       pageSimple('blanche', '');
-      pageSimple('quatrieme couv-papier',
+      pageSimple('quatrieme',
         '<div>'
         + '<div class="q-titre">' + esc(cat) + '</div>'
         + (info.description ? '<div class="q-texte">' + esc(info.description) + '</div>' : '')

@@ -15,8 +15,8 @@
   <meta name="theme-color" content="#2d6a4f" />
   <link rel="icon" href="/icones/icone-192.png" />
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-  <script src="/config.js?v=202612251351"></script>
-  <script src="/qcf.js?v=202612251351"></script>
+  <script src="/config.js?v=202612251402"></script>
+  <script src="/qcf.js?v=202612251402"></script>
   <!-- Première page du site, blog public (rappels, et notes du carnet sur ?carnet=1) : page autonome, sans connexion (ni header.html, ni session.js). Données : action « rappels » du script. -->
   <style>
     :root { --vert: #2d6a4f; --or: #9a7b3c; --encre: #1a1712; --doux: #7a705f; --filet: #e2dccf; --sc: "Cormorant SC", Georgia, serif; }
@@ -45,7 +45,7 @@
     /* Thèmes */
     .themes { border-top: 1px solid var(--filet); border-bottom: 1px solid var(--filet); }
     .themes div { max-width: 1000px; margin: 0 auto; padding: 10px 22px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 24px; }
-    .th { font: 600 19px/1.7 var(--sc); color: var(--vert); white-space: nowrap; } .th i { font-style: normal; color: var(--or); }
+    .th { font: 600 19px/1.7 var(--sc); color: var(--vert); white-space: nowrap; }
     .th:hover, .th.ici { text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 5px; text-decoration-thickness: 1px; }
 
     .chercher { display: block; margin: 26px auto 0; width: 100%; max-width: 360px; border: 0; border-bottom: 1px solid var(--filet); padding: 6px 4px; text-align: center; font-style: italic; background: none; outline: none; border-radius: 0; }
@@ -153,7 +153,7 @@
     function adresse(t) { return location.origin + '/' + lien({ t: t.id }); }
     function dateLongue(d) { var x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/^1 /, '1er '); }
     function minutes(t) { return Math.max(1, Math.round(t.texte.split(/\s+/).length / 200)) + ' min de lecture'; }
-    function aTheme(n, ici) { return '<a class="th' + (ici ? ' ici' : '') + '" data-i href="' + attr(lien({ theme: n })) + '"><i>#</i>' + esc(n) + '</a>'; }
+    function aTheme(n, ici) { return '<a class="th' + (ici ? ' ici' : '') + '" data-i href="' + attr(lien({ theme: n })) + '">' + esc(n) + '</a>'; }
     function aTag(n) { return '<a class="tag" data-i href="' + attr(lien({ tag: n })) + '">#' + esc(n) + '</a>'; }
     function dire(m) { $('bulle').textContent = m; $('bulle').classList.add('vu'); clearTimeout(dire.t); dire.t = setTimeout(function() { $('bulle').classList.remove('vu'); }, 2200); }
 
@@ -259,7 +259,7 @@
       else if (ICI) { h = htmlArticle(ICI); titre = ICI.titre + ' — qiraat.fr'; }
       else if (theme || tag) {
         var l = TEXTES.filter(function(t) { return theme ? t.theme === theme : t.tags.indexOf(tag) !== -1; });
-        h = '<div class="cadre"><div class="page-titre"><h1><i>#</i>' + esc(theme || tag) + '</h1><p>' + l.length + ' ' + NOM + (l.length > 1 ? 's' : '') + '</p></div>' + htmlListe(l) + '</div>'; titre = '#' + (theme || tag) + ' — qiraat.fr';
+        h = '<div class="cadre"><div class="page-titre"><h1>' + (tag ? '<i>#</i>' : '') + esc(theme || tag) + '</h1><p>' + l.length + ' ' + NOM + (l.length > 1 ? 's' : '') + '</p></div>' + htmlListe(l) + '</div>'; titre = (theme || '#' + tag) + ' — qiraat.fr';
       } else {
         var tags = compter('tags');
         h = '<div class="cadre">' + (CARNET ? '<div class="page-titre"><h1>Carnet de l\'auteur</h1><p>Notes, réflexions et recherches</p></div>' : '') + '<input class="chercher" type="search" placeholder="Chercher ' + (CARNET ? 'une note' : 'un rappel') + '…" aria-label="Chercher ' + (CARNET ? 'une note' : 'un rappel') + '" oninput="taper(this.value)" value="' + attr(recherche) + '"><div id="liste"></div>'
@@ -311,7 +311,7 @@
         var c = $('toile'), x = c.getContext('2d'), L = 1080, H = 1350, taille = 74, lignes;
         x.fillStyle = '#fbf6ea'; x.fillRect(0, 0, L, H); x.fillStyle = '#2d6a4f'; x.fillRect(0, 0, L, 26); x.fillRect(0, H - 150, L, 150);
         x.strokeStyle = '#c9a95c'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, 32); x.lineTo(L, 32); x.moveTo(0, H - 156); x.lineTo(L, H - 156); x.stroke();
-        x.textAlign = 'center'; x.fillStyle = '#9a7b3c'; x.font = '600 44px "Cormorant SC", serif'; x.fillText('#' + ICI.theme, L / 2, 130);
+        x.textAlign = 'center'; x.fillStyle = '#9a7b3c'; x.font = '600 44px "Cormorant SC", serif'; x.fillText(ICI.theme, L / 2, 130);
         do {
           taille -= 2; x.font = taille + 'px "EB Garamond", "Amiri", serif'; lignes = [];
           $('phrase').value.trim().split('\n').forEach(function(p) {

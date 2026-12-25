@@ -1,6 +1,6 @@
 // ============================================================
-// couverture.js — Lien-thème minimal : #Titre
-// # jaune + titre coloré (couleur du thème)
+// couverture.js — Lien-thème minimal
+// Titre coloré (couleur du thème)
 // ============================================================
 
 (function() {
@@ -35,7 +35,6 @@
     var html = '';
     html += '<' + tag + ' class="lien-theme' + (verrouille ? ' verrouille' : '') + (estActuel ? ' actuelle' : '') + '"' + attrs + '>';
     if (verrouille) html += '<span class="lien-theme-cadenas">⊘</span>';
-    html += '<span class="lien-theme-hashtag">#</span>';
     html += '<span class="lien-theme-titre" style="color:' + couleur + '!important;">' + _escapeHtml(titre) + '</span>';
     html += '</' + tag + '>';
     return html;
