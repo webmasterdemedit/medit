@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612251437', false);
+    xhr.open('GET', '/header.html?v=202612251912', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -69,6 +69,7 @@
         <aside class="suivi-outils">
           <button class="k-btn msg-btn" onclick="ouvrirMessages()">Messages <span class="msg-badge" id="msgBadge" hidden></span></button>
           <button class="k-btn msg-btn" onclick="ouvrirDevoirs()">Devoirs rendus <span class="msg-badge" id="dvBadge" hidden></span></button>
+          <button class="k-btn msg-btn" onclick="ouvrirConnexions()">Connexions <span class="msg-badge cx-ligne" id="cxBadge" title="En ligne maintenant" hidden></span></button>
           <button class="k-btn" id="btnAjouter" onclick="ajouter()" title="Raccourci : touche A">＋ Ajouter</button>
           <div id="outilsEleve" class="suivi-outils-eleve">
             <button class="k-btn" onclick="ouvrirMessages(fEleve.value)">Message à la famille</button>
@@ -88,8 +89,8 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202612251437"></script>
-  <script src="/data-manager.js?v=202612251437"></script>
+  <script src="/config.js?v=202612251912"></script>
+  <script src="/data-manager.js?v=202612251912"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -413,7 +414,7 @@
         var aRenvoyer = appliquerDonnees(res[0].eleves, res[0].classes, res[1].impressions);
         ecrireCacheSuivi({ date: new Date().toISOString(), eleves: eleves, classes: infosClasses, impressions: res[1].impressions });
         etatSuivi('');
-        chargerMessagesSuivi(); chargerDevoirs();
+        chargerMessagesSuivi(); chargerDevoirs(); chargerConnexions();
         if (dejaAffiche) afficherQuandLibre(); else { remplirFiltres(); lireFiltresUrl(); afficher(); }
         setTimeout(function() { aRenvoyer.reduce(function(p, e) { return p.then(function() { return majOuCreer(e).then(function(d) { if (d && d.success) suiteLivret(e); }).catch(function() {}); }); }, Promise.resolve()); }, 1500);
       }).catch(function(err) {
@@ -485,6 +486,56 @@
       }).catch(function() { b.disabled = false; afficherAvis('Non enregistré : réessayez.'); });
     }
 
+    // ---------------- Connexions des élèves à leur espace (une ligne par visite, onglet « Connexions » du Sheet) ----------------
+    var CONNEXIONS = null;
+    function chargerConnexions() {
+      return appelEcole('getConnexions').then(function(d) {
+        if (!d || !d.success) return;
+        CONNEXIONS = d.connexions || [];
+        var n = {}; CONNEXIONS.filter(enLigne).forEach(function(c) { n[cleNom(c.eleve)] = 1; });
+        n = Object.keys(n).length; cxBadge.hidden = !n; cxBadge.textContent = n;
+        var z = document.getElementById('cxZone'); if (z) ouvrirConnexions(z.getAttribute('data-eleve'), true);
+      }).catch(function() {});
+    }
+    // Un signal toutes les 2 minutes : en ligne = signal de moins de 4 minutes
+    function enLigne(c) { return Date.now() - new Date(c.fin).getTime() < 240000; }
+    function duree(m) { return m < 1 ? 'moins d\'1 min' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + ('0' + m % 60).slice(-2); }
+    function quandVisite(c) {
+      if (enLigne(c)) return '<span class="cx-vert">en ligne</span>';
+      var d = new Date(c.fin), a = new Date(); a.setHours(0, 0, 0, 0);
+      var j = Math.ceil((a - d) / 86400000), h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      return (j <= 0 ? 'aujourd\'hui' : j === 1 ? 'hier' : 'il y a ' + j + ' jours') + ' à ' + h;
+    }
+    function ouvrirConnexions(eleve, rafraichi) {
+      eleve = eleve === undefined ? fEleve.value : eleve || '';
+      var liste = (CONNEXIONS || []).slice().sort(function(a, b) { return String(b.debut).localeCompare(String(a.debut)); }), corps;
+      var de = function(nom) { return liste.filter(function(c) { return cleNom(c.eleve) === cleNom(nom); }); };
+      var depuis = function(l, jours) {
+        l = l.filter(function(c) { return Date.now() - new Date(c.debut).getTime() < jours * 86400000; });
+        return l.length ? l.length + ' visite' + (l.length > 1 ? 's' : '') + ' · ' + duree(l.reduce(function(s, c) { return s + c.minutes; }, 0)) : '—';
+      };
+      if (!CONNEXIONS) corps = '<p class="suivi-vide">Pas encore disponible : le script Google (Code.gs V13) n\'est pas installé, ou ne répond pas.</p>';
+      else if (eleve) {
+        var l = de(eleve);
+        corps = '<p><button class="k-btn" onclick="ouvrirConnexions(\'\')">← Tous les élèves</button> <b>' + esc(affNom(eleve, ' ')) + '</b> · 7 jours : ' + depuis(l, 7) + ' · 30 jours : ' + depuis(l, 30) + '</p>'
+          + (l.length ? '<table class="cx-table"><tr><th>Date</th><th>Temps passé</th><th>Appareil</th><th>Textes ouverts</th></tr>' + l.slice(0, 100).map(function(c) {
+            return '<tr><td>' + esc(new Date(c.debut).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + (enLigne(c) ? ' <span class="cx-vert">en ligne</span>' : '') + '</td><td>' + duree(c.minutes) + '</td><td>' + esc(c.appareil) + '</td><td>' + esc(c.textes || '—') + '</td></tr>';
+          }).join('') + '</table>' : '<p class="suivi-vide">Aucune connexion.</p>');
+      } else {
+        // Une ligne par élève (de la classe choisie dans les filtres), les plus récents d'abord ; jamais connectés à la fin
+        var el = eleves.filter(function(e) { return !fClasse.value || e.classe === fClasse.value; }).map(function(e) { return { e: e, l: de(e.nomComplet) }; });
+        var fin = function(x) { return x.l.length ? x.l[0].fin : ''; };
+        el.sort(function(a, b) { return fin(b).localeCompare(fin(a)); });
+        corps = '<table class="cx-table"><tr><th>Élève</th><th>Classe</th><th>Dernière visite</th><th>7 jours</th><th>30 jours</th></tr>' + el.map(function(x) {
+          return '<tr><td><button class="cx-nom" data-e="' + esc(x.e.nomComplet) + '" onclick="ouvrirConnexions(this.dataset.e)">' + esc(affNom(x.e.nomComplet)) + '</button></td><td>' + esc(libClasse(x.e.classe)) + '</td><td>'
+            + (x.l.length ? quandVisite(x.l[0]) : '<i class="cx-jamais">jamais connecté</i>') + '</td><td>' + depuis(x.l, 7) + '</td><td>' + depuis(x.l, 30) + '</td></tr>';
+        }).join('') + '</table>';
+      }
+      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">connexions à l\'espace élève<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
+        + '<div id="cxZone" data-eleve="' + esc(eleve) + '">' + corps + '</div></div>';
+      if (!rafraichi) { window.scrollTo({ top: 0, behavior: 'smooth' }); chargerConnexions(); }
+    }
+
     // ---------------- Messages famille ↔ enseignant ----------------
     var MESSAGES = [];
     function chargerMessagesSuivi() {
@@ -545,7 +596,7 @@
       }).catch(function() { afficherAvis('Message non envoyé : le script Google ne répond pas.'); });
     }
     // Notification : on regarde les nouveaux messages au chargement, puis toutes les 2 minutes
-    setInterval(function() { if (codeClasses() && document.visibilityState === 'visible') { chargerMessagesSuivi(); chargerDevoirs(); } }, 120000);
+    setInterval(function() { if (codeClasses() && document.visibilityState === 'visible') { chargerMessagesSuivi(); chargerDevoirs(); chargerConnexions(); } }, 120000);
 
     // ---------------- Filtres dans l'adresse de la page ----------------
     // ?classe=C17&eleve=…&texte=…&niveau=…&theme=… : F5 ou un favori redonne la même vue

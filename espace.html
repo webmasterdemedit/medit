@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — qiraat.fr</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/config.js?v=202612251437"></script>
-  <script src="/session.js?v=202612251437"></script>
-  <script src="/data-manager.js?v=202612251437"></script>
+  <script src="/config.js?v=202612251912"></script>
+  <script src="/session.js?v=202612251912"></script>
+  <script src="/data-manager.js?v=202612251912"></script>
   <style>
     :root { --vert: #2d6a4f; --vert-f: #1f4d39; --or: #9a7b3c; --or-c: #e0c27a; --encre: #1a1712; --doux: #7a705f; --filet: #d9d2c3;
       --rouge-p: #f2d3cb; --rouge: #b5503c; --gris-p: #f0ebe0; }
@@ -441,10 +441,47 @@
       DataManager.charger(true).then(function(d) { TEXTES = d.tousNiveaux || []; THEMES = d.themes || []; if (MOI) afficher(); }).catch(function() {});
     }
 
+    // ---------------- Visite signalée à l'enseignant (Suivi, « Connexions ») : début, temps passé, textes ouverts ----------------
+    // Signal à l'ouverture, toutes les 2 minutes et en quittant la page ; le temps ne compte que si la page est visible et que l'élève s'en sert.
+    var PRESENCE = (function() {
+      var CLE = 'kwh_visite', s = KwhSession.lire(), v = null, bouge = Date.now(), envoye = 0;
+      if (!s || s.role !== 'etudiant') return { texte: function() {} };
+      function garder() { v.vu = Date.now(); try { sessionStorage.setItem(CLE, JSON.stringify(v)); } catch (e) {} }
+      function visite() {   // même visite après F5 ; nouvelle visite après 30 minutes sans rien faire
+        if (!v) try { v = JSON.parse(sessionStorage.getItem(CLE) || 'null'); } catch (e) {}
+        if (!v || v.nom !== s.nom || Date.now() - v.vu > 1800000) v = { id: 'vis_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), nom: s.nom, secondes: 0, textes: [] };
+        garder(); return v;
+      }
+      function signaler() {
+        var ua = navigator.userAgent, tablette = /iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        envoye = Date.now(); visite();
+        fetch(CONFIG.SCRIPT_URL + '?action=presence&visite=' + v.id + '&secondes=' + v.secondes + '&appareil=' + (tablette ? 'tablette' : /Mobi/i.test(ua) ? 'telephone' : 'ordinateur')
+          + '&textes=' + encodeURIComponent(v.textes.join(' · ').slice(0, 1000)), { keepalive: true }).catch(function() {});
+      }
+      function actif() { return document.visibilityState === 'visible' && Date.now() - bouge < 300000; }
+      function suivre(doc) { ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function(n) { doc.addEventListener(n, function() { bouge = Date.now(); }, { passive: true, capture: true }); }); }
+      suivre(document); signaler();
+      setInterval(function() {
+        if (!actif()) return;
+        visite().secondes += 10; garder();
+        if (Date.now() - envoye >= 120000) signaler();
+      }, 10000);
+      document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'visible') bouge = Date.now();
+        else if (Date.now() - envoye > 15000 && v.secondes) signaler();
+      });
+      return { texte: function(id) {
+        var t = TEXTES.filter(function(x) { return String(x.id) === String(id); })[0], nom = t ? sansNum(t.titre) : '';
+        if (nom && visite().textes.indexOf(nom) === -1) { v.textes.push(nom); garder(); }
+        var c = $('fenTexte').querySelector('iframe'); c.addEventListener('load', function() { suivre(c.contentDocument); });
+      } };
+    })();
+
     // ---------------- Un texte dans une fenêtre (lecture + exercices, rien d'enregistré) ----------------
     function ouvrirTexte(id) {
       $('fenTexte').innerHTML = '<div class="fen-btns"><button onclick="imprimerPopup()">Imprimer</button><button class="fen-fermer" onclick="fermerTexte()" title="Fermer" aria-label="Fermer">×</button></div><iframe title="Texte" src="/texte.html?id=' + id + '"></iframe>';
       $('voileTexte').classList.add('ouvert'); document.body.style.overflow = 'hidden';
+      PRESENCE.texte(decodeURIComponent(id));
     }
     // Même impression que sur le site (Ctrl+P aussi)
     function imprimerPopup() {
@@ -970,6 +1007,7 @@
         + '<div><h2>' + esc((el.prenom || '') + ' ' + (el.nom || '')) + '</h2><div>' + esc(cl.nom || el.classe || '') + '</div></div></div>'
         + '<h3>Mes informations</h3>' + (infos ? '<div class="infos">' + infos + '</div>' : '<p class="vide">Aucune autre information.</p>')
         + '<p class="sous" style="margin-top:14px">Une information à corriger ? Signale-la à ton enseignant.</p>'
+        + '<p class="sous">Ton enseignant voit tes visites sur cet espace : date, temps passé, textes ouverts.</p>'
         + '<h3>Ma classe</h3><div class="infos">'
         + [['Classe', cl.nom || el.classe], ['Enseignant', cl.enseignant], ['Horaires', cl.horaires], ['Salle', cl.salle], ['École', cl.ecole]]
           .filter(function(x) { return x[1]; }).map(function(x) { return '<div class="info"><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>'

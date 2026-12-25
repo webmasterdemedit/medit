@@ -463,6 +463,9 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   Page Suivi : bouton « Messages » avec pastille du nombre de non lus (vérifié au chargement puis toutes les 2 min),
   discussions à gauche, fil + réponse à droite ; « Message à la famille » quand un élève est choisi (écrire en
   premier) ; actions `getMessages`, `envoyerEnseignant`, `marquerLus` (code enseignant).
+- **Connexions des élèves** (Code.gs V13, onglet « Connexions » du Sheet, une ligne par visite, effacées après 6 mois) : `PRESENCE` (espace.html) envoie `action=presence` à l'ouverture, toutes les 2 min et en quittant
+  (temps compté seulement si la page est visible et utilisée ; même visite après F5, nouvelle après 30 min d'arrêt ; textes ouverts notés). Suivi : bouton « Connexions » (pastille verte = élèves en ligne, signal de moins de 4 min),
+  `ouvrirConnexions` : une ligne par élève (dernière visite, 7 et 30 jours, « jamais connecté »), clic = détail de ses visites ; action `getConnexions`. L'élève en est informé dans « Mon profil ».
 - `presentation-madaniyya.html` = présentation de la Méthode Madaniyya (2 pages A4, même style que celle de
   Kitab wa Hikmah) : couverture du livret, tableau « méthode habituelle / Méthode Madaniyya » (d'après la
   présentation du livret), parcours en 3 étapes + lecture pratique, une leçon type (image de la leçon 11),
