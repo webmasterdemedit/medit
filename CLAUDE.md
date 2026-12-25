@@ -24,7 +24,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   page sont limités par `html[data-page="…"]` (chaque page a `data-page` sur `<html>`).
   Exception : `page-livret.css` (mise en page d'impression du livret).
 - Pied de page du site (header.html, `.pied-site`) : ❧, verset 62:2 « يُعَلِّمُهُمُ ٱلْكِتَٰبَ وَٱلْحِكْمَةَ » (arabe doré + traduction), © Kitab wa Hikmah.
-- **Logo** `icones/logo.svg` (rosace redessinée d'après l'image de l'auteur) : à gauche de « Kitab wa Hikmah » sur le blog, et à la taille des lettres à gauche de « qiraat.fr » dans les bandes (accueil, texte, espace élève).
+- **Logo** `icones/logo.svg` (rosace redessinée d'après l'image de l'auteur) : toujours juste avant « qiraat.fr », en petit (blog, connexion, inscription, accueil, lettre de l'espace) ; dans toutes les bandes (accueil, texte, espace élève, couverture du livret) ; à l'impression, en vert très clair (`styleLogo` dans impression.js : si le logo change, refaire aussi cette copie).
 - `header.html` : chargé par toutes les pages (dans `<head>`). Contient le
   « site simple » : menus au survol des bords, bande, pied de page, navigation.
 - **Application installable** (Chrome/Edge « Installer Kitab wa Hikmah », le site reste consultable dans tout navigateur) :
