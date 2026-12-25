@@ -80,39 +80,49 @@ function chargerCouverture(url) {
     });
 }
 
-// LA couverture de livret (format A4), partout la même : en haut (4/5) la couleur du thème et le titre seul ;
-// en bas (1/5) logo + qiraat.fr / Kitab wa Hikmah / Édition. o = { titre, couleur, diese, classe, attributs }
+// LA couverture de livret (format A4), partout la même, sur le modèle de la « Méthode Madaniyya » : papier crème à arabesques
+// (illustrations/motif-couverture.svg), une bande à la couleur du thème de chaque côté, titre en haut, image du dossier dessous, signature en bas.
+// o = { titre, couleur, diese, classe, attributs } ; partie arabe du titre (« Le Petit Alif الألف الصغير ») écrite au-dessus.
 function couvertureLivret(o) {
     function esc(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-    var titre = (o.diese ? '#' : '') + (o.titre || '');
-    // Taille du titre (en % de la largeur) : le mot le plus long tient sur une ligne, un long titre reste dans le cadre
-    var mot = Math.max.apply(null, titre.split(/[\s-]+/).map(function(m) { return m.length; }));
-    var taille = Math.max(5, Math.min(18, 144 / Math.max(mot, 1), Math.sqrt(8500 / Math.max(titre.length, 1))));
-    return '<span class="couv-a4' + (o.classe ? ' ' + o.classe : '') + '" style="--c:' + esc(o.couleur || '#2d6a4f') + '"' + (o.attributs || '') + '>'
-        + '<span class="ca-haut"><span class="ca-titre" style="font-size:' + taille.toFixed(1) + 'cqw">' + (o.diese ? '<i>#</i>' : '') + esc(o.titre) + '</span></span>'
-        + '<span class="ca-pied"><span class="ca-site"><img src="/icones/logo.svg" alt="">qiraat.fr</span><span class="ca-nom">Kitab wa Hikmah</span><span class="ca-edition">Édition</span></span></span>';
+    var titre = String(o.titre || ''), ar = (titre.match(/[\u0600-\u06FF][\u0600-\u06FF\s]*/) || [''])[0].trim();
+    if (ar && ar !== titre.trim()) titre = titre.replace(ar, '').replace(/\s+/g, ' ').trim(); else ar = '';
+    // Taille du titre (en % de la largeur) : le mot le plus long tient sur une ligne, un long titre reste dans son cadre
+    var n = titre.length + (o.diese ? 1 : 0), mot = Math.max.apply(null, titre.split(/[\s-]+/).map(function(m) { return m.length; }));
+    var taille = Math.max(4, Math.min(12, 118 / Math.max(mot + (o.diese ? 1 : 0), 1), Math.sqrt(3800 / Math.max(n, 1))));
+    return '<span class="couv-a4 couv-papier' + (o.classe ? ' ' + o.classe : '') + '" style="--c:' + esc(o.couleur || '#2d6a4f') + ';--t:' + taille.toFixed(1) + 'cqw"' + (o.attributs || '') + '>'
+        + '<span class="ca-haut">' + (ar ? '<span class="ca-arabe">' + ar + '</span>' : '')
+        + '<span class="ca-titre">' + (o.diese ? '<i>#</i>' : '') + esc(titre) + '</span></span>' + SIGNATURE_COUV + '</span>';
 }
-// Pose l'image « couverture » du dossier (réponse de chargerCouverture) : couverture entière, ou illustration au-dessus du titre
+// Signature du bas (1re et 4e de couverture) : rosace, puis qiraat.fr / Kitab wa Hikmah / Édition
+var SIGNATURE_COUV = '<span class="ca-pied"><img src="/icones/logo.svg" alt=""><span><span class="ca-site">qiraat.fr</span><span class="ca-nom">Kitab wa Hikmah</span><span class="ca-site">Édition</span></span></span>';
+// Pose l'image « couverture » du dossier (réponse de chargerCouverture) : couverture entière, ou illustration sous le titre
 function poserCouverture(el, im) {
     if (!im) return;
     var img = document.createElement('img'); img.src = im.url; img.alt = '';
-    if (im.entiere) { el.classList.add('ca-entiere'); el.textContent = ''; el.appendChild(img); }
-    else { img.className = 'ca-image'; var h = el.querySelector('.ca-haut'); h.insertBefore(img, h.firstChild); }
+    if (im.entiere) { el.className = el.className.replace('couv-papier', 'ca-entiere'); el.textContent = ''; el.appendChild(img); }
+    else { el.classList.add('ca-illustree'); img.className = 'ca-image'; el.insertBefore(img, el.querySelector('.ca-pied')); }
 }
 (function() {
     var s = document.createElement('style');
-    s.textContent = '.couv-a4{container-type:inline-size;display:flex;flex-direction:column;width:100%;aspect-ratio:210/297;box-sizing:border-box;overflow:hidden;text-align:center;'
-        + 'background:#fffdf8;box-shadow:0 1px 2px rgba(26,23,18,.12),0 6px 16px rgba(26,23,18,.14);-webkit-print-color-adjust:exact;print-color-adjust:exact}'
-        + '.couv-a4 .ca-haut{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6cqw;padding:6cqw 8cqw;background:var(--c);border-bottom:.9cqw solid #c9a95c}'
-        + '.couv-a4 .ca-titre{font-family:"Cormorant SC",serif;font-weight:600;line-height:1.1;letter-spacing:.02em;color:#fbf6ea;text-wrap:balance}'
-        + '.couv-a4 .ca-titre i{font-style:normal;color:#e0c27a}'
-        + '.couv-a4 .ca-image{max-width:62cqw;max-height:62cqw;min-height:0;object-fit:contain;border:.5cqw solid #c9a95c}'
-        + '.couv-a4 .ca-pied{flex:0 0 20%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Cormorant SC",serif;line-height:1;white-space:nowrap}'
-        + '.couv-a4 .ca-site{display:flex;align-items:center;gap:1.4cqw;font-size:5cqw;font-weight:600;letter-spacing:.16em;color:#9a7b3c}'
-        + '.couv-a4 .ca-site img{width:6.4cqw;height:6.4cqw}'
-        + '.couv-a4 .ca-nom{font-size:9.6cqw;font-weight:600;letter-spacing:.04em;color:#2d6a4f;margin:.6cqw 0 1.6cqw}'
-        + '.couv-a4 .ca-edition{display:flex;align-items:center;gap:2.4cqw;font-size:4.4cqw;font-weight:600;letter-spacing:.24em;color:#9a7b3c}'
-        + '.couv-a4 .ca-edition::before,.couv-a4 .ca-edition::after{content:"";width:11cqw;border-top:.3cqw solid #c9a95c}'
+    s.textContent = '@font-face{font-family:couv-arabe;src:url(/fonts/qcf/hafs.woff2) format("woff2")}'
+        // Papier, arabesques et bandes : aussi pour la 4e de couverture du livret
+        + '.couv-papier.couv-papier{background:linear-gradient(90deg,var(--c) 8%,transparent 8% 92%,var(--c) 92%),url(/illustrations/motif-couverture.svg) center/100% 100% no-repeat,#fffdf3;'
+        + '-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+        + '.couv-a4{container-type:inline-size;display:block;position:relative;width:100%;aspect-ratio:210/297;box-sizing:border-box;overflow:hidden;text-align:center;'
+        + 'box-shadow:0 1px 2px rgba(26,23,18,.12),0 6px 16px rgba(26,23,18,.14)}'
+        + '.couv-a4 .ca-haut{position:absolute;left:12%;right:12%;top:8%;height:66%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3cqw}'
+        + '.couv-a4 .ca-titre{font-family:"EB Garamond",serif;font-weight:700;font-size:var(--t);line-height:1.15;color:color-mix(in srgb,var(--c) 88%,#000);text-wrap:balance}'
+        + '.couv-a4 .ca-titre i{font-style:normal;color:#d9a02b}'
+        + '.couv-a4 .ca-arabe{font-family:couv-arabe,serif;font-size:11cqw;line-height:1.5;color:#1c2f24;direction:rtl}'
+        // Avec une image : titre en haut, image dessous, à la place et à la taille de celle de la Méthode Madaniyya
+        + '.couv-a4.ca-illustree .ca-haut{top:6%;height:40%}.couv-a4.ca-illustree .ca-titre{font-size:calc(var(--t)*.85)}'
+        + '.couv-a4 .ca-image{position:absolute;left:23%;top:49.5%;width:54%;height:30%;object-fit:contain}'
+        + '.ca-pied{position:absolute;left:0;right:0;bottom:6%;display:flex;align-items:center;justify-content:center;gap:1.7cqw;white-space:nowrap;text-align:left;font-family:"Cormorant SC",serif;line-height:1}'
+        + '.ca-pied img{width:8cqw;height:8cqw}.ca-pied>span{display:flex;flex-direction:column}'
+        + '.ca-pied .ca-site{font-size:2.15cqw;font-weight:600;letter-spacing:.16em;color:#9a7b3c}'
+        + '.ca-pied .ca-nom{font-size:3.5cqw;font-weight:700;letter-spacing:.03em;color:#2d6a4f;border-bottom:.25cqw solid #c9a95c;margin:.3cqw 0 .8cqw;padding-bottom:.7cqw}'
+        + '@container (max-width:100px){.ca-pied .ca-nom{border:0}}'   // petites vignettes : un filet d'un pixel cacherait le nom
         + '.couv-a4.ca-entiere>img{width:100%;height:100%;object-fit:cover;display:block}';
     document.head.insertBefore(s, document.head.firstChild);   // avant les feuilles des pages, qui peuvent l'ajuster
 })();

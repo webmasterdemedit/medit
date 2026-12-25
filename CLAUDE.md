@@ -94,10 +94,12 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - Lettrine sauf si le texte commence en arabe, par une citation (« " [ ( au début) ou par une ligne surtout en arabe (ex. source puis verset) ; paragraphe tout en arabe écrit
   de droite à gauche, interligne 2,3 et espace .7em avant le français, à l'écran et à l'impression (`p-arabe-imp` dans impression.js, accord donné : aussi de droite à gauche, dernière ligne à droite) (classe `p-arabe`, **pas** d'attribut `dir`, une règle
   globale `[dir="rtl"]` existe) ; source `[...]` placée en haut du paragraphe.
-- **Couverture de livret commune** (`couvertureLivret`, `poserCouverture` et leurs styles `.couv-a4` dans data-manager.js : un seul endroit, écran et impression) : format A4,
-  **haut 4/5** à la couleur du thème, **le titre seul**, en grand (taille selon sa longueur ; # doré pour un thème) ; filet doré ; **bas 1/5** : rosace + « qiraat.fr », « Kitab wa Hikmah », « Édition ».
-  Plus d'images des textes, ni d'auteur, ni de chapitres sur la couverture (demandé). La même partout : accueil, thème, livret, fin de texte, espace élève (`miniCouv`), livret imprimé et fenêtre de commande.
-  Seule exception : une image « couverture » mise dans le dossier (voir Livrets). `htmlCouv` + `remplirCouvertures` (header.html) l'appellent pour les pages du site.
+- **Couverture de livret commune** (`couvertureLivret`, `poserCouverture`, `SIGNATURE_COUV` et leurs styles dans data-manager.js : un seul endroit, écran et impression) : format A4,
+  **sur le modèle de la couverture « Méthode Madaniyya »** (demandé) : papier crème à arabesques pâles (`illustrations/motif-couverture.svg`, dessiné par `outils/motif-couverture/generer.py`),
+  une bande à la couleur du thème de chaque côté (`.couv-papier`), titre en gras EB Garamond à la couleur du thème (taille selon sa longueur ; # doré pour un thème ; partie arabe du titre au-dessus),
+  en bas petite signature sans fond : rosace, puis « qiraat.fr / Kitab wa Hikmah / Édition » (à peine plus grande que « Rawdat ul-Atfal »). Jamais d'images des textes, ni d'auteur, ni de chapitres.
+  La même partout : accueil, thème, livret, fin de texte, espace élève (`miniCouv`), livret imprimé et fenêtre de commande ; **4e de couverture** du livret : même papier, mêmes bandes, même signature.
+  Image « couverture » mise dans le dossier : voir Livrets. `htmlCouv` + `remplirCouvertures` (header.html) l'appellent pour les pages du site.
 - Fin de chaque texte : bloc « ce texte est extrait du livret #Thème » (mini
   couverture A4, description, chapitres/niveaux, bouton). Liens de commande
   (Amazon) par thème dans `config.js` → `LIVRETS_COMMANDE` ; sans lien :
@@ -143,7 +145,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - Bouton « Imprimer sans en-tête » :
   option `sansEntete` de genererImpression : ni ligne Nom/Classe/Date, ni temps, ni note ; thème · niveau · n° · titre sur une ligne.
 - Échap ferme les fenêtres d'impression (`#boiteImpression`).
-- Livret (`creer-livret.html` → `livret.html`, lien « Composer un livret » sous les articles) : 1re de couverture commune (voir plus haut), 4e à la couleur du thème (`couleur` du Sheet), texte crème et doré ; niveaux et dates de la série sur la page des mentions.
+- Livret (`creer-livret.html` → `livret.html`, lien « Composer un livret » sous les articles) : 1re et 4e de couverture communes (voir plus haut) ; niveaux et dates de la série sur la page des mentions.
   Composer : thèmes + niveaux, **Organisation** par niveau (défaut) ou **par thème** (`ordre=theme` : une partie par thème, niveaux dans l'ordre),
   puis liste des textes à décocher un par un (`sans=id,id`). Les deux pages lisent la liste complète (`tousNiveaux`) puis, pour un texte à plusieurs niveaux, ne gardent que le plus haut (`plusHautNiveau`, pas de doublon, toujours) ; textes au tag `examen` jamais dans un livret ; dans la liste de creer-livret, « existe en niveaux 1, 2, 3 » pour les textes à plusieurs niveaux.
 - **Commander le livret** (livret.html, bouton vert « Commander · prix » à côté d'Imprimer, une fois le livret prêt) : fenêtre façon
@@ -258,7 +260,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - Outils communs dans data-manager.js : `cleLivret` (« Thème » ou « Thème//Livret »), `groupesLivrets`, `comparerLivrets` (ordre des noms, hors livret à la fin).
   Même texte à plusieurs niveaux = même thème + **même livret** + même titre.
 - **Couverture** = image `couverture` (ou `cover`) du dossier du livret (ou du thème sans livret) : au format A4 en hauteur → couverture entière telle quelle ;
-  autre format → illustration au-dessus du titre, avec le bas commun ; aucune → couverture commune (titre seul). `couvertureDossier`, `chargerCouverture`, `poserCouverture`
+  autre format → titre en haut, image dessous, à la place et à la taille de celle de la Méthode Madaniyya (54 % × 30 % de la page) ; aucune → couverture commune (titre seul). `couvertureDossier`, `chargerCouverture`, `poserCouverture`
   (data-manager.js) ; aussi en 1re page du livret imprimé. Données : colonne N « Livrets » de Thèmes (`livrets: [{nom, couverture}]`).
 - thème.html : les couvertures des livrets, cliquables, **sans leurs chapitres**, puis « Autres textes » ; **page d'un livret** = `thème.html?cat=…&livret=…`
   (`lienPageLivret` : couverture, Commander/Feuilleter, chapitres). livret.html = le livret à feuilleter/imprimer. Page texte : bande thème · livret,
