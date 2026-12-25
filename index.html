@@ -15,8 +15,8 @@
   <meta name="theme-color" content="#2d6a4f" />
   <link rel="icon" href="/icones/icone-192.png" />
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-  <script src="/config.js?v=202612251912"></script>
-  <script src="/qcf.js?v=202612251912"></script>
+  <script src="/config.js?v=202612252037"></script>
+  <script src="/qcf.js?v=202612252037"></script>
   <!-- Première page du site, blog public (rappels, et notes du carnet sur ?carnet=1) : page autonome, sans connexion (ni header.html, ni session.js). Données : action « rappels » du script. -->
   <style>
     :root { --vert: #2d6a4f; --or: #9a7b3c; --encre: #1a1712; --doux: #7a705f; --filet: #e2dccf; --sc: "Cormorant SC", Georgia, serif; }
@@ -30,11 +30,11 @@
     .ar { font-family: "Amiri", serif; font-size: 1.15em; }
 
     /* En-tête */
-    .haut { display: flex; justify-content: flex-end; align-items: center; gap: 24px; padding: 14px 22px 0; }
+    .haut { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 10px; padding: 14px 22px 0; }
     .rubriques { margin-right: auto; display: flex; gap: 22px; font: 600 18px var(--sc); letter-spacing: 1px; color: var(--doux); } .rubriques[hidden] { display: none; }
     .rubriques a { padding-bottom: 3px; border-bottom: 1px solid transparent; } .rubriques a:hover, .rubriques .ici { color: var(--vert); } .rubriques .ici { border-color: var(--or); }
     .acces { font: 600 15px var(--sc); letter-spacing: 1px; color: var(--doux); border: 1px solid var(--filet); padding: 5px 14px 6px; }
-    .acces:hover { color: var(--vert); border-color: var(--vert); }
+    .acces:hover, .acces.ici { color: var(--vert); border-color: var(--vert); }
     .tete { text-align: center; padding: 18px 22px 26px; }
     .tete a { font: 600 46px/1.1 var(--sc); letter-spacing: 1px; color: var(--vert); }
     .tete .logo { height: 1.7em; width: 1.7em; margin-right: .4em; vertical-align: -.5em; }
@@ -117,18 +117,20 @@
       .date { grid-column: 1 / -1; text-align: left; padding: 0 0 4px; } .date b { display: inline; font-size: 22px; line-height: 1; }
       .billet h2 { font-size: 27px; } .une h2 { font-size: 36px; } .une p { font-size: 19px; }
       .billet .vignette, .une .vignette { width: 84px; height: 84px; align-self: start; }
+      .haut { padding: 12px 16px 0; } .rubriques { gap: 16px; }
       .page-titre h1 { font-size: 36px; }
       .pages { gap: 0; } .pages a, .pages b { min-width: 36px; }
       .lecture { padding-top: 28px; } .l-tete h1 { font-size: 38px; } .corps { font-size: 20px; }
       .corps .i-petit { width: 96px; } .corps .i-moyen { width: 130px; } .corps .i-gauche { margin-right: 16px; } .corps .i-droite { margin-left: 16px; }
       .im { grid-template-columns: minmax(0, 1fr); } .im canvas { max-width: 230px; margin: 0 auto; order: -1; } .im textarea { height: 110px; }
     }
+    @media (max-width: 480px) { .haut { justify-content: center; } .rubriques { order: 1; flex: 0 0 100%; justify-content: center; margin: 4px 0 0; } }
     @media print { .haut, .themes, .partage, .voisins, .memes, .pages, .bulle { display: none; } }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   </style>
 </head>
 <body>
-  <div class="haut"><nav class="rubriques" id="rubriques" aria-label="Rubriques" hidden></nav><a class="acces" id="acces" href="/connexion.html">Espace élève</a></div>
+  <div class="haut"><nav class="rubriques" id="rubriques" aria-label="Rubriques" hidden></nav><a class="acces" id="programme" data-i href="?programme=1">Le programme</a><a class="acces" id="acces" href="/connexion.html">Espace élève</a></div>
   <header class="tete"><p class="nom-site"><img class="logo" src="/icones/logo.svg" alt="">qiraat.fr</p><a href="?" data-i>Kitab wa Hikmah</a><p>Des rappels à lire et à partager</p></header>
   <nav class="themes" aria-label="Thèmes" hidden><div id="themes"></div></nav>
   <main id="page"><p class="rien">Chargement…</p></main>
@@ -143,7 +145,7 @@
 
   <script>
     // TEXTES = la rubrique affichée : les rappels, ou les notes du carnet (CARNET, adresse ?carnet=1)
-    var CLE = 'kwh_blog', RAPPELS = [], NOTES = [], TEXTES = [], CARNET = false, NOM = 'rappel', IMAGES = {}, NB = 12, ICI = null;
+    var CLE = 'kwh_blog', RAPPELS = [], NOTES = [], TEXTES = [], CARNET = false, NOM = 'rappel', IMAGES = {}, NB = 12, ICI = null, PROGRAMME = null;
     var AR = '\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF';
     function $(id) { return document.getElementById(id); }
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -248,8 +250,10 @@
       var q = new URLSearchParams(location.search), id = q.get('t'), theme = q.get('theme'), tag = q.get('tag'), recherche = q.get('q') || '', h = '', titre;
       CARNET = !!q.get('carnet') || /^note_/.test(id || ''); TEXTES = CARNET ? NOTES : RAPPELS; NOM = CARNET ? 'note' : 'rappel';
       titre = CARNET ? 'Carnet de l\'auteur — qiraat.fr' : 'qiraat.fr — Kitab wa Hikmah';
+      $('programme').classList.toggle('ici', !!q.get('programme'));
       $('rubriques').hidden = !NOTES.length;
-      $('rubriques').innerHTML = '<a data-i href="?"' + (CARNET ? '' : ' class="ici"') + '>Rappels</a><a data-i href="?carnet=1"' + (CARNET ? ' class="ici"' : '') + '>Carnet</a>';
+      $('rubriques').innerHTML = '<a data-i href="?"' + (CARNET || q.get('programme') ? '' : ' class="ici"') + '>Rappels</a><a data-i href="?carnet=1"' + (CARNET ? ' class="ici"' : '') + '>Carnet</a>';
+      if (q.get('programme')) return afficherProgramme(garder);
       ICI = id ? TEXTES.filter(function(t) { return t.id === id; })[0] : null;
       document.querySelector('.themes').hidden = !TEXTES.length;
       $('themes').innerHTML = compter('theme').map(function(n) { return aTheme(n, n === theme || (ICI && n === ICI.theme)); }).join('');
@@ -268,6 +272,19 @@
       $('page').innerHTML = h; document.title = titre;
       if ($('liste')) chercher(recherche);
       if (ICI) remplirCorps(ICI);
+      if (!garder) window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    // « Le programme » (?programme=1) : la note du Drive « _note Le programme.txt » si elle existe, sinon programme.txt
+    function afficherProgramme(garder) {
+      if (!PROGRAMME) return fetch('/programme.txt').then(function(r) { return r.text(); }).then(function(x) {
+        var m = x.match(/^chapeau:\s*(.+)\n([\s\S]*)$/);
+        PROGRAMME = PROGRAMME || { chapeau: m[1], texte: m[2].trim() };
+        if (new URLSearchParams(location.search).get('programme')) afficherProgramme(garder);
+      }).catch(function() { $('page').innerHTML = '<p class="rien">La page ne répond pas. Réessayez dans un instant.</p>'; });
+      ICI = PROGRAMME;
+      document.querySelector('.themes').hidden = true; document.body.classList.add('article');
+      $('page').innerHTML = '<article class="lecture"><div class="l-tete"><h1>Le programme</h1></div>' + (ICI.chapeau ? '<p class="chapeau">' + enLigne(ICI.chapeau) + '</p>' : '') + '<div class="corps" id="corps"></div><div class="orn"></div></article>';
+      document.title = 'Le programme — qiraat.fr'; remplirCorps(ICI);
       if (!garder) window.scrollTo({ top: 0, behavior: 'instant' });
     }
     function titreCoupe(t) { var m = t.match(new RegExp('^(.*?[A-Za-zÀ-ÿ].*?)[\\s\\-–—:·]*([' + AR + '][' + AR + '\\s]*)$')); return m ? [m[1], m[2]] : [t, '']; }
@@ -350,17 +367,19 @@
     }
     function recevoir(d) {
       RAPPELS = d.textes || []; NOTES = d.notes || []; RAPPELS.forEach(function(t) { t.texte = t.texte.replace(/^\s*date\s*:\s*[\d\/. -]+$/gim, '').trim(); });   // date notée à la main dans le fichier
-      IMAGES = d.images || {}; }
+      IMAGES = d.images || {};
+      NOTES = NOTES.filter(function(n) { if (simple(n.titre) !== 'le programme') return true; PROGRAMME = n; }); }
 
     $('an').textContent = new Date().getFullYear();
     var s = session(); if (s) { $('acces').href = s.role === 'admin' ? '/accueil.html' : '/espace.html'; $('acces').textContent = 'Mon espace'; }
-    try { var g = JSON.parse(localStorage.getItem(CLE) || 'null'); if (g) { recevoir(g); afficher(); } } catch (e) {}
+    var surProgramme = !!new URLSearchParams(location.search).get('programme');
+    try { var g = JSON.parse(localStorage.getItem(CLE) || 'null'); if (g) { recevoir(g); afficher(); } else if (surProgramme) afficher(); } catch (e) {}
     charger().then(function(d) {
       var neuf = JSON.stringify({ textes: d.textes, notes: d.notes, images: d.images }), pareil = neuf === localStorage.getItem(CLE);
       try { localStorage.setItem(CLE, neuf); } catch (e) {}
       if (pareil && RAPPELS.length) return;
-      var deja = !!RAPPELS.length; recevoir(d); afficher(deja);
-    }).catch(function(e) { if (!RAPPELS.length) $('page').innerHTML = '<p class="rien">' + esc(/fetch|JSON/i.test(e.message) ? 'La page ne répond pas. Réessayez dans un instant.' : e.message) + '</p>'; });
+      var deja = !!RAPPELS.length || surProgramme; recevoir(d); afficher(deja);
+    }).catch(function(e) { if (!RAPPELS.length && !new URLSearchParams(location.search).get('programme')) $('page').innerHTML = '<p class="rien">' + esc(/fetch|JSON/i.test(e.message) ? 'La page ne répond pas. Réessayez dans un instant.' : e.message) + '</p>'; });
   </script>
 </body>
 </html>

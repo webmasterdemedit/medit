@@ -330,7 +330,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 ## Blog public = première page du site (`index.html`, adresse `/`)
 
 - Ouvert à tous, **sans connexion** : seulement les rappels (genre `rappel`, publiés), un par texte (niveau le plus haut). **Rien de l'enseignement** : ni niveau, ni n° de chapitre,
-  ni exercices, vocabulaire, livret, impression. Seul lien : bouton « Espace élève » en haut à droite (→ connexion.html ; « Mon espace » si déjà connecté).
+  ni exercices, vocabulaire, livret, impression. Seul lien vers le site : bouton « Espace élève » en haut à droite (→ connexion.html ; « Mon espace » si déjà connecté).
 - Page autonome (styles dedans ; ni header.html, ni session.js, ni site.css) ; `qcf.js` pour les versets. Données : action publique `rappels` de Code.gs V9 (`actionRappels`, cache 5 min ;
   ne renvoie que id, titre, thème, date, tags, texte et les images utilisées). Copie gardée : localStorage `kwh_blog`.
 - Adresses : `?t=post_…` (article), `?theme=…`, `?tag=…`, `?q=…` (recherche), avec `&page=2` : 12 rappels par page, **pagination** en bas (« ← 1 … 4 5 6 … 21 → », `pagination`), jamais de « Voir plus ». Liste : date à gauche, thème, titre, extrait, tags, image. Partage : WhatsApp, Telegram, Facebook, X, lien, « Créer une image » (1080 × 1350, phrase
@@ -338,6 +338,8 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - **Carnet public** (`?carnet=1`, rubriques « Rappels · Carnet » en haut à gauche, masquées s'il n'y a pas de note) : toutes les notes `_note` des dossiers de thème et de livret, cours compris
   (Code.gs V10 `notesPubliques_`, champ `notes` de l'action `rappels`), sauf celles dont le nom commence par « x » (`x _note Titre.txt` : gardée dans carnet.html seulement) et les vides. En tête du fichier, facultatif :
   `date:`, `chapeau:`, `# mot-clé, autre` ; lignes `> …` = exergue. Mêmes thèmes, mots-clés, recherche, pages et partage que les rappels ; adresse d'une note `?t=note_…`. `CARNET` / `TEXTES` dans index.html = rubrique affichée.
+- **« Le programme »** (`?programme=1`, bouton à côté de « Espace élève », `afficherProgramme`) : ce que nous croyons, la pureté, notre méthode. Texte tiré des écrits de l'auteur (ne rien inventer en doctrine) :
+  la note du Drive `_note Le programme.txt` (n'importe quel dossier de thème ; mêmes codes que les notes, retirée du carnet public) si elle existe, sinon `programme.txt` du dépôt.
 - `rappels.html` (première adresse) y renvoie. L'accueil connecté reste `accueil.html` (départ de l'application installée ; liens « Accueil » des pages connectées, jamais `index.html`).
 
 ## Organisation
