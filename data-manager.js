@@ -80,6 +80,43 @@ function chargerCouverture(url) {
     });
 }
 
+// LA couverture de livret (format A4), partout la même : en haut (4/5) la couleur du thème et le titre seul ;
+// en bas (1/5) logo + qiraat.fr / Kitab wa Hikmah / Édition. o = { titre, couleur, diese, classe, attributs }
+function couvertureLivret(o) {
+    function esc(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    var titre = (o.diese ? '#' : '') + (o.titre || '');
+    // Taille du titre (en % de la largeur) : le mot le plus long tient sur une ligne, un long titre reste dans le cadre
+    var mot = Math.max.apply(null, titre.split(/[\s-]+/).map(function(m) { return m.length; }));
+    var taille = Math.max(5, Math.min(18, 144 / Math.max(mot, 1), Math.sqrt(8500 / Math.max(titre.length, 1))));
+    return '<span class="couv-a4' + (o.classe ? ' ' + o.classe : '') + '" style="--c:' + esc(o.couleur || '#2d6a4f') + '"' + (o.attributs || '') + '>'
+        + '<span class="ca-haut"><span class="ca-titre" style="font-size:' + taille.toFixed(1) + 'cqw">' + (o.diese ? '<i>#</i>' : '') + esc(o.titre) + '</span></span>'
+        + '<span class="ca-pied"><span class="ca-site"><img src="/icones/logo.svg" alt="">qiraat.fr</span><span class="ca-nom">Kitab wa Hikmah</span><span class="ca-edition">Édition</span></span></span>';
+}
+// Pose l'image « couverture » du dossier (réponse de chargerCouverture) : couverture entière, ou illustration au-dessus du titre
+function poserCouverture(el, im) {
+    if (!im) return;
+    var img = document.createElement('img'); img.src = im.url; img.alt = '';
+    if (im.entiere) { el.classList.add('ca-entiere'); el.textContent = ''; el.appendChild(img); }
+    else { img.className = 'ca-image'; var h = el.querySelector('.ca-haut'); h.insertBefore(img, h.firstChild); }
+}
+(function() {
+    var s = document.createElement('style');
+    s.textContent = '.couv-a4{container-type:inline-size;display:flex;flex-direction:column;width:100%;aspect-ratio:210/297;box-sizing:border-box;overflow:hidden;text-align:center;'
+        + 'background:#fffdf8;box-shadow:0 1px 2px rgba(26,23,18,.12),0 6px 16px rgba(26,23,18,.14);-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+        + '.couv-a4 .ca-haut{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6cqw;padding:6cqw 8cqw;background:var(--c);border-bottom:.9cqw solid #c9a95c}'
+        + '.couv-a4 .ca-titre{font-family:"Cormorant SC",serif;font-weight:600;line-height:1.1;letter-spacing:.02em;color:#fbf6ea;text-wrap:balance}'
+        + '.couv-a4 .ca-titre i{font-style:normal;color:#e0c27a}'
+        + '.couv-a4 .ca-image{max-width:62cqw;max-height:62cqw;min-height:0;object-fit:contain;border:.5cqw solid #c9a95c}'
+        + '.couv-a4 .ca-pied{flex:0 0 20%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Cormorant SC",serif;line-height:1;white-space:nowrap}'
+        + '.couv-a4 .ca-site{display:flex;align-items:center;gap:1.4cqw;font-size:5cqw;font-weight:600;letter-spacing:.16em;color:#9a7b3c}'
+        + '.couv-a4 .ca-site img{width:6.4cqw;height:6.4cqw}'
+        + '.couv-a4 .ca-nom{font-size:9.6cqw;font-weight:600;letter-spacing:.04em;color:#2d6a4f;margin:.6cqw 0 1.6cqw}'
+        + '.couv-a4 .ca-edition{display:flex;align-items:center;gap:2.4cqw;font-size:4.4cqw;font-weight:600;letter-spacing:.24em;color:#9a7b3c}'
+        + '.couv-a4 .ca-edition::before,.couv-a4 .ca-edition::after{content:"";width:11cqw;border-top:.3cqw solid #c9a95c}'
+        + '.couv-a4.ca-entiere>img{width:100%;height:100%;object-fit:cover;display:block}';
+    document.head.insertBefore(s, document.head.firstChild);   // avant les feuilles des pages, qui peuvent l'ajuster
+})();
+
 // Compatibilité : il n'y a plus de comptes
 function getIdUtilisateur() { return 'visiteur'; }
 function estConnecte() { return false; }

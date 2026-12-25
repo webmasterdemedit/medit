@@ -16,7 +16,7 @@
        Le livret est découpé en vraies pages A4 par le script :
        chaque page porte son en-tête et son numéro.
        ============================================================ -->
-  <link rel="stylesheet" href="/page-livret.css?v=202612250927" />
+  <link rel="stylesheet" href="/page-livret.css?v=202612251056" />
 </head>
 <body>
 
@@ -36,11 +36,11 @@
   </div>
   <div id="mesure"></div>
 
-  <script src="/config.js?v=202612250927"></script>
-  <script src="/session.js?v=202612250927"></script>
-  <script src="/data-manager.js?v=202612250927"></script>
-  <script src="/qcf.js?v=202612250927"></script>
-  <script src="/impression.js?v=202612250927"></script>
+  <script src="/config.js?v=202612251056"></script>
+  <script src="/session.js?v=202612251056"></script>
+  <script src="/data-manager.js?v=202612251056"></script>
+  <script src="/qcf.js?v=202612251056"></script>
+  <script src="/impression.js?v=202612251056"></script>
 
   <script>
     // ============================================================
@@ -434,18 +434,9 @@
       var moisAnnee = derniere.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
       moisAnnee = moisAnnee.charAt(0).toUpperCase() + moisAnnee.slice(1);
 
-      // Sous-titre auto : liste des thèmes s'il y en a plusieurs, sinon le sous-titre du thème
       var listeThemes = [];
       textes.forEach(function(t) { if (listeThemes.indexOf(t.categorie) === -1) listeThemes.push(t.categorie); });
       var plusieurs = listeThemes.length > 1;
-      var sousTitreAutoHtml = plusieurs
-        ? listeThemes.map(function(x) { return '<span class="c-diese">#</span>' + esc(x); }).join(', ')
-        : window.THEME_SEUL ? esc(info.sousTitre || '') : '<span class="c-diese">#</span>' + esc(listeThemes[0]);
-      var titreHtml = (!plusieurs && !params_titrePerso() && window.THEME_SEUL ? '<span class="c-diese">#</span>' : '') + esc(cat);
-      var nc = window.NIVEAUX_CHOISIS || [];
-      var mentionNiveau = '';
-      if (nc.length === 1) mentionNiveau = 'Niveau ' + nc[0];
-      else if (nc.length > 1) mentionNiveau = 'Niveaux ' + nc.slice(0, -1).join(', ') + ' et ' + nc[nc.length - 1];
 
       // Parties du livret : par niveau (défaut) ou par thème (ordre=theme)
       var parNiveau = {}, niveaux = [];
@@ -468,29 +459,15 @@
       var texteNiveaux = nivListe.length === 1 ? 'Niveau ' + nivListe[0] : 'Niveaux ' + nivListe[0] + ' à ' + nivListe[nivListe.length - 1];
 
       // ---- 1. Première de couverture (titres générés automatiquement) ----
-      // Fond : la couleur du thème (vert de couverture), texte crème et doré,
-      // bande verticale comme sur le site : Kitab wa Hikmah · thème · niveaux
+      // Couverture commune du site (data-manager.js), ou l'image « couverture » du dossier
       document.documentElement.style.setProperty('--vert-couv', info.couleur || '#2d6a4f');
-      var bandeCouv = '<div class="c-bande"><span class="cb-signature"><img class="logo" src="/icones/logo.svg" alt="">Kitab wa Hikmah</span>'
-        + listeThemes.map(function(x) { return ' <span class="cb-sep">·</span> <span class="cb-theme">' + esc(x) + '</span>'; }).join('')
-        + ' <span class="cb-sep">·</span> <span class="cb-niveau">' + esc(mentionNiveau || texteNiveaux) + '</span></div>';
-      if (couverture && couverture.entiere) pageSimple('couv couv-image', '<img src="' + esc(couverture.url) + '" alt="">');
-      else pageSimple('couv', bandeCouv + '<div class="couv-cadre">'
-        + '<div><div class="c-auteur-haut">' + esc(AUTEUR) + '</div><div class="c-collection">' + esc(COLLECTION) + '</div></div>'
-        + '<div>'
-        +   '<div class="c-fleuron">❦</div>'
-        +   '<div class="c-titre">' + titreHtml + '</div>'
-        +   (sousTitreAutoHtml ? '<div class="c-sous-titre">' + sousTitreAutoHtml + '</div>' : '')
-        +   (couverture ? '<img class="c-image" src="' + esc(couverture.url) + '" alt="">' : '<div class="c-filet"></div>')
-        +   (mentionNiveau ? '<div class="c-niveaux-mention">' + esc(mentionNiveau) + '</div>' : '')
-        +   '<div class="c-niveaux">' + esc(serie) + '</div>'
-        + '</div>'
-        + '<div class="c-bas">' + esc(EDITEUR) + '</div>'
-        + '</div>');
+      COUVERTURE = { titre: cat, diese: !plusieurs && !params_titrePerso() && window.THEME_SEUL, couleur: info.couleur, image: couverture };
+      poserCouverture(pageSimple('couv', couvertureLivret(COUVERTURE)).firstChild, couverture);
 
       // ---- 2. Page blanche avec mentions légales ----
       pageSimple('mentions', '<div class="m-bloc">'
         + '<div><strong>' + esc(AUTEUR) + '</strong> — <em>' + esc(cat) + '</em></div>'
+        + '<div>' + esc(texteNiveaux) + ' · ' + esc(serie) + '</div>'
         + '<div>' + esc(COLLECTION) + '</div>'
         + '<div>© ' + esc(EDITEUR) + ', ' + derniere.getFullYear() + '. Tous droits réservés.</div>'
         + '<div>ISBN : ………………………………</div>'
@@ -705,6 +682,7 @@
       document.getElementById('prixBarre').textContent = euros(COMMANDE.prix);
       document.getElementById('btnCommander').hidden = false;
     }
+    var COUVERTURE = null;   // couverture du livret affiché, reprise dans la fenêtre de commande
     function ouvrirCommande() {
       var c = (window.CONFIG && CONFIG.COMMANDE) || {};
       var titre = document.getElementById('barreTitre').textContent;
@@ -713,7 +691,7 @@
       f.innerHTML = '<div class="fc-boite" role="dialog" aria-label="Commander le livret">'
         + '<button class="fc-fermer" onclick="fermerCommande()" title="Fermer">×</button>'
         + '<div class="fc-produit">'
-        +   '<div class="fc-couv"><small>Kitab wa Hikmah</small><i>❦</i><b>' + esc(titre) + '</b><small>W. Khan</small></div>'
+        +   '<div class="fc-couv">' + couvertureLivret(COUVERTURE) + '</div>'
         +   '<div class="fc-infos">'
         +     '<div class="fc-sur">Livret imprimé</div><h2>' + esc(titre) + '</h2>'
         +     '<div class="fc-auteur">par W. Khan · Kitab wa Hikmah</div>'
@@ -738,6 +716,7 @@
         + '</form></div>';
       f.onclick = function(e) { if (e.target === f) fermerCommande(); };
       majPrixCommande();
+      poserCouverture(f.querySelector('.couv-a4'), COUVERTURE.image);
       f.classList.add('ouverte');
     }
     function fermerCommande() { var f = document.getElementById('fenCommande'); if (f) f.classList.remove('ouverte'); }

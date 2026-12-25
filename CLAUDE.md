@@ -24,7 +24,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   page sont limités par `html[data-page="…"]` (chaque page a `data-page` sur `<html>`).
   Exception : `page-livret.css` (mise en page d'impression du livret).
 - Pied de page du site (header.html, `.pied-site`) : ❧, verset 62:2 « يُعَلِّمُهُمُ ٱلْكِتَٰبَ وَٱلْحِكْمَةَ » (arabe doré + traduction), © Kitab wa Hikmah.
-- **Logo** `icones/logo.svg` (rosace redessinée d'après l'image de l'auteur) : toujours juste avant « qiraat.fr », en petit (blog, connexion, inscription, accueil, lettre de l'espace) ; dans toutes les bandes (accueil, texte, espace élève, couverture du livret) ; à l'impression, en vert très clair (`styleLogo` dans impression.js : si le logo change, refaire aussi cette copie).
+- **Logo** `icones/logo.svg` (rosace redessinée d'après l'image de l'auteur) : toujours juste avant « qiraat.fr », en petit (blog, connexion, inscription, accueil, lettre de l'espace) ; dans toutes les bandes (accueil, texte, espace élève), au bas des couvertures ; à l'impression, en vert très clair (`styleLogo` dans impression.js : si le logo change, refaire aussi cette copie).
 - `header.html` : chargé par toutes les pages (dans `<head>`). Contient le
   « site simple » : menus au survol des bords, bande, pied de page, navigation.
 - **Application installable** (Chrome/Edge « Installer Kitab wa Hikmah », le site reste consultable dans tout navigateur) :
@@ -94,10 +94,10 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - Lettrine sauf si le texte commence en arabe, par une citation (« " [ ( au début) ou par une ligne surtout en arabe (ex. source puis verset) ; paragraphe tout en arabe écrit
   de droite à gauche, interligne 2,3 et espace .7em avant le français, à l'écran et à l'impression (`p-arabe-imp` dans impression.js, accord donné : aussi de droite à gauche, dernière ligne à droite) (classe `p-arabe`, **pas** d'attribut `dir`, une règle
   globale `[dir="rtl"]` existe) ; source `[...]` placée en haut du paragraphe.
-- **Couverture de livret commune** (`htmlCouv` + `remplirCouvertures` dans header.html, `.couv-a4` dans site.css) : format A4,
-  papier crème, bandeau « Kitab wa Hikmah » à la couleur du thème + filet doré, liseré à gauche, carré de **la 1re image des 4 premiers posts
-  du thème** (lignes `img:`, ordre des chapitres ; s'il en manque, les autres images des posts ; 1 à 3 images : disposition adaptée ; aucune : ornement ❦), #Thème,
-  nombre de chapitres ou niveau, « W. Khan ». Utilisée en fin de texte et dans « Les livrets » de l'accueil.
+- **Couverture de livret commune** (`couvertureLivret`, `poserCouverture` et leurs styles `.couv-a4` dans data-manager.js : un seul endroit, écran et impression) : format A4,
+  **haut 4/5** à la couleur du thème, **le titre seul**, en grand (taille selon sa longueur ; # doré pour un thème) ; filet doré ; **bas 1/5** : rosace + « qiraat.fr », « Kitab wa Hikmah », « Édition ».
+  Plus d'images des textes, ni d'auteur, ni de chapitres sur la couverture (demandé). La même partout : accueil, thème, livret, fin de texte, espace élève (`miniCouv`), livret imprimé et fenêtre de commande.
+  Seule exception : une image « couverture » mise dans le dossier (voir Livrets). `htmlCouv` + `remplirCouvertures` (header.html) l'appellent pour les pages du site.
 - Fin de chaque texte : bloc « ce texte est extrait du livret #Thème » (mini
   couverture A4, description, chapitres/niveaux, bouton). Liens de commande
   (Amazon) par thème dans `config.js` → `LIVRETS_COMMANDE` ; sans lien :
@@ -143,8 +143,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - Bouton « Imprimer sans en-tête » :
   option `sansEntete` de genererImpression : ni ligne Nom/Classe/Date, ni temps, ni note ; thème · niveau · n° · titre sur une ligne.
 - Échap ferme les fenêtres d'impression (`#boiteImpression`).
-- Livret (`creer-livret.html` → `livret.html`, lien « Composer un livret » sous les articles) : couvertures (1re et 4e) au vert du thème (`couleur` du Sheet),
-  texte crème et doré, bande verticale comme sur le site.
+- Livret (`creer-livret.html` → `livret.html`, lien « Composer un livret » sous les articles) : 1re de couverture commune (voir plus haut), 4e à la couleur du thème (`couleur` du Sheet), texte crème et doré ; niveaux et dates de la série sur la page des mentions.
   Composer : thèmes + niveaux, **Organisation** par niveau (défaut) ou **par thème** (`ordre=theme` : une partie par thème, niveaux dans l'ordre),
   puis liste des textes à décocher un par un (`sans=id,id`). Les deux pages lisent la liste complète (`tousNiveaux`) puis, pour un texte à plusieurs niveaux, ne gardent que le plus haut (`plusHautNiveau`, pas de doublon, toujours) ; textes au tag `examen` jamais dans un livret ; dans la liste de creer-livret, « existe en niveaux 1, 2, 3 » pour les textes à plusieurs niveaux.
 - **Commander le livret** (livret.html, bouton vert « Commander · prix » à côté d'Imprimer, une fois le livret prêt) : fenêtre façon
@@ -259,8 +258,8 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - Outils communs dans data-manager.js : `cleLivret` (« Thème » ou « Thème//Livret »), `groupesLivrets`, `comparerLivrets` (ordre des noms, hors livret à la fin).
   Même texte à plusieurs niveaux = même thème + **même livret** + même titre.
 - **Couverture** = image `couverture` (ou `cover`) du dossier du livret (ou du thème sans livret) : au format A4 en hauteur → couverture entière telle quelle ;
-  autre format → illustration du cadre, titre écrit par le site ; aucune → couverture composée (images des textes). `couvertureDossier`, `chargerCouverture`
-  (data-manager.js), `remplirCouvertures` ; aussi en 1re page du livret imprimé (`.couv-image`). Données : colonne N « Livrets » de Thèmes (`livrets: [{nom, couverture}]`).
+  autre format → illustration au-dessus du titre, avec le bas commun ; aucune → couverture commune (titre seul). `couvertureDossier`, `chargerCouverture`, `poserCouverture`
+  (data-manager.js) ; aussi en 1re page du livret imprimé. Données : colonne N « Livrets » de Thèmes (`livrets: [{nom, couverture}]`).
 - thème.html : les couvertures des livrets, cliquables, **sans leurs chapitres**, puis « Autres textes » ; **page d'un livret** = `thème.html?cat=…&livret=…`
   (`lienPageLivret` : couverture, Commander/Feuilleter, chapitres). livret.html = le livret à feuilleter/imprimer. Page texte : bande thème · livret,
   menu et flèches limités au livret, couverture du livret en bas (aucune pour un texte hors livret d'un thème divisé). Accueil : une couverture par livret → sa page.
@@ -442,7 +441,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   7 prochains jours, puis examens et réunion (dans les 60 jours) et prochaines vacances ; jours et heures lus dans `classe.horaires` ; caché si le script ne renvoie pas `agenda`.
   **Ordre** : jour, **à faire** (`.a-faire` : cadres pleins, « À rendre » vert et « À lire, à réviser » doré, volontairement plus voyants que le reste), **Mes livrets** en pleine largeur
   (n/total, barre, numéros, 3 dernières appréciations), puis « Mon relevé de notes · textes » avec « Mes textes » juste dessous (même colonne).
-  Petite couverture (`miniCouv`, `poserCouvertures`) à gauche du livret (84 px) et de chaque ligne à rendre / à lire (34 px) : image « couverture » du dossier, sinon couverture dessinée ; les cadres gardent leur taille.
+  Petite couverture (`miniCouv`, `poserCouvertures`) à gauche du livret (84 px) et de chaque ligne à rendre / à lire (34 px) : image « couverture » du dossier, sinon la couverture commune ; les cadres gardent leur taille.
   **À lire, à réviser** (`afficherALire`, bouton « Lire / Réviser le chapitre ») : chapitre de livret en cours, jamais « À rendre » ni bouton d'envoi (« À réviser » pour un chapitre `05.1`).
   **À rendre** (`afficherARendre`) : fiches sans note, hors livret ; « Rendu, en attente de correction » = note `R`. Bouton « Envoyer mon devoir » (`ouvrirDevoir`) : photo (téléphone) ou fichiers
   (photo, PDF, Word ; 6 max, 20 Mo ; photos réduites à 1800 px), message facultatif → POST `action=envoyerDevoir` (Code.gs `doPost`) : fichiers privés dans Mon Drive > « Devoirs rendus - Kitab wa Hikmah » > classe > élève

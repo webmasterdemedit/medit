@@ -5,9 +5,9 @@
 <link rel="apple-touch-icon" href="/icones/icone-192.png" />
 <script>
   // Application installable (Chrome / Edge : « Installer qiraat.fr ») + pages consultables sans internet
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js?v=202612250927', { scope: '/' }).catch(function() {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js?v=202612251056', { scope: '/' }).catch(function() {});
 </script>
-<link rel="stylesheet" href="/site.css?v=202612250927" />
+<link rel="stylesheet" href="/site.css?v=202612251056" />
 
 <script>
   // Site simplifié : tout le site est épuré (pas d'en-tête, menus au survol des bords).
@@ -31,7 +31,7 @@
     window._stockageBloque = true;
   })();
 </script>
-<script src="/session.js?v=202612250927"></script>
+<script src="/session.js?v=202612251056"></script>
 <script>
   (function() {
     try {
@@ -72,8 +72,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/config.js?v=202612250927'))
-    .then(function() { return window.DataManager ? null : chargerScript('/data-manager.js?v=202612250927'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/config.js?v=202612251056'))
+    .then(function() { return window.DataManager ? null : chargerScript('/data-manager.js?v=202612251056'); });
 }
 
 
@@ -913,36 +913,12 @@ document.addEventListener('keydown', function(e) {
   else if (k === 's') { e.preventDefault(); imprimerTexteComplet(true); }
 });
 
-// ---- Couverture de livret (format A4) : bandeau couleur du thème, 4 images du thème en carré, titre ----
-// htmlCouv({ titre, couleur, haut, bas, cat, livret }) → <span class="couv-a4"> ; remplirCouvertures() pose ensuite les images.
+// ---- Couverture de livret : dessin commun dans data-manager.js (couvertureLivret) ----
+// htmlCouv({ titre, couleur, cat, livret }) ; remplirCouvertures() pose ensuite l'image « couverture » du dossier, s'il y en a une.
 function htmlCouv(o) {
   function attr(x) { return echapSom(x).replace(/"/g, '&quot;'); }
-  return '<span class="couv-a4" style="--c:' + (o.couleur || '#2d6a4f') + '"' + (o.cat ? ' data-couv-cat="' + attr(o.cat) + '"' : '') + (o.livret ? ' data-couv-livret="' + attr(o.livret) + '"' : '') + '>'
-    + '<span class="ca-bande">' + echapSom(o.haut || 'Kitab wa Hikmah') + '</span>'
-    + '<span class="ca-mosaique"><span class="ca-orn">❦</span></span>'
-    + '<span class="ca-titre">' + (o.cat && !o.livret ? '<i>#</i>' : '') + echapSom(o.titre || '') + '</span>'
-    + (o.bas ? '<span class="ca-bas">' + echapSom(o.bas) + '</span>' : '')
-    + '<span class="ca-pied">W. Khan</span></span>';
-}
-// Sans image « couverture » dans le dossier : la 1re image des premiers posts du thème (ordre des chapitres)
-function imagesCouverture(cat, livret) {
-  return assurerDataManager().then(function() { return DataManager.charger(); }).then(function(d) {
-    var textes = trierDansCategorie(((d && (d.tousLesTextes || d.textes)) || []).filter(function(t) { return t.categorie === cat && (!livret || t.livret === livret); }));
-    // La 1re image de chaque post (dans l'ordre des chapitres), puis les autres images s'il en manque
-    var premieres = [], autres = [];
-    textes.forEach(function(t) {
-      var k = 0;
-      String(t.contenu || '').replace(/(?:^|[\s|])img:([^:\s|]+)/gim, function(m, n) { (k++ ? autres : premieres).push(n); return m; });
-    });
-    var noms = [];
-    premieres.concat(autres).forEach(function(n) { if (noms.indexOf(n) === -1) noms.push(n); });
-    if (!noms.length || typeof chargerImagesTheme !== 'function') return [];
-    return chargerImagesTheme(cat).then(function(map) {
-      var urls = [];
-      noms.forEach(function(n) { var u = map && map[n]; if (u && urls.indexOf(u) === -1 && urls.length < 4) urls.push(u); });
-      return urls;
-    });
-  }).catch(function() { return []; });
+  return couvertureLivret({ titre: o.titre, couleur: o.couleur, diese: o.cat && !o.livret,
+    attributs: (o.cat ? ' data-couv-cat="' + attr(o.cat) + '"' : '') + (o.livret ? ' data-couv-livret="' + attr(o.livret) + '"' : '') });
 }
 // Page d'un livret (couverture et chapitres) ; adresse pour le feuilleter et lien de commande (CONFIG.LIVRETS_COMMANDE : « Thème » ou « Thème//Livret »)
 function lienPageLivret(cat, livret) {
@@ -960,16 +936,7 @@ function remplirCouvertures(racine) {
     var cat = c.getAttribute('data-couv-cat'), livret = c.getAttribute('data-couv-livret');
     assurerDataManager().then(function() { return DataManager.charger(); }).then(function(d) {
       return chargerCouverture(couvertureDossier(d && d.themes, cat, livret));
-    }).catch(function() { return null; }).then(function(im) {
-      // Image « couverture » du dossier : au format A4 elle est la couverture entière, sinon l'illustration du cadre
-      if (im && im.entiere) { c.classList.add('ca-entiere'); c.innerHTML = '<img src="' + echapSom(im.url) + '" alt="">'; return null; }
-      return im ? [im.url] : imagesCouverture(cat, livret);
-    }).then(function(urls) {
-      if (!urls || !urls.length) return;
-      var m = c.querySelector('.ca-mosaique');
-      m.className = 'ca-mosaique n' + urls.length;
-      m.innerHTML = urls.map(function(u) { return '<img src="' + u + '" alt="" loading="lazy">'; }).join('');
-    });
+    }).then(function(im) { poserCouverture(c, im); }).catch(function() {});
   });
 }
 
@@ -997,11 +964,10 @@ function afficherBlocLivret() {
     bloc = document.createElement('section'); bloc.id = 'blocLivret'; bloc.className = 'bloc-livret';
     cont.parentNode.insertBefore(bloc, cont.nextSibling);
   }
-  bloc.style.setProperty('--vert-couv', info.couleur || '#2d6a4f');
   bloc.innerHTML = '<div class="bl-entete">ce texte est extrait du livret</div>'
     + '<div class="bl-corps">'
     +   '<a class="bl-couv" href="' + (lien || (livret ? lienPageLivret(cat, livret) : feuilleter)) + '"' + (lien ? ' target="_blank" rel="noopener"' : '') + '>'
-    +     htmlCouv({ cat: cat, livret: livret, titre: livret || cat, couleur: info.couleur, bas: livret ? '#' + cat : txtNiv })
+    +     htmlCouv({ cat: cat, livret: livret, titre: livret || cat, couleur: info.couleur })
     +   '</a>'
     +   '<div class="bl-texte">'
     +     '<div class="bl-titre">' + (livret ? '' : '<span class="d">#</span>') + echapSom(livret || cat) + '</div>'
