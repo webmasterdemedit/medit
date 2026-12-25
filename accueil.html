@@ -11,7 +11,7 @@
 
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612250922', false);
+    xhr.open('GET', '/header.html?v=202612250927', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) {
@@ -104,8 +104,8 @@
 
   </template>
 
-  <script src="/config.js?v=202612250922"></script>
-  <script src="/data-manager.js?v=202612250922"></script>
+  <script src="/config.js?v=202612250927"></script>
+  <script src="/data-manager.js?v=202612250927"></script>
 
   <script>
   (function() {
@@ -188,18 +188,13 @@
     var themesInfo = {};
     function couleurTheme(nom, i) { var t = themesInfo[nom]; return (t && t.couleur && t.couleur !== '#2d6a4f' ? t.couleur : PALETTE[i % PALETTE.length]); }
 
-    // En-têtes des deux parties
-    var TETES = {
-      rappel: '<header class="acc-partie-tete"><div class="acc-fleuron">❦</div><h2>Rappels</h2>'
-        + '<p class="acc-partie-sous">Ce que je me rappelle d\'abord à moi-même, et à qui voudra l\'entendre.</p>'
-        + '<p class="acc-partie-ex">« Et rappelle, car le rappel profite aux croyants. » <span>Coran, Adh-Dhâriyât 51:55</span></p></header>',
-      cours: '<header class="acc-partie-tete"><div class="acc-fleuron">❦</div><h2>Les cours</h2>'
-        + '<p class="acc-partie-sous">Leçons, exercices et fiches de la classe, thème après thème.</p></header>'
-    };
+    // En-tête de la partie « Les cours » (les rappels commencent directement par « Le dernier rappel »)
+    var TETE_COURS = '<header class="acc-partie-tete"><div class="acc-fleuron">❦</div><h2>Les cours</h2>'
+        + '<p class="acc-partie-sous">Leçons, exercices et fiches de la classe, thème après thème.</p></header>';
 
     function remplirPartie(sec, genre, tous) {
     var filtre = '';
-    sec.innerHTML = TETES[genre] + document.getElementById('accGabarit').innerHTML;
+    sec.innerHTML = (genre === 'rappel' ? '' : TETE_COURS) + document.getElementById('accGabarit').innerHTML;
     sec.querySelectorAll('[data-seul]').forEach(function(e) { if (e.getAttribute('data-seul') !== genre) e.remove(); });
     function $(id) { return sec.querySelector('[data-id="' + id + '"]'); }
     if (genre === 'rappel') {

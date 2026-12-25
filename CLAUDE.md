@@ -103,7 +103,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   (Amazon) par thème dans `config.js` → `LIVRETS_COMMANDE` ; sans lien :
   « Feuilleter le livret » (`livret.html?cat=…`).
 - **Accueil en deux parties** (`remplirPartie`, gabarit `<template id="accGabarit">`) : d'abord **« Rappels »** (textes `genre` = rappel : dossier RAPPELS du Drive,
-  colonne AE de Textes / M de Thèmes, renvoyée par Code.gs), grand titre vert, phrase d'auteur + verset 51:55, « Le dernier rappel » en tête comme une page de livre,
+  colonne AE de Textes / M de Thèmes, renvoyée par Code.gs), sans titre ni phrase (retirés à la demande), « Le dernier rappel » directement en tête comme une page de livre,
   puis tous les cadres calculés sur les rappels seuls (éphéméride et vocable seulement ici) ; ensuite **« Les cours »** (tout le reste), mêmes cadres. Sans rappel, la partie est masquée. Dans les rappels, le cadre « Les livrets » devient « Les thèmes » (nuage comme thèmes.html, liens vers thème.html) ; livrets seulement dans les cours ; plus de cadre « Les thèmes · où j'en suis » (retiré des deux parties) ; tout en bas, bouton « Commander un livret » → creer-livret.html.
 - **Accueil = `accueil.html`** (réservé aux personnes connectées ; l'ancienne adresse `textes.html` y renvoie ; `data-page="accueil"`) : bande verte fixe à gauche (seulement « Kitab wa Hikmah » ; menu Accueil · Thèmes · Textes en haut, hors bande, comme ailleurs),
   Deux cadres d'images en fondu (#accDiapo1 colonne droite, #accDiapo2 rangée du bas) : images tirées des lignes `img:` des textes via chargerImagesTheme, changent toutes les ~2 s ; clic = ouvre le texte ; cadres masqués s'il n'y a aucune image.
