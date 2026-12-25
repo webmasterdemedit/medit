@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — qiraat.fr</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/config.js?v=202612251402"></script>
-  <script src="/session.js?v=202612251402"></script>
-  <script src="/data-manager.js?v=202612251402"></script>
+  <script src="/config.js?v=202612251425"></script>
+  <script src="/session.js?v=202612251425"></script>
+  <script src="/data-manager.js?v=202612251425"></script>
   <style>
     :root { --vert: #2d6a4f; --vert-f: #1f4d39; --or: #9a7b3c; --or-c: #e0c27a; --encre: #1a1712; --doux: #7a705f; --filet: #d9d2c3;
       --rouge-p: #f2d3cb; --rouge: #b5503c; --gris-p: #f0ebe0; }
@@ -458,11 +458,12 @@
       return '<button class="lien-texte" onclick="ouvrirTexte(\'' + esc(encodeURIComponent(id)) + '\')" title="Lire le texte et faire les exercices">' + esc(libelle) + '</button>';
     }
 
-    // Petite couverture : image « couverture » du dossier (entière au format A4, sinon illustration), sans image couverture dessinée
+    // Petite couverture d'un livret : image « couverture » du dossier (entière au format A4, sinon illustration), sinon couverture dessinée ; un thème n'en a pas
     var COUVS = {};
     function miniCouv(cat, livret) {
-      var i = infosDossier(THEMES, cat, livret);
-      return couvertureLivret({ titre: livret || cat || '', titreArabe: i.titreArabe, sousTitre: i.sousTitre, couleur: couleurDuTheme(THEMES, cat), classe: 'mini-couv', attributs: ' aria-hidden="true" data-url="' + esc(couvertureDossier(THEMES, cat, livret)) + '"' });
+      if (!livret) return '';
+      var i = infosLivret(THEMES, cat, livret);
+      return couvertureLivret(Object.assign({}, i, { titre: livret, couleur: couleurDuLivret(THEMES, cat, livret), classe: 'mini-couv', attributs: ' aria-hidden="true" data-url="' + esc(i.couverture) + '"' }));
     }
     function miniCouvFiche(e) {
       var t = TEXTES.filter(function(t) { return String(t.id) === String(e.texteId); })[0];
@@ -482,7 +483,7 @@
       a = a.split('//'); b = b.split('//');
       return a[0].localeCompare(b[0], 'fr') || comparerLivrets(a[1], b[1]);
     }
-    function nomTheme(k) { k = k.split('//'); return esc(k[0]) + (k[1] ? '<em class="nom-livret">' + esc(k[1]) + '</em>' : ''); }
+    function nomTheme(k) { k = k.split('//'); return dieseTheme(THEMES, k[0]) + esc(k[0]) + (k[1] ? '<em class="nom-livret">' + esc(k[1]) + '</em>' : ''); }
 
     // Les textes donnés à cet élève (ses fiches), par thème et par livret ; une ligne par texte, un lien par niveau
     function afficherMesTextes() {
@@ -550,7 +551,7 @@
       $('cadreARendre').hidden = !suivis.length && !envoiPossible();
       $('nbARendre').textContent = l.length || '';
       $('aRendre').innerHTML = (l.length ? l.map(function(e) {
-        return '<div class="ar-ligne">' + miniCouvFiche(e) + '<div>' + lienTexte(e.texteId, sansNum(e.titre)) + '<small>' + esc((e.theme ? e.theme + ' · ' : '') + depuis(e.date)) + '</small></div>' + btnDevoir(e) + '</div>';
+        return '<div class="ar-ligne">' + miniCouvFiche(e) + '<div>' + lienTexte(e.texteId, sansNum(e.titre)) + '<small>' + dieseTheme(THEMES, e.theme) + esc((e.theme ? e.theme + ' · ' : '') + depuis(e.date)) + '</small></div>' + btnDevoir(e) + '</div>';
       }).join('') : '<p class="vide">Tout est rendu, bravo !</p>')
         + '<div class="ar-pied"><p class="ar-rendus">' + (r.length ? 'Rendu, en attente de correction : ' + r.map(function(e) { return esc(sansNum(e.titre)); }).join(' · ') : '') + '</p>' + btnDevoir(null, true) + '</div>';
     }

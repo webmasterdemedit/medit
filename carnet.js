@@ -250,7 +250,7 @@
       +   '<div class="a-rubrique">'
       +     (a.numero ? '<span class="a-numero">Note n°' + a.numero + '</span>' : '')
       +     (a.numero && (a.theme || o.theme) ? '<span class="a-sep"> · </span>' : '')
-      +     ((a.theme || o.theme) ? '<a class="a-theme k-theme" href="/thème.html?cat=' + encodeURIComponent(a.theme || o.theme) + '">' + esc(a.theme || o.theme) + '</a>' : '')
+      +     ((a.theme || o.theme) ? '<a class="a-theme k-theme" href="/thème.html?cat=' + encodeURIComponent(a.theme || o.theme) + '">' + dieseTheme(DataManager.getThemes(), a.theme || o.theme) + esc(a.theme || o.theme) + '</a>' : '')
       +   '</div>'
       +   '<h1>' + esc(a.titre) + '</h1>'
       +   (meta.length ? '<div class="a-meta">' + meta.map(esc).join(' · ') + '</div>' : '')
@@ -366,7 +366,7 @@
 
     var filtre = '';
     var hFiltres = '<div class="cp-filtres"><button class="cp-filtre actif" data-t="">toutes les notes</button>'
-      + themes.map(function(t) { return '<button class="cp-filtre" data-t="' + esc(t) + '">' + esc(t) + '</button>'; }).join('')
+      + themes.map(function(t) { return '<button class="cp-filtre" data-t="' + esc(t) + '">' + dieseTheme(DataManager.getThemes(), t) + esc(t) + '</button>'; }).join('')
       + '</div><div class="cp-liste"></div>';
     conteneur.innerHTML = hFiltres;
     var liste = conteneur.querySelector('.cp-liste');
@@ -385,7 +385,7 @@
           +   (n.date ? '<span class="cp-date">' + esc(formaterDate(n.date)) + '</span>' : '')
           + '</div>'
           + '<div class="cp-droite">'
-          +   (n.theme ? '<div class="cp-theme k-theme">' + esc(n.theme) + '</div>' : '')
+          +   (n.theme ? '<div class="cp-theme k-theme">' + dieseTheme(DataManager.getThemes(), n.theme) + esc(n.theme) + '</div>' : '')
           +   '<h3 class="cp-titre">' + esc(n.titre) + '</h3>'
           +   (n.chapeau ? '<div class="cp-chapeau">' + esc(n.chapeau) + '</div>' : '')
           +   '<span class="cp-lire">Lire la note →</span>'

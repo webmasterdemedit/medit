@@ -46,7 +46,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - Couleurs reprises d'`impression.js` : encre `#1a1712`, vert thème `#2d6a4f`,
   doré `#9a7b3c`, gris-brun `#7a705f`. Mêmes couleurs pour les mêmes éléments.
 - Classes communes : `k-titre`, `k-sous-titre`, `k-theme` (Thème, petites
-  capitales vertes ; **jamais de # devant un thème**, le # est réservé aux mots-clés, demandé), `k-tag` (#mot, italique, pastille fine), `k-grand`,
+  capitales vertes ; **# doré devant un thème sans livret seulement** (`dieseTheme`), jamais devant un thème divisé en livrets ni un livret, demandé ; blog : toujours #), `k-tag` (#mot, italique, pastille fine), `k-grand`,
   `k-section`, `k-ligne`, `k-btn`, `k-onglet`, `k-vide`, `k-page`.
 - Fonds : blanc / sépia / sombre (bouton ☾, `localStorage.lecture_fond`).
   En sépia et sombre : marge gauche du texte en vert, bande en doré ;
@@ -96,12 +96,13 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   globale `[dir="rtl"]` existe) ; source `[...]` placée en haut du paragraphe.
 - **Couverture de livret commune** (`couvertureLivret`, `poserCouverture`, `SIGNATURE_COUV` et leurs styles dans data-manager.js : un seul endroit, écran et impression) : format A4,
   **sur le modèle de la couverture « Méthode Madaniyya »** (demandé) : papier crème à arabesques pâles (`illustrations/motif-couverture.svg`, dessiné par `outils/motif-couverture/generer.py`),
-  une bande à la couleur du thème de chaque côté (`.couv-papier`), titre en gras EB Garamond à la couleur du thème (taille selon sa longueur), titre arabe au-dessus et sous-titre doré dessous s'ils existent (`infosDossier`, voir infos.txt),
-  en bas petite signature sans fond : rosace, puis « qiraat.fr / Kitab wa Hikmah / Édition » (à peine plus grande que « Rawdat ul-Atfal »). Jamais d'images des textes, ni d'auteur, ni de chapitres.
-  La même partout : accueil, thème, livret, fin de texte, espace élève (`miniCouv`), livret imprimé et fenêtre de commande ; **4e de couverture** du livret : toute à la couleur des bandes, texte crème, même signature (si le dossier a sa couverture A4 : couleur lue sur sa bande de gauche, `couleurBandes` dans livret.html).
-  **Couleur** (`couleurDuTheme`, data-manager.js ; couvertures et accueil) : `couleur:` d'infos.txt, sinon une des 10 couleurs `COULEURS_THEMES` selon la place du thème dans la feuille.
+  une bande à la couleur du thème de chaque côté (`.couv-papier`), titre en gras EB Garamond à la couleur du thème (taille selon sa longueur), au-dessus l'image « calligraphie » du dossier, sinon le titre arabe, et sous-titre doré dessous (`infosLivret`, voir infos.txt),
+  en bas petite signature sans fond : rosace, puis « Kitab wa Hikmah / Édition » (à peine plus grande que « Rawdat ul-Atfal »). Jamais d'images des textes, ni d'auteur, ni de chapitres.
+  La même partout : accueil, thème, livret, fin de texte, espace élève (`miniCouv`), livret imprimé et fenêtre de commande ; **Seuls les livrets (sous-dossiers) ont une couverture** (demandé) ; un thème sans livret n'a que son nom à sa couleur (`.couleur-theme`, `--ct`) ; livret imprimé d'un thème entier ou d'un choix de textes : page de titre blanche (`simple`), sans 4e.
+  **4e de couverture** (modèle Rawdat ul-Atfal) : toute à la couleur des bandes, signature, 145 rue Gabriel Péri 93200 Saint-Denis, qiraat.fr (sans www : pas de certificat), mention du droit d'auteur (`ADRESSE`, `SITE` dans livret.html) ; si le dossier a sa couverture A4 : couleur lue sur sa bande de gauche (`couleurBandes`).
+  **Couleur** (`couleurDuTheme`, data-manager.js ; couvertures et accueil) : `couleur:` d'infos.txt, sinon une des 10 couleurs `COULEURS_THEMES` selon la place du thème dans la feuille ; un livret prend celle de son thème ou la `couleur:` de son infos.txt (`couleurDuLivret`).
   Image « couverture » mise dans le dossier : voir Livrets. `htmlCouv` + `remplirCouvertures` (header.html) l'appellent pour les pages du site.
-- Fin de chaque texte : bloc « ce texte est extrait du livret Thème » (mini
+- Fin de chaque texte : bloc « ce texte est extrait du livret » (thème sans livret : « ce texte fait partie du thème », sans couverture ; mini
   couverture A4, description, chapitres/niveaux, bouton). Liens de commande
   (Amazon) par thème dans `config.js` → `LIVRETS_COMMANDE` ; sans lien :
   « Feuilleter le livret » (`livret.html?cat=…`).
@@ -114,7 +115,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   collant en grand écran) ; à droite : Ces 7 derniers jours (nombre, proportion par thème, liste), En chiffres (textes, thèmes,
   mots, questions, jours d'écriture, mois), Éphéméride (date + citation du jour, Coran/hadiths, liste `CITATIONS`),
   Vocable du jour (`VOCABLES`), Par niveau ; en bas : Le chemin d'écriture (16 semaines + repères), Mois par mois, À la une,
-  **Les livrets** (une couverture par thème → Feuilleter, ou Commander si `LIVRETS_COMMANDE` ; puis `CONFIG.LIVRETS_PUBLIES` = livrets publiés ailleurs {titre, sous, lien, couleur}),
+  **Les livrets** (une couverture par livret, puis les thèmes sans livret en noms colorés → Voir le livret, ou Commander si `LIVRETS_COMMANDE` ; puis `CONFIG.LIVRETS_PUBLIES` = livrets publiés ailleurs {titre, sous, lien, couleur}),
   Les thèmes (nombre, niveaux, dernier texte). Styles `.acc-*` dans site.css. **Téléphone / fenêtre < 900 px** (fin de site.css) : une colonne, bande verte en haut à l'horizontale, pas de zoom, `.acc-page` min-width 0 (body en flex : sinon débordement), filtres thème sur une ligne qui défile, livrets 2 par ligne.
 
 ## Impression (impression.js)
@@ -256,21 +257,21 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 ## Livrets (dossiers d'un thème)
 
 - **Un dossier rangé dans un dossier de thème = un livret** (son nom = celui du dossier) ; un seul étage ; dossier contenant « _ » ignoré
-  (ex. `_recherches`) ; les fichiers laissés dans le thème = « hors livret ». Un thème sans dossier marche comme avant (thème entier = livret).
+  (ex. `_recherches`) ; les fichiers laissés dans le thème = « hors livret ». Un thème sans dossier n'a ni livret ni couverture.
   Champ `livret` de chaque texte (colonne AF de Textes). RAPPELS / COURS : leurs dossiers sont des thèmes, pas des livrets.
 - Outils communs dans data-manager.js : `cleLivret` (« Thème » ou « Thème//Livret »), `groupesLivrets`, `comparerLivrets` (ordre des noms, hors livret à la fin).
   Même texte à plusieurs niveaux = même thème + **même livret** + même titre.
-- **Couverture** = image `couverture` (ou `cover`) du dossier du livret (ou du thème sans livret) : au format A4 en hauteur → couverture entière telle quelle ;
-  autre format → titre en haut, image dessous, à la place et à la taille de celle de la Méthode Madaniyya (54 % × 30 % de la page) ; aucune → couverture commune (titre seul). `couvertureDossier`, `chargerCouverture`, `poserCouverture`
+- **Couverture** = image `couverture` (ou `cover`) du dossier du livret (l'image `couverture` d'un thème = petite image ronde sur sa page) : au format A4 en hauteur → couverture entière telle quelle ;
+  autre format → titre en haut, image dessous, à la place et à la taille de celle de la Méthode Madaniyya (54 % × 30 % de la page) ; aucune → couverture commune (titre seul). `chargerCouverture`, `poserCouverture`
   (data-manager.js) ; aussi en 1re page du livret imprimé. Données : colonne N « Livrets » de Thèmes (`livrets: [{nom, couverture}]`).
-- **`infos.txt`** (dossier d'un thème ou d'un livret, lu par « th gs » V5, `lireFichierInfos`) : `sous-titre:` et `titre-arabe:` (couverture) ; pour un thème aussi `couleur:`, `description:`, `date:`, `auteur:`.
-  Livrets de la colonne N : `{nom, couverture, sousTitre, titreArabe}` ; nom vide = titre arabe du thème lui-même. Code.gs inchangé.
+- **`infos.txt`** (lu par « th gs » V6, `lireFichierInfos`) : livret = `sous-titre:`, `titre-arabe:`, `couleur:`, `description:` ; thème = `couleur:`, `description:`, `sous-titre:`, `date:`, `auteur:`, `pré-requis:` (page du thème).
+  Image `calligraphie` du dossier d'un livret = titre arabe dessiné. Colonne N : `{nom, couverture, calligraphie, sousTitre, titreArabe, couleur, description}`. Code.gs inchangé.
 - thème.html : les couvertures des livrets, cliquables, **sans leurs chapitres**, puis « Autres textes » ; **page d'un livret** = `thème.html?cat=…&livret=…`
   (`lienPageLivret` : couverture, Commander/Feuilleter, chapitres). livret.html = le livret à feuilleter/imprimer. Page texte : bande thème · livret,
   menu et flèches limités au livret, couverture du livret en bas (aucune pour un texte hors livret d'un thème divisé). Accueil : une couverture par livret → sa page.
   livret.html : `?cat=Thème&livret=Nom` ou `themes=A|B//Livret|C//` (« C// » = hors livret). creer-livret : une case par livret.
   Commande : `LIVRETS_COMMANDE['Thème//Livret']`. Suivi : filtre Livret (livret où le texte est rangé aujourd'hui), livret donné chapitre par chapitre (voir Notation), progression et bulletin par livret. Espace élève : « Mes textes » et bulletin par livret. `impression.js` inchangé (pas de livret sur les feuilles).
-- Scripts (« texte GS » V28 `dossiersDuTheme_`, `dossiersTextes_` ; « th gs » V5 ; Code.gs V8). Un texte retiré puis remis reprend
+- Scripts (« texte GS » V28 `dossiersDuTheme_`, `dossiersTextes_` ; « th gs » V6 ; Code.gs V8). Un texte retiré puis remis reprend
   son ancien `post_…` (`idAncien_`, propriété `ancien_<fichier>`), donc ses notes. 1re synchro complète automatique (`STRUCTURE_LUE`).
 
 ## Synchronisation avec le Drive
@@ -446,7 +447,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   7 prochains jours, puis examens et réunion (dans les 60 jours) et prochaines vacances ; jours et heures lus dans `classe.horaires` ; caché si le script ne renvoie pas `agenda`.
   **Ordre** : jour, **à faire** (`.a-faire` : cadres pleins, « À rendre » vert et « À lire, à réviser » doré, volontairement plus voyants que le reste), **Mes livrets** en pleine largeur
   (n/total, barre, numéros, 3 dernières appréciations), puis « Mon relevé de notes · textes » avec « Mes textes » juste dessous (même colonne).
-  Petite couverture (`miniCouv`, `poserCouvertures`) à gauche du livret (84 px) et de chaque ligne à rendre / à lire (34 px) : image « couverture » du dossier, sinon la couverture commune ; les cadres gardent leur taille.
+  Petite couverture (`miniCouv`, `poserCouvertures`) à gauche du livret (84 px) et de chaque ligne à lire (34 px) ; pas pour un texte à rendre (thème) : image « couverture » du dossier, sinon la couverture commune ; les cadres gardent leur taille.
   **À lire, à réviser** (`afficherALire`, bouton « Lire / Réviser le chapitre ») : chapitre de livret en cours, jamais « À rendre » ni bouton d'envoi (« À réviser » pour un chapitre `05.1`).
   **À rendre** (`afficherARendre`) : fiches sans note, hors livret ; « Rendu, en attente de correction » = note `R`. Bouton « Envoyer mon devoir » (`ouvrirDevoir`) : photo (téléphone) ou fichiers
   (photo, PDF, Word ; 6 max, 20 Mo ; photos réduites à 1800 px), message facultatif → POST `action=envoyerDevoir` (Code.gs `doPost`) : fichiers privés dans Mon Drive > « Devoirs rendus - Kitab wa Hikmah » > classe > élève

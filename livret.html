@@ -16,7 +16,7 @@
        Le livret est découpé en vraies pages A4 par le script :
        chaque page porte son en-tête et son numéro.
        ============================================================ -->
-  <link rel="stylesheet" href="/page-livret.css?v=202612251402" />
+  <link rel="stylesheet" href="/page-livret.css?v=202612251425" />
 </head>
 <body>
 
@@ -36,11 +36,11 @@
   </div>
   <div id="mesure"></div>
 
-  <script src="/config.js?v=202612251402"></script>
-  <script src="/session.js?v=202612251402"></script>
-  <script src="/data-manager.js?v=202612251402"></script>
-  <script src="/qcf.js?v=202612251402"></script>
-  <script src="/impression.js?v=202612251402"></script>
+  <script src="/config.js?v=202612251425"></script>
+  <script src="/session.js?v=202612251425"></script>
+  <script src="/data-manager.js?v=202612251425"></script>
+  <script src="/qcf.js?v=202612251425"></script>
+  <script src="/impression.js?v=202612251425"></script>
 
   <script>
     // ============================================================
@@ -49,7 +49,7 @@
     var AUTEUR = 'W. KHAN';
     var COLLECTION = 'Programme Kitab-wa-hikmat';
     var EDITEUR = 'Kitab wa Hikmah';
-    var DEVISE = '« Ne méditent-ils donc pas sur le Coran ? Ou bien se trouve-t-il des cadenas sur leurs cœurs&nbsp;?&nbsp;»<br>— Coran 47:24';
+    var ADRESSE = '145 rue Gabriel Péri<br>93200 Saint-Denis', SITE = 'qiraat.fr';   // 4e de couverture
 
     // ============================================================
     // OUTILS
@@ -349,8 +349,6 @@
       DataManager.charger().then(function(data) {
         data = data || {};
         var tous = data.tousNiveaux || data.tousLesTextes || data.textes || [];
-        var infoTheme = {};
-        if (seul[0]) (data.themes || []).forEach(function(t) { if (t.titre === seul[0]) infoTheme = t; });
         var ordreThemes = {};
         (data.themes || []).forEach(function(t, i) { ordreThemes[t.titre] = i; });
 
@@ -387,12 +385,12 @@
           if (k >= textes.length) {
             promesseImages.then(function(images) {
               var polices = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
-              // Couverture : l'image « couverture » du dossier (livret ou thème demandé)
-              Promise.all([chargerCouverture(seul[0] ? couvertureDossier(data.themes, seul[0], seul[1]) : ''), polices])
+              // Vraie couverture (et 4e) pour un livret seulement ; un thème entier ou un choix de textes : simple page de titre
+              var il = infosLivret(data.themes, seul[0], seul[1]);
+              Promise.all([chargerCouverture(il.couverture), polices])
                 .then(function(r) {
-                  var i = infosDossier(data.themes, seul[0], seul[1]);
-                  couleurBandes(r[0], couleurDuTheme(data.themes, seul[0])).then(function(c) {
-                    assembler(cat, Object.assign({}, infoTheme, i, { couleur: c }), complets, images || {}, r[0]);
+                  couleurBandes(r[0], couleurDuLivret(data.themes, seul[0], seul[1])).then(function(c) {
+                    assembler(cat, Object.assign({}, il, { couleur: c, simple: !seul[1] }), complets, images || {}, r[0]);
                   });
                 });
             });
@@ -483,7 +481,7 @@
       // ---- 1. Première de couverture (titres générés automatiquement) ----
       // Couverture commune du site (data-manager.js), ou l'image « couverture » du dossier
       document.documentElement.style.setProperty('--c', info.couleur);
-      COUVERTURE = { titre: cat, titreArabe: info.titreArabe, sousTitre: info.sousTitre, couleur: info.couleur, image: couverture };
+      COUVERTURE = Object.assign({}, info, { titre: cat, image: couverture });
       poserCouverture(pageSimple('couv', couvertureLivret(COUVERTURE)).firstChild, couverture);
 
       // ---- 2. Page blanche avec mentions légales ----
@@ -668,13 +666,10 @@
       var complement = (4 - (total % 4)) % 4;
       for (var b = 0; b < complement; b++) pageSimple('blanche', '');
       pageSimple('blanche', '');
-      pageSimple('quatrieme',
-        '<div>'
-        + '<div class="q-titre">' + esc(cat) + '</div>'
-        + (info.description ? '<div class="q-texte">' + esc(info.description) + '</div>' : '')
-        + '</div>'
-        + '<div class="q-devise">' + DEVISE + '</div>'
-        + '<div class="q-bas">' + esc(AUTEUR) + '</div>' + '<div class="q-signature">' + SIGNATURE_COUV + '</div>');
+      if (info.simple) pageSimple('blanche', '');
+      else pageSimple('quatrieme', '<div class="q-signature">' + SIGNATURE_COUV + '</div>'
+        + '<div class="q-adresse">' + ADRESSE + '</div><div class="q-site">' + SITE + '</div>'
+        + '<div class="q-droits">Toute reproduction ou représentation, intégrale ou partielle, sans autorisation de l\'auteur, est interdite (art. L.122-4 du CPI).</div>');
 
       // ---- 8. Numéros de page ----
       pages.forEach(function(p, i) {

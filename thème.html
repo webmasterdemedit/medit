@@ -10,7 +10,7 @@
 
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612251402', false);
+    xhr.open('GET', '/header.html?v=202612251425', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) {
@@ -42,13 +42,13 @@
 
 
 
-  <script src="/config.js?v=202612251402"></script>
-  <script src="/data-manager.js?v=202612251402"></script>
-  <script src="/qcf.js?v=202612251402"></script>
-  <script src="/impression.js?v=202612251402"></script>
-  <script src="/couverture.js?v=202612251402"></script>
-  <script src="/carnet.js?v=202612251402"></script>
-  <script src="/cartes-textes.js?v=202612251402"></script>
+  <script src="/config.js?v=202612251425"></script>
+  <script src="/data-manager.js?v=202612251425"></script>
+  <script src="/qcf.js?v=202612251425"></script>
+  <script src="/impression.js?v=202612251425"></script>
+  <script src="/couverture.js?v=202612251425"></script>
+  <script src="/carnet.js?v=202612251425"></script>
+  <script src="/cartes-textes.js?v=202612251425"></script>
 
   <script>
     var toutesLesReponses = {};
@@ -363,6 +363,7 @@
       if (themeInfo.sousTitre && !infos['sous-titre']) infos['sous-titre'] = themeInfo.sousTitre;
       if (themeInfo.date && !infos['date'])             infos['date'] = themeInfo.date;
       if (themeInfo.auteur && !infos['auteur'])         infos['auteur'] = themeInfo.auteur;
+      if (themeInfo.preRequis && !infos['pre-requis'])  infos['pre-requis'] = themeInfo.preRequis;
       if (themeInfo.pages && !infos['pages'])           infos['pages'] = themeInfo.pages;
       return infos;
     }
@@ -378,6 +379,7 @@
             pages:      l.pages || '',
             description: l.description || '',
             auteur:     l.auteur || '',
+            preRequis:  l.preRequis || '',
             niveau:     parseInt(l.niveau) || 0,
             couverture: l.couverture || '',
             infos:      l.infos || null,
@@ -519,7 +521,7 @@
           <div class="description-theme">
             <div class="ligne-titre-theme">
               ${themeInfo.couverture ? '<img class="image-theme-cercle" src="' + echapperHtml(themeInfo.couverture) + '" alt="">' : ''}
-              <h1 class="titre-theme-hashtag k-titre k-theme">${echapperHtml(categorieActuelle)}</h1>
+              <h1 class="titre-theme-hashtag k-titre k-theme couleur-theme" style="--ct:${echapperHtml(couleurDuTheme(DataManager.getThemes(), categorieActuelle))}">${dieseTheme(DataManager.getThemes(), categorieActuelle)}${echapperHtml(categorieActuelle)}</h1>
             </div>
             ${infosHtml}
             <div class="texte-desc">
@@ -583,10 +585,12 @@
 
     // En-tête de la page d'un livret
     function afficherTeteLivret(nb, validees) {
+      var desc = infosLivret(DataManager.getThemes(), categorieActuelle, livretActuel).description;
       var cmd = lienCommande(categorieActuelle, livretActuel), zone = document.getElementById('enteteTheme');
       zone.innerHTML = '<div class="th-livret-tete"><div class="th-couv">' + couvLivret(livretActuel) + '</div><div>'
         + '<h1>' + echapperHtml(livretActuel) + '</h1>'
         + '<p>' + nbChapitres(nb) + (validees ? ' · ' + validees + ' validé' + (validees > 1 ? 's' : '') : '') + '</p>'
+        + (desc ? '<p>' + echapperHtml(desc) + '</p>' : '')
         + (cmd ? '<a class="k-btn" href="' + echapperHtml(cmd) + '" target="_blank" rel="noopener">Commander</a> ' : '')
         + '<a class="k-btn" href="' + lienFeuilleter(categorieActuelle, livretActuel) + '">Feuilleter le livret</a></div></div>';
       remplirCouvertures(zone);

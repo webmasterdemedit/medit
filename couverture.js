@@ -35,7 +35,7 @@
     var html = '';
     html += '<' + tag + ' class="lien-theme' + (verrouille ? ' verrouille' : '') + (estActuel ? ' actuelle' : '') + '"' + attrs + '>';
     if (verrouille) html += '<span class="lien-theme-cadenas">⊘</span>';
-    html += '<span class="lien-theme-titre" style="color:' + couleur + '!important;">' + _escapeHtml(titre) + '</span>';
+    html += '<span class="lien-theme-titre" style="color:' + couleur + '!important;">' + dieseTheme(DataManager.getThemes(), titre) + _escapeHtml(titre) + '</span>';
     html += '</' + tag + '>';
     return html;
   }

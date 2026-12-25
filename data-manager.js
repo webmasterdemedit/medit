@@ -63,26 +63,24 @@ function groupesLivrets(liste) {
     (liste || []).forEach(function(t) { var l = t.livret || ''; (g['/' + l] = g['/' + l] || { livret: l, textes: [] }).textes.push(t); });
     return Object.keys(g).map(function(k) { return g[k]; }).sort(function(a, b) { return comparerLivrets(a.livret, b.livret); });
 }
-// Couverture : l'image « couverture » du dossier du livret, ou du thème si aucun livret n'est demandé ('' = couverture composée par le site)
-function couvertureDossier(themes, cat, livret) {
-    var t = (themes || []).filter(function(x) { return x.titre === cat; })[0] || {};
-    if (!livret) return t.couverture || '';
-    return ((t.livrets || []).filter(function(l) { return l.nom === livret; })[0] || {}).couverture || '';
+// Seuls les livrets (dossiers rangés dans un dossier de thème) ont une couverture ; un thème sans livret n'a que sa couleur et un # devant son nom.
+function themeDe_(themes, cat) { return (themes || []).filter(function(x) { return x.titre === cat; })[0] || {}; }
+// Le dossier d'un livret : { nom, couverture, calligraphie (images), sousTitre, titreArabe, couleur, description (son infos.txt) }
+function infosLivret(themes, cat, livret) {
+    return (livret && (themeDe_(themes, cat).livrets || []).filter(function(x) { return x.nom === livret; })[0]) || {};
 }
-// Sous-titre et titre arabe (lignes « sous-titre: » et « titre-arabe: » du fichier infos.txt, dans le dossier du thème ou du livret).
-// Livrets de la feuille Thèmes : { nom, couverture, sousTitre, titreArabe } ; nom vide = le dossier du thème lui-même
-function infosDossier(themes, cat, livret) {
-    var t = (themes || []).filter(function(x) { return x.titre === cat; })[0] || {};
-    var l = (t.livrets || []).filter(function(x) { return x.nom === (livret || ''); })[0] || {};
-    return { sousTitre: l.sousTitre || (livret ? '' : t.sousTitre) || '', titreArabe: l.titreArabe || '' };
+// « # » doré devant un thème qui n'a pas de livret ; rien devant un thème divisé en livrets
+function dieseTheme(themes, cat) {
+    return cat && !(themeDe_(themes, cat).livrets || []).some(function(l) { return l.nom; }) ? '<span class="d-theme">#</span>' : '';
 }
 // Couleur d'un thème : « couleur: » de son infos.txt, sinon (vert par défaut) une couleur de reliure selon sa place dans la feuille Thèmes.
-// La même partout : couvertures (bandes et dos) et accueil.
+// Un livret prend celle de son thème, ou la « couleur: » de son propre infos.txt.
 var COULEURS_THEMES = ['#2d6a4f', '#1f4e79', '#7a3b2e', '#5b3f6b', '#8a5a1f', '#1f5c63', '#6b2d3c', '#4a5d23', '#3d4f5c', '#6a4a32'];
 function couleurDuTheme(themes, cat) {
     var i = (themes || []).map(function(x) { return x.titre; }).indexOf(cat), c = i < 0 ? '' : themes[i].couleur;
     return c && c.toLowerCase() !== '#2d6a4f' ? c : COULEURS_THEMES[Math.max(i, 0) % COULEURS_THEMES.length];
 }
+function couleurDuLivret(themes, cat, livret) { return infosLivret(themes, cat, livret).couleur || couleurDuTheme(themes, cat); }
 // Charge l'image → { url, entiere } ; entiere = format A4 en hauteur (vraie couverture, montrée telle quelle), sinon simple illustration
 function chargerCouverture(url) {
     return new Promise(function(ok) {
@@ -96,7 +94,8 @@ function chargerCouverture(url) {
 
 // LA couverture de livret (format A4), partout la même, sur le modèle de la « Méthode Madaniyya » : papier crème à arabesques
 // (illustrations/motif-couverture.svg), une bande à la couleur du thème de chaque côté, titre en haut, image du dossier dessous, signature en bas.
-// o = { titre, titreArabe, sousTitre, couleur, classe, attributs } ; sans titreArabe, la partie arabe du titre (« Le Petit Alif الألف الصغير ») est écrite au-dessus.
+// o = { titre, calligraphie, titreArabe, sousTitre, couleur, simple, classe, attributs } ; au-dessus du titre : l'image « calligraphie », sinon titreArabe.
+// simple : page de titre blanche, sans bandes ni signature (thème entier ou choix de textes, qui ne sont pas des livrets). Sans titreArabe, la partie arabe du titre (« Le Petit Alif الألف الصغير ») est écrite au-dessus.
 function couvertureLivret(o) {
     function esc(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     var titre = String(o.titre || ''), ar = (titre.match(/[\u0600-\u06FF][\u0600-\u06FF\s]*/) || [''])[0].trim();
@@ -105,13 +104,13 @@ function couvertureLivret(o) {
     ar = o.titreArabe || ar;
     var mot = Math.max.apply(null, titre.split(/[\s-]+/).map(function(m) { return m.length; }));
     var taille = Math.max(4, Math.min(12, 118 / Math.max(mot, 1), Math.sqrt(3800 / Math.max(titre.length, 1))));
-    return '<span class="couv-a4 couv-papier' + (o.classe ? ' ' + o.classe : '') + '" style="--c:' + esc(o.couleur || '#2d6a4f') + ';--t:' + taille.toFixed(1) + 'cqw"' + (o.attributs || '') + '>'
-        + '<span class="ca-haut">' + (ar ? '<span class="ca-arabe" style="font-size:' + Math.min(11, 190 / ar.replace(/[\u064B-\u065F\u0670]/g, '').length).toFixed(1) + 'cqw">' + esc(ar) + '</span>' : '')
+    return '<span class="couv-a4 ' + (o.simple ? 'couv-simple' : 'couv-papier') + (o.classe ? ' ' + o.classe : '') + '" style="--c:' + esc(o.couleur || '#2d6a4f') + ';--t:' + taille.toFixed(1) + 'cqw"' + (o.attributs || '') + '>'
+        + '<span class="ca-haut">' + (o.calligraphie ? '<img class="ca-calli" src="' + esc(o.calligraphie) + '" alt="' + esc(ar) + '">' : ar ? '<span class="ca-arabe" style="font-size:' + Math.min(11, 190 / ar.replace(/[\u064B-\u065F\u0670]/g, '').length).toFixed(1) + 'cqw">' + esc(ar) + '</span>' : '')
         + '<span class="ca-titre">' + esc(titre) + '</span>'
-        + (o.sousTitre ? '<span class="ca-sous">' + esc(o.sousTitre) + '</span>' : '') + '</span>' + SIGNATURE_COUV + '</span>';
+        + (o.sousTitre ? '<span class="ca-sous">' + esc(o.sousTitre) + '</span>' : '') + '</span>' + (o.simple ? '' : SIGNATURE_COUV) + '</span>';
 }
-// Signature du bas (1re et 4e de couverture) : rosace, puis qiraat.fr / Kitab wa Hikmah / Édition
-var SIGNATURE_COUV = '<span class="ca-pied"><img src="/icones/logo.svg" alt=""><span><span class="ca-site">qiraat.fr</span><span class="ca-nom">Kitab wa Hikmah</span><span class="ca-site">Édition</span></span></span>';
+// Signature du bas (1re et 4e de couverture) : rosace, puis Kitab wa Hikmah / Édition (l'adresse du site est au dos)
+var SIGNATURE_COUV = '<span class="ca-pied"><img src="/icones/logo.svg" alt=""><span><span class="ca-nom">Kitab wa Hikmah</span><span class="ca-ed">Édition</span></span></span>';
 // Pose l'image « couverture » du dossier (réponse de chargerCouverture) : couverture entière, ou illustration sous le titre
 function poserCouverture(el, im) {
     if (!im) return;
@@ -131,12 +130,14 @@ function poserCouverture(el, im) {
         + '.couv-a4 .ca-titre{font-family:"EB Garamond",serif;font-weight:700;font-size:var(--t);line-height:1.15;color:color-mix(in srgb,var(--c) 88%,#000);text-wrap:balance}'
         + '.couv-a4 .ca-sous{font-family:"EB Garamond",serif;font-size:5cqw;line-height:1.15;color:#b98a1e;text-wrap:balance}'
         + '.couv-a4 .ca-arabe{font-family:couv-arabe,serif;white-space:nowrap;line-height:1.35;color:#1c2f24;direction:rtl}'
+        + '.couv-a4 .ca-calli{max-width:80%;height:19cqw;object-fit:contain;mix-blend-mode:multiply}.couv-a4.ca-illustree .ca-calli{height:15cqw}'   // multiply : fond blanc de l'image invisible
+        + '.couv-simple{background:#fff}.d-theme{color:var(--or,#9a7b3c)}'
         // Avec une image : titre en haut, image dessous, à la place et à la taille de celle de la Méthode Madaniyya
         + '.couv-a4.ca-illustree .ca-haut{top:4%;height:44%;gap:1.6cqw}.couv-a4.ca-illustree .ca-titre{font-size:calc(var(--t)*.85)}'
         + '.couv-a4 .ca-image{position:absolute;left:23%;top:49.5%;width:54%;height:30%;object-fit:contain}'
         + '.ca-pied{position:absolute;left:0;right:0;bottom:6%;display:flex;align-items:center;justify-content:center;gap:1.7cqw;white-space:nowrap;text-align:left;font-family:"Cormorant SC",serif;line-height:1}'
         + '.ca-pied img{width:8cqw;height:8cqw}.ca-pied>span{display:flex;flex-direction:column}'
-        + '.ca-pied .ca-site{font-size:2.15cqw;font-weight:600;letter-spacing:.16em;color:#9a7b3c}'
+        + '.ca-pied .ca-ed{font-size:2.15cqw;font-weight:600;letter-spacing:.16em;color:#9a7b3c}'
         + '.ca-pied .ca-nom{font-size:3.5cqw;font-weight:700;letter-spacing:.03em;color:#2d6a4f;border-bottom:.25cqw solid #c9a95c;margin:.3cqw 0 .8cqw;padding-bottom:.7cqw}'
         + '@container (max-width:100px){.ca-pied .ca-nom{border:0}}'   // petites vignettes : un filet d'un pixel cacherait le nom
         + '.couv-a4.ca-entiere>img{width:100%;height:100%;object-fit:cover;display:block}';

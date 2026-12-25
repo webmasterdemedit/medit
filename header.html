@@ -5,9 +5,9 @@
 <link rel="apple-touch-icon" href="/icones/icone-192.png" />
 <script>
   // Application installable (Chrome / Edge : « Installer qiraat.fr ») + pages consultables sans internet
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js?v=202612251402', { scope: '/' }).catch(function() {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js?v=202612251425', { scope: '/' }).catch(function() {});
 </script>
-<link rel="stylesheet" href="/site.css?v=202612251402" />
+<link rel="stylesheet" href="/site.css?v=202612251425" />
 
 <script>
   // Site simplifié : tout le site est épuré (pas d'en-tête, menus au survol des bords).
@@ -31,7 +31,7 @@
     window._stockageBloque = true;
   })();
 </script>
-<script src="/session.js?v=202612251402"></script>
+<script src="/session.js?v=202612251425"></script>
 <script>
   (function() {
     try {
@@ -72,8 +72,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/config.js?v=202612251402'))
-    .then(function() { return window.DataManager ? null : chargerScript('/data-manager.js?v=202612251402'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/config.js?v=202612251425'))
+    .then(function() { return window.DataManager ? null : chargerScript('/data-manager.js?v=202612251425'); });
 }
 
 
@@ -126,7 +126,7 @@ function ouvrirRecherche() {
       return mots.every(function(m) { return cle.indexOf(m) !== -1; });
     }).slice(0, 30);
     res.innerHTML = trouves.length ? trouves.map(function(t) {
-      return '<a href="/texte.html?id=' + encodeURIComponent(t.id) + '"><span class="r-th">' + echapSom(t.categorie || '') + '</span>'
+      return '<a href="/texte.html?id=' + encodeURIComponent(t.id) + '"><span class="r-th">' + dieseTheme(DataManager.getThemes(), t.categorie) + echapSom(t.categorie || '') + '</span>'
         + echapSom(titreMenu(t.titre))
         + (String(t.niveau == null ? '' : t.niveau).trim() ? '<span class="r-niv">niveau ' + echapSom(t.niveau) + '</span>' : '') + '</a>';
     }).join('') : '<div class="r-vide">Aucun texte trouvé.</div>';
@@ -276,7 +276,7 @@ function afficherSommaire() {
   if (actuelT) {
     var catA = actuelT.categorie || '';
     html += '<div class="som-entete">Table des chapitres</div><div class="som-liste som-theme"><a class="som-cat" href="/thème.html?cat=' + encodeURIComponent(catA) + '">'
-      + echapSom(catA || 'Sans thème') + '</a>'
+      + dieseTheme(DataManager.getThemes(), catA) + echapSom(catA || 'Sans thème') + '</a>'
       + (actuelT.livret ? '<div class="som-livret">' + echapSom(actuelT.livret) + '</div>' : '');
     unParTexte(trierDansCategorie(textes.filter(function(t) { return memeLivret(t, actuelT); })), idActuel).forEach(function(t) { html += lien(t); });
     html += '<a class="som-tous" href="/accueil.html#derniers">Tous les textes →</a></div>';
@@ -312,7 +312,7 @@ function afficherNavArticles(tPrec, tSuiv, mode, actuel) {
     return '<a class="nav-article ' + sens + '" href="/texte.html?id=' + encodeURIComponent(t.id) + '">'
       + '<span class="nav-article-sens">' + etiquette + '</span>'
       + '<span class="nav-article-titre">' + echapSom(titreSansNum(t.titre)) + '</span>'
-      + (sous ? '<span class="nav-article-sous">' + echapSom(sous) + '</span>' : '')
+      + (sous ? '<span class="nav-article-sous">' + (sous === t.categorie ? dieseTheme(DataManager.getThemes(), sous) : '') + echapSom(sous) + '</span>' : '')
       + '</a>';
   }
   nav.innerHTML = ((tPrec || tSuiv)
@@ -917,9 +917,9 @@ document.addEventListener('keydown', function(e) {
 // htmlCouv({ cat, livret }) ou, pour un livret publié ailleurs, htmlCouv({ titre, couleur }) ; remplirCouvertures() pose ensuite l'image « couverture » du dossier, s'il y en a une.
 function htmlCouv(o) {
   function attr(x) { return echapSom(x).replace(/"/g, '&quot;'); }
-  var themes = DataManager.getThemes(), i = infosDossier(themes, o.cat, o.livret);
-  return couvertureLivret({ titre: o.titre || o.livret || o.cat, titreArabe: i.titreArabe, sousTitre: i.sousTitre, couleur: o.couleur || couleurDuTheme(themes, o.cat),
-    attributs: (o.cat ? ' data-couv-cat="' + attr(o.cat) + '"' : '') + (o.livret ? ' data-couv-livret="' + attr(o.livret) + '"' : '') });
+  var themes = DataManager.getThemes(), i = infosLivret(themes, o.cat, o.livret);
+  return couvertureLivret(Object.assign({}, i, { titre: o.titre || o.livret, couleur: o.couleur || couleurDuLivret(themes, o.cat, o.livret),
+    attributs: i.couverture ? ' data-couv="' + attr(i.couverture) + '"' : '' }));
 }
 // Page d'un livret (couverture et chapitres) ; adresse pour le feuilleter et lien de commande (CONFIG.LIVRETS_COMMANDE : « Thème » ou « Thème//Livret »)
 function lienPageLivret(cat, livret) {
@@ -932,16 +932,13 @@ function lienCommande(cat, livret) {
   return (window.CONFIG && CONFIG.LIVRETS_COMMANDE && CONFIG.LIVRETS_COMMANDE[cat + (livret ? '//' + livret : '')]) || '';
 }
 function remplirCouvertures(racine) {
-  (racine || document).querySelectorAll('.couv-a4[data-couv-cat]:not([data-rempli])').forEach(function(c) {
-    c.setAttribute('data-rempli', '1');
-    var cat = c.getAttribute('data-couv-cat'), livret = c.getAttribute('data-couv-livret');
-    assurerDataManager().then(function() { return DataManager.charger(); }).then(function(d) {
-      return chargerCouverture(couvertureDossier(d && d.themes, cat, livret));
-    }).then(function(im) { poserCouverture(c, im); }).catch(function() {});
+  (racine || document).querySelectorAll('.couv-a4[data-couv]').forEach(function(c) {
+    chargerCouverture(c.getAttribute('data-couv')).then(function(im) { poserCouverture(c, im); });
+    c.removeAttribute('data-couv');
   });
 }
 
-// Fin du texte : « Ce texte est extrait du livret … » + présentation + commander
+// Fin du texte : « Ce texte est extrait du livret … » (couverture, présentation, commander) ; thème sans livret : son nom à sa couleur, sans couverture
 function afficherBlocLivret() {
   var t = window.texteActuel, cont = document.getElementById('texteContainer');
   if (!t || !t.categorie || !cont || KwhSession.feuille) return;
@@ -959,24 +956,25 @@ function afficherBlocLivret() {
   var nb = duTheme.length;
   var lien = lienCommande(cat, livret);
   var feuilleter = lienFeuilleter(cat, livret);
-  var desc = infosDossier(DataManager.getThemes(), cat, livret).sousTitre || (livret ? '' : info.description || '');   // la description est celle du thème
+  var themes = DataManager.getThemes(), il = infosLivret(themes, cat, livret);
+  var desc = livret ? il.description || il.sousTitre || '' : info.sousTitre || info.description || '';
   var bloc = vieuxBloc;
   if (!bloc) {
     bloc = document.createElement('section'); bloc.id = 'blocLivret'; bloc.className = 'bloc-livret';
     cont.parentNode.insertBefore(bloc, cont.nextSibling);
   }
-  bloc.innerHTML = '<div class="bl-entete">ce texte est extrait du livret</div>'
+  bloc.innerHTML = '<div class="bl-entete">' + (livret ? 'ce texte est extrait du livret' : 'ce texte fait partie du thème') + '</div>'
     + '<div class="bl-corps">'
-    +   '<a class="bl-couv" href="' + (lien || (livret ? lienPageLivret(cat, livret) : feuilleter)) + '"' + (lien ? ' target="_blank" rel="noopener"' : '') + '>'
-    +     htmlCouv({ cat: cat, livret: livret })
-    +   '</a>'
+    +   (livret ? '<a class="bl-couv" href="' + (lien || lienPageLivret(cat, livret)) + '"' + (lien ? ' target="_blank" rel="noopener"' : '') + '>'
+    +     htmlCouv({ cat: cat, livret: livret }) + '</a>' : '')
     +   '<div class="bl-texte">'
-    +     '<div class="bl-titre">' + echapSom(livret || cat) + '</div>'
+    +     '<div class="bl-titre couleur-theme" style="--ct:' + echapSom(couleurDuLivret(themes, cat, livret)) + '">' + (livret ? '' : dieseTheme(themes, cat)) + echapSom(livret || cat) + '</div>'
     +     (desc ? '<p class="bl-desc">' + echapSom(desc) + '</p>' : '')
-    +     '<div class="bl-meta">' + nb + ' chapitre' + (nb > 1 ? 's' : '') + (txtNiv ? ' · ' + echapSom(txtNiv) : '')
+    +     '<div class="bl-meta">' + nb + (livret ? ' chapitre' : ' texte') + (nb > 1 ? 's' : '') + (txtNiv ? ' · ' + echapSom(txtNiv) : '')
     +       ' · texte et exercices, prêt à imprimer</div>'
     +     '<div class="bl-actions">'
-    +       (lien
+    +       (!livret ? '<a class="bl-commander" href="/thème.html?cat=' + encodeURIComponent(cat) + '">Voir le thème</a><a class="bl-lien" href="' + feuilleter + '">Tout lire à la suite</a>'
+              : lien
               ? '<a class="bl-commander" href="' + lien + '" target="_blank" rel="noopener">Commander le livret</a>'
                 + '<a class="bl-lien" href="' + feuilleter + '">Feuilleter</a>'
               : '<a class="bl-commander" href="' + feuilleter + '">Feuilleter le livret</a>'
@@ -1026,7 +1024,7 @@ function afficherBandeTexte() {
   }
   b.innerHTML = '<span class="bande-signature"><img class="logo" src="/icones/logo.svg" alt=""><small>qiraat.fr</small> Kitab wa Hikmah</span><br class="bande-br">'
     + (htmlNiv ? htmlNiv + '<span class="bande-sep2">' + sep + '</span>' : '')
-    + (t.categorie ? '<a class="bande-theme" href="/thème.html?cat=' + encodeURIComponent(t.categorie) + '">' + echapSom(t.categorie) + '</a>' : '')
+    + (t.categorie ? '<a class="bande-theme" href="/thème.html?cat=' + encodeURIComponent(t.categorie) + '">' + dieseTheme(DataManager.getThemes(), t.categorie) + echapSom(t.categorie) + '</a>' : '')
     + (t.livret ? sep + '<a class="bande-livret" href="' + lienPageLivret(t.categorie, t.livret) + '">' + echapSom(t.livret) + '</a>' : '')
     + (tags.length ? sep + tags.map(function(x) {
         return '<a class="bande-tag" href="/tag.html?tag=' + encodeURIComponent(x) + '">#' + echapSom(x) + '</a>';
