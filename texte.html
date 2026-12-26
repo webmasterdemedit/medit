@@ -9,7 +9,7 @@
 
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612261033', false);
+    xhr.open('GET', '/header.html?v=202612261112', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -101,13 +101,13 @@
 
 
 
-  <script src="/config.js?v=202612261033"></script>
-  <script src="/data-manager.js?v=202612261033"></script>
-  <script src="/qcf.js?v=202612261033"></script>
-  <script src="/impression.js?v=202612261033"></script>
-  <script src="/couverture.js?v=202612261033"></script>
-  <script src="/carnet.js?v=202612261033"></script>
-  <script src="/ephemeride.js?v=202612261033"></script>
+  <script src="/config.js?v=202612261112"></script>
+  <script src="/data-manager.js?v=202612261112"></script>
+  <script src="/qcf.js?v=202612261112"></script>
+  <script src="/impression.js?v=202612261112"></script>
+  <script src="/couverture.js?v=202612261112"></script>
+  <script src="/carnet.js?v=202612261112"></script>
+  <script src="/ephemeride.js?v=202612261112"></script>
 
   <script>
     var texteActuel = null;
@@ -1749,6 +1749,68 @@
       return html;
     }
 
+    // « Imprimer la traduction » : seulement pour un texte avec des blocs arabe | français face à face
+    function aFaceAFace(texte) { return /(^|\n)[ \t]*\|[ \t]*(?!\w{1,6}\s*:)\S/.test(texte.contenu || ''); }
+
+    // Copie du texte sans arabe : les phrases en français à la suite, séparées par un point, dans un seul paragraphe.
+    // Retirés : arabe, versets, sources, commentaires et notes, vocabulaire arabe. Gardés : titres, images, questions.
+    function versionTraduction(texte) {
+      var AR = '\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDF9\\uFE70-\\uFEFF';   // sans ﷺ ni ﷻ
+      var arabe = new RegExp('[' + AR + ']');
+      function sansArabe(l) {
+        return String(l).replace(/\{[^{}]*\}/g, '').replace(/\(source:[^)]*\)/gi, '').replace(/\[[^\]]*\]\.?/g, '').replace(/\^+\d{1,3}/g, '')
+          .replace(new RegExp('[(«"“]?[ \\t]*[' + AR + '][' + AR + '\\s.,:!?]*[)»"”]?', 'g'), ' ')
+          .replace(/\(\s*\)|«\s*»/g, '').replace(/\s+/g, ' ').replace(/ ([.,)])/g, '$1').trim();
+      }
+      var textes = [], autres = [], appels = {};
+      (texte.contenu || '').split(' | ').forEach(function(part) {
+        if (/^\s*(q|qs|o|r|l|tt|vf|c):/.test(part)) { autres.push(part); return; }
+        part.replace(/\r/g, '').trim().split(/\n\s*\n/).forEach(function(p) { if (p.trim()) textes.push(p.trim()); });
+      });
+      textes.join('\n').replace(/\S\^\^?(\d{1,3})/g, function(m, n) { appels[n] = 1; return m; });
+      var sortie = [], ordre = [], flux = '';
+      function poser(p) { ordre.push('texte:' + sortie.length); sortie.push(p); }
+      function vider() { if (flux) poser(/[.!?…:][»")*\s]*$/.test(flux) ? flux : flux.replace(/[,;]$/, '') + '.'); flux = ''; }
+      function ajouter(l) {
+        l = sansArabe(l);
+        if (!/[A-Za-zÀ-ÿ0-9]/.test(l)) return;
+        if (flux) flux += (/[.!?…:;,][»")*\s]*$/.test(flux) || /^[a-zà-ÿ]/.test(l) ? ' ' : '. ');
+        flux += l;
+      }
+      function paragraphe(p) {
+        p.split('\n').forEach(function(l) {
+          l = l.trim();
+          var note = l.match(QCF_NOTE_RE);
+          if (!l || /^(tab\s*:|-{3,}$|colonnes?\s*:)/i.test(l) || (note && appels[note[2] || note[3]])) return;
+          if (/^(i|red\d{0,2})\s*:|^img:|^(colonnes?[-\s]?exos?|texte)\s*:/i.test(l)) { vider(); poser(l); return; }
+          if (/^#{1,2}(?!#)/.test(l)) { var t = sansArabe(l); vider(); if (/[A-Za-zÀ-ÿ0-9]/.test(t)) poser(t); return; }
+          ajouter(l.replace(/^\|\s*/, ''));
+        });
+      }
+      var blocs = texte.ordreBlocs || [];
+      if (typeof blocs === 'string') blocs = blocs.split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+      if (!blocs.length) textes.forEach(paragraphe);
+      blocs.forEach(function(b) {
+        var m = String(b).match(/^(?:texte|paragraphe|slide):(\d+)$/);
+        if (m) { if (textes[m[1]] !== undefined) paragraphe(textes[m[1]]); }
+        else { vider(); ordre.push(b); }
+      });
+      vider();
+      var vocab = [];
+      (texte.vocabulaire || []).forEach(function(v) { String(v).split(',').forEach(function(x) { if (x.trim() && !arabe.test(x)) vocab.push(x.trim()); }); });
+      return Object.assign({}, texte, {
+        titre: String(texte.titre || '').replace(new RegExp('[' + AR + ']+', 'g'), '').replace(/\s+/g, ' ').trim(),
+        contenu: [sortie.join('\n\n')].concat(autres).filter(Boolean).join(' | '),
+        ordreBlocs: blocs.length ? ordre : [],
+        vocabulaire: vocab,
+        aRetenir: (texte.aRetenir || []).map(sansArabe).filter(Boolean)
+      });
+    }
+    function imprimerTraduction() {
+      window._impressionDirecte = true;
+      imprimerTexte(texteActuel.id, texteActuel.titre, [versionTraduction(texteActuel)], 'complet');
+    }
+
     function construireBlocActions(texte) {
       var titreEsc = (texte.titre || '').replace(/'/g, "\\'");
 
@@ -1783,6 +1845,13 @@
         + 'style="border:1px solid var(--border);border-radius:0;box-shadow:none;" '
         + 'onclick="window._impressionDirecte=true;imprimerTexte(\'' + texte.id + '\', \'' + titreEsc + '\', textesData, \'complet\', { compact: true })">'
         + 'Imprimer en petit'
+        + '</button>';
+
+      // Texte arabe | français face à face : la traduction seule, à la suite, avec les questions
+      if (aFaceAFace(texte)) html += '<button class="btn-action-lateral btn-imprimer" '
+        + 'style="border:1px solid var(--border);border-radius:0;box-shadow:none;" '
+        + 'onclick="imprimerTraduction()">'
+        + 'Imprimer la traduction'
         + '</button>';
 
       // Bouton 2 : impression des exercices uniquement (avec note + titre du rappel)

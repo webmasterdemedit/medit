@@ -148,6 +148,8 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - « Imprimer en petit » (option `compact`, accord donné) : comme `texte:serré` + texte sur 2 colonnes, texte 10 pt, titres/numéros/arabe en poids 400 (moins d'encre), polices des titres gardées (≈ 5 pages → 2) ; encre économisée : texte gris foncé #444, arabe en Noto Naskh Arabic fin (Janna n'existe qu'en gras, Mushaf QCF inchangé), filets de tableaux clairs, filets et images de titre retirés.
 - Bouton « Imprimer sans en-tête » :
   option `sansEntete` de genererImpression : ni ligne Nom/Classe/Date, ni temps, ni note ; thème · niveau · n° · titre sur une ligne.
+- « Imprimer la traduction » (texte.html, `versionTraduction`, seulement si le texte a des blocs `|` face à face) : copie du texte donnée à `imprimerTexte` (impression.js inchangé) :
+  phrases françaises à la suite dans un seul paragraphe, séparées par un point, sans arabe, versets, sources, commentaires, notes ni vocabulaire arabe ; français droit ; titres, images et toutes les questions gardés.
 - Échap ferme les fenêtres d'impression (`#boiteImpression`).
 - Livret (`creer-livret.html` → `livret.html`, lien « Composer un livret » sous les articles) : 1re et 4e de couverture communes (voir plus haut) ; niveaux et dates de la série sur la page des mentions.
   Composer : thèmes + niveaux, **Organisation** par niveau (défaut) ou **par thème** (`ordre=theme` : une partie par thème, niveaux dans l'ordre),
