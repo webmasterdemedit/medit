@@ -32,6 +32,10 @@ function ecrireSalam(o) {
     if (o && typeof o === 'object') Object.keys(o).forEach(function(k) { if (!/^(id|fichier|fichierId|categorie|livret|couverture|image)$/.test(k)) o[k] = ecrireSalam(o[k]); });
     return o;
 }
+// « arabe | français » sur une seule ligne → deux lignes (« | » sépare déjà le texte et les exercices dans la feuille)
+function couperFaceAFace(t) {
+    if (t && t.contenu) t.contenu = t.contenu.replace(/^([^A-Za-zÀ-ÿ|\n]*(?:[\u0600-\u06FF]|\{\d)[^A-Za-zÀ-ÿ|\n]*?)[ \t]+\|[ \t]+(?!\w{1,6}\s*:)/gm, '$1\n| ');
+}
 function cleTexteNiveaux(t) {
     return (t.categorie || '') + '|' + (t.livret || '') + '|' + String(t.titre || '').replace(/^\s*\d+(?:\.\d+)?\s+/, '')
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘'`´ʼ\-–—_.,;:!?«»"()]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -197,6 +201,7 @@ var DataManager = {
             if (!res[0] || !res[0].success) throw new Error((res[0] && res[0].message) || 'Textes indisponibles');
             ecrireSalam(res[0].textes); ecrireSalam(res[1] && res[1].themes);
             var complets = res[0].textes || [];
+            complets.forEach(couperFaceAFace);
             // Même identifiant en double (ligne recopiée dans le Sheet) : on garde la version la plus récente
             var vus = {};
             complets.forEach(function(t) {
@@ -267,7 +272,7 @@ var DataManager = {
             .then(function(r) { return r.json(); })
             .then(function(res) {
                 if (res.success && res.texte) {
-                    ecrireSalam(res.texte);
+                    ecrireSalam(res.texte); couperFaceAFace(res.texte);
                     if (self._dernierChargement) self._dernierChargement.textesComplets[texteId] = res.texte;
                     return res.texte;
                 }
@@ -284,7 +289,7 @@ var DataManager = {
     // Remplace UN texte (mis à jour depuis le Drive) dans les listes et le cache, sans tout recharger
     remplacerTexte: function(texte) {
         var d = this._dernierChargement || this._lireCache();
-        ecrireSalam(texte);
+        ecrireSalam(texte); couperFaceAFace(texte);
         if (!d || !texte || !texte.id) return;
         d.textesComplets = d.textesComplets || {};
         d.textesComplets[texte.id] = texte;

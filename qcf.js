@@ -477,12 +477,30 @@ function qcfSourcesSeules(html) {
     .replace(/<br><cite>([^<]*)<\/cite>\s*<\/p>/g, '</p>' + fin);
 }
 
-// Arabe et français face à face : « ar: … » puis « fr: … » (les lignes suivantes, sans ligne vide, continuent la même colonne).
+// Arabe et français face à face : l'arabe, puis dessous une ligne « | français » (les lignes suivantes, sans ligne vide, continuent la même colonne).
+// « ar: … » / « fr: … » : même chose, en toutes lettres.
 // Arabe toujours à gauche, français à droite, un trait vertical entre les deux ; une ligne vide finit le bloc.
+function qcfArabeSeul(l) { l = l.replace(/<span class="source-marge">[^<]*<\/span>|<cite>[^<]*<\/cite>|<[^>]+>/g, ''); return !/^\s*\|/.test(l) && /[\u0600-\u06FF]|\{\d/.test(l) && !/[A-Za-zÀ-ÿ]/.test(l.replace(/\{[^{}]*\}/g, '')); }
+function qcfBarres(suite, blog) {   // « | … » → « fr: … », et les lignes en arabe juste au-dessus → « ar: … »
+  var t = suite.split(/(<p(?:\s[^>]*)?>|<\/p>\s*|<br>|\n)/), lignes = [];
+  for (var i = 0; i < t.length; i += 2) if (t[i].trim()) lignes.push(i);
+  lignes.forEach(function(i, k) {
+    var m = t[i].match(/^\s*(<span class="source-marge">[^<]*<\/span>)?\s*\|\s*/);
+    if (!m) return;
+    var j = k;
+    // Blog : un <p> par paragraphe (ligne vide), on ne remonte pas au paragraphe d'avant
+    while (j > 0 && qcfArabeSeul(t[lignes[j - 1]]) && !(blog && j < k && t.slice(lignes[j - 1], lignes[j]).join('').indexOf('</p>') !== -1)) j--;
+    t[i] = 'fr: ' + (m[1] || '') + t[i].slice(m[0].length);
+    if (j < k) t[lignes[j]] = 'ar: ' + t[lignes[j]];
+  });
+  return t.join('');
+}
 function qcfBilingue(html) {
   var DEBUT = /^\s*(ar|fr)\s*:\s*/i, SOURCE = /<span class="source-marge">([^<]*)<\/span>/g;
-  if (!/(>|\n)\s*(ar|fr)\s*:/i.test(html)) return html;
+  if (!/(>|\n)\s*(\||(ar|fr)\s*:)/i.test(html)) return html;
+  var blog = html.indexOf('class="paragraphe') === -1;
   html = html.replace(/(?:<p(?:\s[^>]*)?>(?:(?!<\/p>)[\s\S])*<\/p>\s*)+/g, function(suite) {
+    suite = qcfBarres(suite, blog);
     if (!/(>|\n)\s*(ar|fr)\s*:/i.test(suite)) return suite;
     var sortie = '', bloc = null, col = '', sources;
     function colonne(k) {
@@ -518,8 +536,11 @@ function qcfBilingue(html) {
     fermer();
     return sortie;
   });
-  // Ligne vide entre « ar: » et son « fr: » : une seule paire quand même
+  // Ligne vide entre l'arabe et son français : une seule paire quand même
   html = html.replace(/<div class="bil-fr"><\/div><\/div>(?:\s*<\/div>\s*<div class="paragraphe">)?\s*<div class="bil"><div class="bil-ar"><\/div>/g, '');
+  html = html.replace(/<p(?:\s[^>]*)?>((?:(?!<\/p>)[\s\S])*)<\/p>\s*<\/div>\s*<div class="paragraphe">\s*<div class="bil"><div class="bil-ar"><\/div>/g, function(m, l) {
+    return qcfArabeSeul(l) ? '<div class="bil"><div class="bil-ar"><p class="bil-l">' + l + '</p></div>' : m;
+  });
   return html.replace(/<div class="paragraphe lettrine">(?=\s*<div class="bil">)/g, '<div class="paragraphe">');
 }
 
@@ -766,19 +787,19 @@ var QCF_STYLE =
   '.note-premiere .note-corps::before{content:"";display:block;width:7em;border-top:1px solid #c9b88f;margin:1.3em 0 .8em -1.7em}' +
   '.note-appel,.note-num{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}' +
   'html.lecture-sombre .note-appel{color:#6fbf95 !important}html.lecture-sombre .note-appel.appel-pied{color:#c9a85e !important}html.lecture-sombre .note-num{color:#c9a85e !important}html.lecture-sombre .note-premiere .note-corps::before{border-color:#6d6144}' +
-  // Arabe | français face à face (« ar: » / « fr: ») : chaque colonne calée contre le trait ; blocs qui se suivent = trait continu
-  '.bil{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:first baseline;padding:.5em 0;direction:ltr;text-indent:0}' +
+  // Arabe | français face à face : chaque colonne calée contre le trait ; blocs qui se suivent = trait continu
+  '.bil{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:first baseline;padding:.2em 0;direction:ltr;text-indent:0}' +
   '.bil::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid #b39a63;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}' +
-  '.bil-ar{padding-right:1.1em;min-width:0}.bil-fr{padding-left:1.1em;min-width:0}' +
+  '.bil-ar{padding-right:.9em;min-width:0}.bil-fr{padding-left:.9em;min-width:0}' +
   'html body .bil p.bil-l.bil-l.bil-l.bil-l{text-indent:0 !important;margin:0 !important;hyphens:manual;text-align:left !important;text-align-last:left !important}' +
-  'html body .bil .bil-ar p.bil-l.bil-l.bil-l.bil-l{direction:rtl;text-align:right !important;text-align-last:right !important;line-height:2 !important}html body .bil .bil-ar p.bil-l .arabe{line-height:inherit !important}' +
+  'html body .bil .bil-ar p.bil-l.bil-l.bil-l.bil-l{direction:rtl;text-align:right !important;text-align-last:right !important;line-height:1.3 !important}html body .bil .bil-ar p.bil-l .arabe{line-height:inherit !important}' +
   '.bil-source{display:block;direction:ltr;font-style:italic;font-size:.85em;line-height:1.4;color:#7a705f}' +
   'html body .paragraphe.paragraphe:has(>.bil:last-child){margin-bottom:0 !important}' +
   'html body .bil .bil-ar p.bil-l em{font-style:normal !important}' +
   'html body .texte-colonnes.texte-colonnes:has(.bil){column-count:1 !important}' +   // colonne:2, « Imprimer en petit » : le face à face fait déjà deux colonnes
   'html.lecture-sombre .bil::before{border-color:#6d6144}html.lecture-sombre .bil-source{color:#a89f8c}' +
   // Téléphone : l'arabe au-dessus du français
-  '@media screen and (max-width:560px){.bil{display:block;padding:.6em 0 .6em .9em}.bil::before{left:0}.bil-ar,.bil-fr{padding:0}}' +
+  '@media screen and (max-width:560px){.bil{display:block;padding:.3em 0 .3em .9em}.bil::before{left:0}.bil-ar,.bil-fr{padding:0}}' +
   // « Traduction » : petites capitales vertes entre deux filets dorés
   '.qcf-traduction{display:flex;align-items:center;justify-content:center;gap:.9em;margin:1.1em 0 .55em;text-indent:0;break-after:avoid;page-break-after:avoid}' +
   '.qcf-traduction::before,.qcf-traduction::after{content:"";width:2.6em;border-top:1px solid #c9b88f}' +
