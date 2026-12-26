@@ -182,18 +182,18 @@ function poserCouverture(el, im) {
         + '.couv-a4 .ca-arabe{font-family:couv-arabe,serif;white-space:nowrap;line-height:1.35;color:#1c2f24;direction:rtl}'
         + '.couv-a4 .ca-calli{max-width:80%;height:19cqw;object-fit:contain;mix-blend-mode:multiply}.couv-a4.ca-illustree .ca-calli{height:15cqw}'   // multiply : fond blanc de l'image invisible
         + '.d-theme{color:var(--or,#9a7b3c)}'
-        // Couverture par défaut (simple), livret scolaire d'autrefois : dos toilé foncé, haut teinté, large bande ocre (1/5 de la hauteur) avec les mentions, bas crème.
+        // Couverture par défaut (simple), livret scolaire d'autrefois : dos toilé foncé, haut teinté, large filet ocre doublé d'un trait fin, bas crème avec les mentions.
         // Même fond au dos, retourné (page-livret.css, .quatrieme.sobre)
         + '.couv-simple,.quatrieme.sobre{--dos:color-mix(in srgb,var(--c) 72%,#4a4334);--ocre:#c99a45;--cote:90deg;'
         + 'background:linear-gradient(var(--cote),var(--dos) 9%,var(--ocre) 9% 9.6%,transparent 9.6%),'
-        + 'linear-gradient(180deg,color-mix(in srgb,var(--c) 20%,#f3ead2) 52%,var(--ocre) 52% 72%,#fbf6e8 72% 72.6%,var(--ocre) 72.6% 72.9%,#fbf6e8 72.9%)!important;'
+        + 'linear-gradient(180deg,color-mix(in srgb,var(--c) 20%,#f3ead2) 60%,var(--ocre) 60% 63%,#fbf6e8 63% 63.5%,var(--ocre) 63.5% 63.8%,#fbf6e8 63.8%)!important;'
         + '-webkit-print-color-adjust:exact;print-color-adjust:exact}'
         + '.couv-simple>span{margin-left:9.6%}'
         + '.ca-auteur{position:absolute;left:0;right:0;top:6.5%;font-family:"Cormorant SC",serif;font-weight:600;font-size:2.7cqw;letter-spacing:.2em;color:var(--dos)}'
         + '.ca-auteur::after{content:"";display:block;width:14cqw;margin:1.6cqw auto 0;border-top:.25cqw solid var(--ocre)}'
-        + '.couv-simple.couv-simple .ca-haut{left:8%;right:8%;top:12%;height:36%}.couv-simple .ca-titre{font-family:"Playfair Display SC","EB Garamond",serif;font-weight:900;letter-spacing:.03em;line-height:1.1;font-size:calc(var(--t)*.82);color:color-mix(in srgb,var(--c) 70%,#1a1712)}'
+        + '.couv-simple.couv-simple .ca-haut{left:8%;right:8%;top:12%;height:42%}.couv-simple .ca-titre{font-family:"Playfair Display SC","EB Garamond",serif;font-weight:900;letter-spacing:.03em;line-height:1.1;font-size:calc(var(--t)*.82);color:color-mix(in srgb,var(--c) 70%,#1a1712)}'
         + '.couv-simple .ca-titre::after{content:"❧";display:block;margin-top:2cqw;font-size:4.4cqw;line-height:1;color:var(--ocre)}'
-        + '.ca-mention{position:absolute;left:0;right:0;top:58.2%;font-family:"Cormorant SC",serif;font-weight:700;font-size:4.2cqw;letter-spacing:.14em;color:color-mix(in srgb,var(--c) 45%,#1a1712)}'
+        + '.ca-mention{position:absolute;left:0;right:0;top:70%;font-family:"Cormorant SC",serif;font-weight:700;font-size:4.2cqw;letter-spacing:.14em;color:color-mix(in srgb,var(--c) 45%,#1a1712)}'
         + '.ca-mention i{display:block;margin-top:1cqw;font-family:"EB Garamond",serif;font-weight:400;font-size:3.4cqw;letter-spacing:.02em;color:#1a1712}'
         + '.couv-simple .ca-pied{gap:1cqw;bottom:5%}.couv-simple .ca-pied img{width:3.6cqw;height:3.6cqw}.couv-simple .ca-pied .ca-ed{display:none}'
         + '.couv-simple .ca-pied .ca-nom{border:0;margin:0;padding:0;font-size:2.3cqw;font-weight:600;letter-spacing:.08em;color:#7a705f}'
