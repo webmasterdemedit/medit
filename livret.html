@@ -16,7 +16,7 @@
        Le livret est découpé en vraies pages A4 par le script :
        chaque page porte son en-tête et son numéro.
        ============================================================ -->
-  <link rel="stylesheet" href="/page-livret.css?v=202612261441" />
+  <link rel="stylesheet" href="/page-livret.css?v=202612262311" />
 </head>
 <body>
 
@@ -36,11 +36,11 @@
   </div>
   <div id="mesure"></div>
 
-  <script src="/config.js?v=202612261441"></script>
-  <script src="/session.js?v=202612261441"></script>
-  <script src="/data-manager.js?v=202612261441"></script>
-  <script src="/qcf.js?v=202612261441"></script>
-  <script src="/impression.js?v=202612261441"></script>
+  <script src="/config.js?v=202612262311"></script>
+  <script src="/session.js?v=202612262311"></script>
+  <script src="/data-manager.js?v=202612262311"></script>
+  <script src="/qcf.js?v=202612262311"></script>
+  <script src="/impression.js?v=202612262311"></script>
 
   <script>
     // ============================================================
@@ -152,7 +152,8 @@
     // Éléments qui peuvent être coupés entre deux pages (on descend dans leurs enfants)
     var SECABLES = ['page', 'corps-contenu', 'texte-zone', 'zone-exercices', 'paragraphe',
                     'zone-memorisation', 'exo-col', 'col-table-lignes', 'g-liste',
-                    'qcf-grand', 'qcf-grand-c', 'qcf-page', 'qcf-page-large'];   // cadres du Mushaf : coupés entre deux lignes
+                    'qcf-grand', 'qcf-grand-c', 'qcf-page', 'qcf-page-large',   // cadres du Mushaf : coupés entre deux lignes
+                    'tab-bloc'];   // tableaux « tab: » : coupés entre deux lignes, l'arabe et sa traduction ensemble (même .tab-lecture)
 
     function estSecable(el) {
       if (!el.classList) return false;
@@ -219,7 +220,7 @@
       var cl = bloc.el.cloneNode(true);
       parent.appendChild(cl);
       if (this.deborde() && !this.vide) {
-        var source = this.source;   // la source d'un cadre du Coran (ou « Traduction ») suit son cadre sur la page suivante
+        var source = this.source;   // la source d'un cadre du Coran (ou « Traduction »), un sous-titre : suivent ce qu'ils annoncent sur la page suivante
         cl.remove();
         if (source) source.cl.remove();
         this.nettoyerParentsVides();
@@ -228,7 +229,7 @@
         parent = this.parentPour(bloc.chaine);
         parent.appendChild(cl);
       }
-      this.source = cl.classList && (cl.classList.contains('qcf-source') || cl.classList.contains('qcf-traduction')) ? { cl: cl, chaine: bloc.chaine } : null;
+      this.source = cl.classList && (cl.classList.contains('qcf-source') || cl.classList.contains('qcf-traduction') || cl.classList.contains('titre-texte')) ? { cl: cl, chaine: bloc.chaine } : null;
       this.vide = false;
     };
     // Ajoute un élément directement dans la zone (hors chaîne de parents)
