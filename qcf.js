@@ -762,7 +762,7 @@ function qcfTableau(lignes) {
       if (groupes.length === avant.cases.length) {
         avant.mots = true;
         avant.trad = groupes.map(function(g) {
-          return g.split(/\s*\/\s*/).map(function(x) { return '<span class="mot-trad">' + x + '</span>'; }).join('&nbsp;<span class="mot-sep">/</span> ');
+          return g.split(/\s*\/\s*/).map(function(x, i, l) { return '<span class="mot-trad">' + (i < l.length - 1 ? '<span class="mot-sep">/</span>&nbsp;' : '') + x + '</span>'; }).join(' ');
         });
         return;
       }
@@ -863,10 +863,10 @@ var QCF_STYLE =
   '.tab-lecture{border-collapse:collapse;margin:0;width:100%;table-layout:auto}' +
   '.tab-lecture + .tab-lecture td{border-top:0}' +   // jamais de trait double entre deux rangées
 
-  '.tab-rtl td{white-space:nowrap}.tab-rtl td:has(.qcf-verset){white-space:normal}' +   // un extrait de verset passe à la ligne si la page est étroite
+  '.tab-rtl td{white-space:nowrap}.tab-rtl td:has(.qcf-verset),.tab-rtl tr:has(+.tab-mots) td{white-space:normal}' +   // un extrait de verset passe à la ligne si la page est étroite
   // Traduction sous l'arabe : même case, sans trait entre les deux
   '.tab-lecture tr:has(+.tab-trad) td{border-bottom:0;padding-bottom:0}html body .tab-lecture.tab-rtl .tab-trad.tab-trad td{border-top:0;padding:0 .6em .5em;direction:ltr;white-space:normal;font-family:"EB Garamond",Georgia,serif !important;font-size:.95em !important;font-style:italic;font-weight:400 !important;line-height:1.35;text-wrap:balance}' +
-  'html body .tab-lecture.tab-rtl .tab-mots.tab-trad td{direction:rtl}.mot-trad{unicode-bidi:isolate;direction:ltr;white-space:nowrap}.mot-sep{color:#9a7b3c !important;padding:0 .12em}' +
+  'html body .tab-lecture.tab-rtl .tab-mots.tab-trad td{direction:rtl}.mot-trad{display:inline-block;direction:ltr}.mot-sep{color:#9a7b3c !important;padding:0 .12em}' +
   '.tab-lecture td{border:1px dotted #b8b0a0;text-align:center;vertical-align:middle;padding:.3em .3em;font-family:\'kwh-uthman\',\'Janna LT Bold\',serif !important;font-size:1.7em;line-height:1.6;color:#1a1610}' +
   '.tab-lecture td .qcf{font-size:1.05em;line-height:1.5}' +
   '.tab-lecture:not(.tab-rtl) td{font-family:inherit !important;font-size:1em;line-height:1.4;text-align:left}';
