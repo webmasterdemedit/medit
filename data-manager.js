@@ -144,7 +144,7 @@ function chargerCouverture(url) {
 // LA couverture de livret (format A4), partout la même, sur le modèle de la « Méthode Madaniyya » : papier crème à arabesques
 // (illustrations/motif-couverture.svg), une bande à la couleur du thème de chaque côté, titre en haut, image du dossier dessous, signature en bas.
 // o = { titre, calligraphie, titreArabe, sousTitre, couleur, simple, classe, attributs } ; au-dessus du titre : l'image « calligraphie », sinon titreArabe.
-// simple : couverture par défaut (thème entier ou choix de textes, qui ne sont pas des livrets) : teinte très claire du thème, nom de l'auteur en haut, petite signature.
+// simple : couverture par défaut (thème entier ou choix de textes, qui ne sont pas des livrets) : style livret scolaire d'autrefois, nom de l'auteur en haut, o.niveaux en bas, petite signature.
 // Sans titreArabe, la partie arabe du titre (« Le Petit Alif الألف الصغير ») est écrite au-dessus.
 function couvertureLivret(o) {
     function esc(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -154,7 +154,7 @@ function couvertureLivret(o) {
     ar = o.titreArabe || ar;
     var mot = Math.max.apply(null, titre.split(/[\s-]+/).map(function(m) { return m.length; }));
     var taille = Math.max(4, Math.min(12, 118 / Math.max(mot, 1), Math.sqrt(3800 / Math.max(titre.length, 1))));
-    return '<span class="couv-a4 ' + (o.simple ? 'couv-simple' : 'couv-papier') + (o.classe ? ' ' + o.classe : '') + '" style="--c:' + esc(o.couleur || '#2d6a4f') + ';--t:' + taille.toFixed(1) + 'cqw"' + (o.attributs || '') + '>' + (o.simple ? '<span class="ca-auteur">W. Khan</span>' : '')
+    return '<span class="couv-a4 ' + (o.simple ? 'couv-simple' : 'couv-papier') + (o.classe ? ' ' + o.classe : '') + '" style="--c:' + esc(o.couleur || '#2d6a4f') + ';--t:' + taille.toFixed(1) + 'cqw"' + (o.attributs || '') + '>' + (o.simple ? '<span class="ca-auteur">W. Khan</span><span class="ca-mention">Textes et exercices' + (o.niveaux ? '<i>' + esc(o.niveaux) + '</i>' : '') + '</span>' : '')
         + '<span class="ca-haut">' + (o.calligraphie ? '<img class="ca-calli" src="' + esc(o.calligraphie) + '" alt="' + esc(ar) + '">' : ar ? '<span class="ca-arabe" style="font-size:' + Math.min(11, 190 / ar.replace(/[\u064B-\u065F\u0670]/g, '').length).toFixed(1) + 'cqw">' + esc(ar) + '</span>' : '')
         + '<span class="ca-titre">' + esc(titre) + '</span>'
         + (o.sousTitre ? '<span class="ca-sous">' + esc(o.sousTitre) + '</span>' : '') + '</span>' + SIGNATURE_COUV + '</span>';
@@ -182,12 +182,21 @@ function poserCouverture(el, im) {
         + '.couv-a4 .ca-arabe{font-family:couv-arabe,serif;white-space:nowrap;line-height:1.35;color:#1c2f24;direction:rtl}'
         + '.couv-a4 .ca-calli{max-width:80%;height:19cqw;object-fit:contain;mix-blend-mode:multiply}.couv-a4.ca-illustree .ca-calli{height:15cqw}'   // multiply : fond blanc de l'image invisible
         + '.d-theme{color:var(--or,#9a7b3c)}'
-        // Couverture par défaut (simple) : la même teinte claire sert au dos (page-livret.css, .quatrieme.sobre)
-        + '.couv-simple.couv-simple{background:color-mix(in srgb,var(--c) 9%,#fff);-webkit-print-color-adjust:exact;print-color-adjust:exact}'
-        + '.ca-auteur{position:absolute;left:0;right:0;top:5%;font-family:"Cormorant SC",serif;font-weight:500;font-size:2.5cqw;letter-spacing:.2em;color:#7a705f}'
-        + '.couv-simple .ca-titre{font-weight:500;font-size:calc(var(--t)*.8)}'
-        + '.couv-simple .ca-pied{gap:1cqw}.couv-simple .ca-pied img{width:3.6cqw;height:3.6cqw;opacity:.7}.couv-simple .ca-pied .ca-ed{display:none}'
-        + '.couv-simple .ca-pied .ca-nom{border:0;margin:0;padding:0;font-size:2.2cqw;font-weight:500;letter-spacing:.08em;color:#7a705f}'
+        // Couverture par défaut (simple), livret scolaire d'autrefois : dos toilé foncé, haut teinté au titre encadré, filet ocre, bas crème.
+        // Même fond au dos, retourné (page-livret.css, .quatrieme.sobre)
+        + '.couv-simple,.quatrieme.sobre{--dos:color-mix(in srgb,var(--c) 72%,#4a4334);--ocre:#c99a45;--cote:90deg;'
+        + 'background:linear-gradient(var(--cote),var(--dos) 9%,var(--ocre) 9% 9.6%,transparent 9.6%),'
+        + 'linear-gradient(180deg,color-mix(in srgb,var(--c) 20%,#f3ead2) 60%,var(--ocre) 60% 61.2%,#fbf6e8 61.2%)!important;'
+        + '-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+        + '.couv-simple::before{content:"";position:absolute;left:14.6%;right:5%;top:3.5%;height:53%;box-sizing:border-box;border:.75cqw double var(--dos)}'
+        + '.couv-simple>span{margin-left:9.6%}'
+        + '.ca-auteur{position:absolute;left:0;right:0;top:6.5%;font-family:"Cormorant SC",serif;font-weight:600;font-size:2.7cqw;letter-spacing:.2em;color:var(--dos)}'
+        + '.couv-simple.couv-simple .ca-haut{left:8%;right:8%;top:11%;height:42%}.couv-simple .ca-titre{font-weight:600;font-size:calc(var(--t)*.8);color:color-mix(in srgb,var(--c) 70%,#1a1712)}'
+        + '.couv-simple .ca-titre::after{content:"❧";display:block;margin-top:2cqw;font-size:4.4cqw;line-height:1;color:var(--ocre)}'
+        + '.ca-mention{position:absolute;left:0;right:0;top:67%;font-family:"Cormorant SC",serif;font-weight:600;font-size:3.6cqw;letter-spacing:.14em;color:var(--dos)}'
+        + '.ca-mention i{display:block;margin-top:1cqw;font-family:"EB Garamond",serif;font-weight:400;font-size:3cqw;letter-spacing:.02em;color:#7a705f}'
+        + '.couv-simple .ca-pied{gap:1cqw;bottom:5%}.couv-simple .ca-pied img{width:3.6cqw;height:3.6cqw}.couv-simple .ca-pied .ca-ed{display:none}'
+        + '.couv-simple .ca-pied .ca-nom{border:0;margin:0;padding:0;font-size:2.3cqw;font-weight:600;letter-spacing:.08em;color:#7a705f}'
         // Avec une image : titre en haut, image dessous, à la place et à la taille de celle de la Méthode Madaniyya
         + '.couv-a4.ca-illustree .ca-haut{top:4%;height:44%;gap:1.6cqw}.couv-a4.ca-illustree .ca-titre{font-size:calc(var(--t)*.85)}'
         + '.couv-a4 .ca-image{position:absolute;left:23%;top:49.5%;width:54%;height:30%;object-fit:contain}'
