@@ -514,6 +514,7 @@ function qcfBilingue(html) {
       sortie += '<div class="bil">' + colonne('ar') + colonne('fr') + '</div>'; bloc = null;
     }
     suite.replace(/<p((?:\s[^>]*)?)>([\s\S]*?)<\/p>\s*/g, function(p, attr, dedans) {
+      if (blog && dedans.indexOf('\u0001') === -1) fermer();   // blog : un nouveau <p> = une ligne vide = fin du bloc
       if (/note-com|note-pied|source-fin/.test(attr)) { fermer(); sortie += p; return p; }
       dedans = dedans.replace(/(<span class="source-marge">[^<]*<\/span>)(\s*\u0001(?:ar|fr))/g, '$2$1');
       var lignes = dedans.split(/(?:<br>|\n)/);
