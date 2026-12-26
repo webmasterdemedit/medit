@@ -15,8 +15,8 @@
   <meta name="theme-color" content="#2d6a4f" />
   <link rel="icon" href="/icones/icone-192.png" />
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-  <script src="/config.js?v=202612261115"></script>
-  <script src="/qcf.js?v=202612261115"></script>
+  <script src="/config.js?v=202612261123"></script>
+  <script src="/qcf.js?v=202612261123"></script>
   <!-- Première page du site, blog public (rappels, et notes du carnet sur ?carnet=1) : page autonome, sans connexion (ni header.html, ni session.js). Données : action « rappels » du script. -->
   <style>
     :root { --vert: #2d6a4f; --or: #9a7b3c; --encre: #1a1712; --doux: #7a705f; --filet: #e2dccf; --sc: "Cormorant SC", Georgia, serif; }
@@ -366,11 +366,22 @@
         throw new Error('Les rappels ne sont pas disponibles pour le moment. Réessayez dans un instant.');
       });
     }
+    // Ligne « #Adam, #Création » → mots-clés au bas de l'article (même règle qu'extraireMotsCles, data-manager.js)
+    function motsCles(t) {
+      var l = t.texte.replace(/\r/g, '').split('\n'), tags = [].concat(t.tags || []), vus = {};
+      t.texte = l.filter(function(x) {
+        if (!/^[ \t]*#(?!#)/.test(x)) return true;
+        tags = tags.concat(x.split(/[#,;]/));
+      }).join('\n').trim();
+      t.tags = tags.map(function(x) { return String(x).replace(/^[\s#]+|[\s,;]+$/g, ''); }).filter(function(x) { var k = x.toLowerCase(); return x && !vus[k] && (vus[k] = true); });
+    }
     function recevoir(d) {
       RAPPELS = d.textes || []; NOTES = d.notes || []; RAPPELS.forEach(function(t) { t.texte = t.texte.replace(/^\s*date\s*:\s*[\d\/. -]+$/gim, '').trim(); });   // date notée à la main dans le fichier
       IMAGES = d.images || {};
       RAPPELS.concat(NOTES).forEach(function(t) { t.titre = formules(t.titre); });
-      NOTES = NOTES.filter(function(n) { if (simple(n.titre) !== 'le programme') return true; PROGRAMME = n; }); }
+      NOTES = NOTES.filter(function(n) { if (simple(n.titre) !== 'le programme') return true; PROGRAMME = n; });
+      RAPPELS.concat(NOTES).forEach(motsCles);   // pas « Le programme » : ses # restent des titres
+    }
 
     $('an').textContent = new Date().getFullYear();
     var s = session(); if (s) { $('acces').href = s.role === 'admin' ? '/accueil.html' : '/espace.html'; $('acces').textContent = 'Mon espace'; }

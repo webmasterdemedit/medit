@@ -52,7 +52,7 @@
         if (md) { date = md[1].trim(); return; }
         if (mc) { chapeau = mc[1].trim(); return; }
         if (/^#(?!#)/.test(t)) {
-          t.replace(/^#\s*/, '').split(',').forEach(function(x) { x = x.trim(); if (x) tags.push(x); });
+          t.split(',').forEach(function(x) { x = x.replace(/^[\s#]+/, '').trim(); if (x) tags.push(x); });
           return;
         }
         enTete = false;

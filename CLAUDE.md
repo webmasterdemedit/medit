@@ -85,7 +85,8 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - Formules : `sws` ﷺ, `jjl` ﷻ, `ra` ؓ (`embellirFormulesReligieuses`) ; **`a.s` → « alayhi salam »** en toutes lettres (`ecrireSalam`, data-manager.js, au chargement ; blog : `formules`) :
   pas en arabe (mots arabes sortis des `i:` et des titres), ni le signe ؑ (illisible).
 - Vocabulaire (lignes `!`) affiché à l'écran au-dessus du texte, 2 colonnes (1 sur téléphone), comme à l'impression ; jamais sur le blog.
-- `# Titre` / `## Sous-titre` (avec ou sans espace) dans le texte = titres (`.titre-texte-1/-2`, site et impression) ; mots-clés = `tag:` seulement (texte GS).
+- `## Sous-titre` (avec ou sans espace) dans le texte = sous-titre (`.titre-texte-2`, site et impression ; `# Titre` seulement dans « Le programme ») ; mots-clés = `tag:` (texte GS) ou ligne commençant par un seul `#` (`#Adam, #Création`, demandé : jamais un titre), retirée du texte au chargement
+  (`extraireMotsCles` dans data-manager.js, `motsCles` dans index.html). **Mots-clés affichés à la fin du texte, chacun avec son #** (`.mots-cles-fin`, demandé), jamais en haut (cachés dans la bande de la fenêtre réduite).
 - Fichier numéroté `05.1 Titre` = **révision** après le chapitre 5 : rangée juste après lui (thème, menu, flèches), « Révision · après le chapitre 5 »
   au-dessus du titre (site et impression), « Révision » sur les cartes et le menu, jamais « 05.1 ».
 - Ctrl+P = « Imprimer le texte avec des exercices », directement en feuille vierge (aucune question, `_impressionDirecte`) ; Ctrl+S = idem pour PDF.

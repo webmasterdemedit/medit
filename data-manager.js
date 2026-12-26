@@ -36,6 +36,42 @@ function ecrireSalam(o) {
 function couperFaceAFace(t) {
     if (t && t.contenu) t.contenu = t.contenu.replace(/^([^A-Za-zÀ-ÿ|\n]*(?:[\u0600-\u06FF]|\{\d)[^A-Za-zÀ-ÿ|\n]*?)[ \t]+\|[ \t]+(?!\w{1,6}\s*:)/gm, '$1\n| ');
 }
+// Ligne qui commence par un seul # (« #Adam, #Création ») → mots-clés du texte (blog : même règle dans index.html) ; « ## » = sous-titre.
+// La ligne est retirée du texte ; les n° de paragraphe d'ordreBlocs suivent.
+function extraireMotsCles(t) {
+    if (!t) return;
+    var tags = [].concat(t.tags || []), c = String(t.contenu || '').replace(/\r/g, '');
+    if (/^[ \t]*#(?!#)/m.test(c)) {
+        var n = -1, retires = [];
+        var parts = c.split(' | ').map(function(part) {
+            if (/^\s*(q|qs|o|r|l|tt|vf|c):/.test(part)) return part;
+            return part.split(/\n\s*\n/).filter(function(p) { return p.trim(); }).map(function(p) {
+                n++;
+                var reste = p.split('\n').filter(function(l) {
+                    if (!/^[ \t]*#(?!#)/.test(l)) return true;
+                    tags = tags.concat(l.split(/[#,;]/));
+                    return false;
+                }).join('\n');
+                if (!reste.trim()) { retires.push(n); return ''; }
+                return reste;
+            }).filter(Boolean).join('\n\n');
+        });
+        t.contenu = parts.filter(function(p) { return p.trim(); }).join(' | ');
+        if (retires.length && t.ordreBlocs) {
+            var chaine = typeof t.ordreBlocs === 'string', o = chaine ? t.ordreBlocs.split(',') : t.ordreBlocs;
+            o = o.map(function(b) {
+                var m = String(b).trim().match(/^(texte|paragraphe|slide):(\d+)$/);
+                if (!m) return b;
+                if (retires.indexOf(+m[2]) !== -1) return '';
+                return m[1] + ':' + (m[2] - retires.filter(function(x) { return x < m[2]; }).length);
+            }).filter(Boolean);
+            t.ordreBlocs = chaine ? o.join(',') : o;
+        }
+    }
+    var vus = {};
+    t.tags = tags.map(function(x) { return String(x).replace(/^[\s#]+|[\s,;]+$/g, ''); })
+        .filter(function(x) { var k = x.toLowerCase(); return x && !vus[k] && (vus[k] = true); });
+}
 function cleTexteNiveaux(t) {
     return (t.categorie || '') + '|' + (t.livret || '') + '|' + String(t.titre || '').replace(/^\s*\d+(?:\.\d+)?\s+/, '')
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘'`´ʼ\-–—_.,;:!?«»"()]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -201,7 +237,7 @@ var DataManager = {
             if (!res[0] || !res[0].success) throw new Error((res[0] && res[0].message) || 'Textes indisponibles');
             ecrireSalam(res[0].textes); ecrireSalam(res[1] && res[1].themes);
             var complets = res[0].textes || [];
-            complets.forEach(couperFaceAFace);
+            complets.forEach(couperFaceAFace); complets.forEach(extraireMotsCles);
             // Même identifiant en double (ligne recopiée dans le Sheet) : on garde la version la plus récente
             var vus = {};
             complets.forEach(function(t) {
@@ -272,7 +308,7 @@ var DataManager = {
             .then(function(r) { return r.json(); })
             .then(function(res) {
                 if (res.success && res.texte) {
-                    ecrireSalam(res.texte); couperFaceAFace(res.texte);
+                    ecrireSalam(res.texte); couperFaceAFace(res.texte); extraireMotsCles(res.texte);
                     if (self._dernierChargement) self._dernierChargement.textesComplets[texteId] = res.texte;
                     return res.texte;
                 }
@@ -289,7 +325,7 @@ var DataManager = {
     // Remplace UN texte (mis à jour depuis le Drive) dans les listes et le cache, sans tout recharger
     remplacerTexte: function(texte) {
         var d = this._dernierChargement || this._lireCache();
-        ecrireSalam(texte); couperFaceAFace(texte);
+        ecrireSalam(texte); couperFaceAFace(texte); extraireMotsCles(texte);
         if (!d || !texte || !texte.id) return;
         d.textesComplets = d.textesComplets || {};
         d.textesComplets[texte.id] = texte;
