@@ -25,6 +25,13 @@ function estVersionAlternative(titre) {
 // Même texte en plusieurs fichiers (même thème, même livret, même titre sans n° de chapitre, niveaux différents) :
 // dans les listes du site, un seul — celui du niveau le plus haut. La liste complète reste dans d.tousNiveaux
 // (page d'un texte, choix du niveau). Propriété non enregistrée dans le cache (non énumérable).
+// « a.s » (ou « a.s. ») → « alayhi salam », au chargement : écran, impression, livret, exercices, carnet (blog : même règle dans index.html)
+function ecrireSalam(o) {
+    if (typeof o === 'string') return o.replace(/(?<![\wÀ-ÿ.\/:@-])[aA]\.s(?![\wÀ-ÿ-])(\.(?!\s*[a-zà-ÿ0-9,;:!?)»]))?\.?/g, 'alayhi salam$1');
+    if (Array.isArray(o)) return o.map(ecrireSalam);
+    if (o && typeof o === 'object') Object.keys(o).forEach(function(k) { if (!/^(id|fichier|fichierId|categorie|livret|couverture|image)$/.test(k)) o[k] = ecrireSalam(o[k]); });
+    return o;
+}
 function cleTexteNiveaux(t) {
     return (t.categorie || '') + '|' + (t.livret || '') + '|' + String(t.titre || '').replace(/^\s*\d+(?:\.\d+)?\s+/, '')
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘'`´ʼ\-–—_.,;:!?«»"()]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -188,6 +195,7 @@ var DataManager = {
             fetch(CONFIG.SCRIPT_URL + '?action=getThemes').then(function(r) { return r.json(); })
         ]).then(function(res) {
             if (!res[0] || !res[0].success) throw new Error((res[0] && res[0].message) || 'Textes indisponibles');
+            ecrireSalam(res[0].textes); ecrireSalam(res[1] && res[1].themes);
             var complets = res[0].textes || [];
             // Même identifiant en double (ligne recopiée dans le Sheet) : on garde la version la plus récente
             var vus = {};
@@ -259,6 +267,7 @@ var DataManager = {
             .then(function(r) { return r.json(); })
             .then(function(res) {
                 if (res.success && res.texte) {
+                    ecrireSalam(res.texte);
                     if (self._dernierChargement) self._dernierChargement.textesComplets[texteId] = res.texte;
                     return res.texte;
                 }
@@ -275,6 +284,7 @@ var DataManager = {
     // Remplace UN texte (mis à jour depuis le Drive) dans les listes et le cache, sans tout recharger
     remplacerTexte: function(texte) {
         var d = this._dernierChargement || this._lireCache();
+        ecrireSalam(texte);
         if (!d || !texte || !texte.id) return;
         d.textesComplets = d.textesComplets || {};
         d.textesComplets[texte.id] = texte;

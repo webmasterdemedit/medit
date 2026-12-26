@@ -82,6 +82,8 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - Partie arabe à la fin d'un titre (« Le Petit Alif الألف الصغير ») : retirée du h1 et affichée dessous en sous-titre
   (`.titre-arabe`, doré #9a7b3c, plus petit ; police KFGQPC si le texte cite le Coran). Pareil à l'impression (impression.js).
 - « Chapitre N » au-dessus du titre ; exercices toujours affichés sous le texte, préparation orale (`m:`) comprise, même seule (sans les cases de l'enseignant ; classe `oral-seul`).
+- Formules : `sws` ﷺ, `jjl` ﷻ, `ra` ؓ (`embellirFormulesReligieuses`) ; **`a.s` → « alayhi salam »** en toutes lettres (`ecrireSalam`, data-manager.js, au chargement ; blog : `formules`) :
+  pas en arabe (mots arabes sortis des `i:` et des titres), ni le signe ؑ (illisible).
 - Vocabulaire (lignes `!`) affiché à l'écran au-dessus du texte, 2 colonnes (1 sur téléphone), comme à l'impression ; jamais sur le blog.
 - `# Titre` / `## Sous-titre` (avec ou sans espace) dans le texte = titres (`.titre-texte-1/-2`, site et impression) ; mots-clés = `tag:` seulement (texte GS).
 - Fichier numéroté `05.1 Titre` = **révision** après le chapitre 5 : rangée juste après lui (thème, menu, flèches), « Révision · après le chapitre 5 »
