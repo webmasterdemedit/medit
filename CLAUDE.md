@@ -156,6 +156,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - Livret (`creer-livret.html` → `livret.html`, lien « Composer un livret » sous les articles) : 1re et 4e de couverture communes (voir plus haut) ; niveaux et dates de la série sur la page des mentions.
   Composer : thèmes + niveaux, **Organisation** par niveau (défaut) ou **par thème** (`ordre=theme` : une partie par thème, niveaux dans l'ordre),
   puis liste des textes à décocher un par un (`sans=id,id`). Les deux pages lisent la liste complète (`tousNiveaux`) puis, pour un texte à plusieurs niveaux, ne gardent que le plus haut (`plusHautNiveau`, pas de doublon, toujours) ; textes au tag `examen` jamais dans un livret ; dans la liste de creer-livret, « existe en niveaux 1, 2, 3 » pour les textes à plusieurs niveaux.
+- **Dans un livret, chaque texte commence toujours sur une nouvelle page** (demandé), même si la précédente est presque vide.
 - **Commander le livret** (livret.html, bouton vert « Commander · prix » à côté d'Imprimer, une fois le livret prêt) : fenêtre façon
   boutique (couverture, prix à l'exemplaire, leçons/pages, format), quantité, retrait à un point de `CONFIG.COMMANDE.retraits` (pour l'instant l'association Va & Vie) ou envoi (+5 €), nom, tél., e-mail,
   adresse, message → `SCRIPT_URL?action=commande&d=JSON` (Code.gs `actionCommande` : onglet « Commandes » créé tout seul, n° C-AAMMJJ-HHMMSS,

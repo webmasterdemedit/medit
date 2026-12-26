@@ -16,7 +16,7 @@
        Le livret est découpé en vraies pages A4 par le script :
        chaque page porte son en-tête et son numéro.
        ============================================================ -->
-  <link rel="stylesheet" href="/page-livret.css?v=202612261436" />
+  <link rel="stylesheet" href="/page-livret.css?v=202612261441" />
 </head>
 <body>
 
@@ -36,11 +36,11 @@
   </div>
   <div id="mesure"></div>
 
-  <script src="/config.js?v=202612261436"></script>
-  <script src="/session.js?v=202612261436"></script>
-  <script src="/data-manager.js?v=202612261436"></script>
-  <script src="/qcf.js?v=202612261436"></script>
-  <script src="/impression.js?v=202612261436"></script>
+  <script src="/config.js?v=202612261441"></script>
+  <script src="/session.js?v=202612261441"></script>
+  <script src="/data-manager.js?v=202612261441"></script>
+  <script src="/qcf.js?v=202612261441"></script>
+  <script src="/impression.js?v=202612261441"></script>
 
   <script>
     // ============================================================
@@ -230,17 +230,6 @@
       }
       this.source = cl.classList && (cl.classList.contains('qcf-source') || cl.classList.contains('qcf-traduction')) ? { cl: cl, chaine: bloc.chaine } : null;
       this.vide = false;
-    };
-    // Place restante sur la page courante (en px)
-    Remplisseur.prototype.placeRestante = function() {
-      if (!this.page) return 0;
-      var z = this.page._zone;
-      var bas = 0;
-      Array.prototype.forEach.call(z.children, function(c) {
-        var b = c.offsetTop + c.offsetHeight;
-        if (b > bas) bas = b;
-      });
-      return z.clientHeight - bas;
     };
     // Ajoute un élément directement dans la zone (hors chaîne de parents)
     Remplisseur.prototype.ajouterBrut = function(el) {
@@ -575,21 +564,11 @@
             r.entete = window.PAR_THEME ? { gauche: nomGroupe(t), droite: 'Niveau ' + nivDe(t) }
               : { gauche: plusieursThemesLivret ? nomGroupe(t) : cat, droite: 'Niveau ' + n };
 
-            // Début de leçon : à la suite, ou page suivante s'il reste moins d'un quart de page
+            // Chaque texte commence toujours sur une nouvelle page
+            if (r.page && !r.vide) r.nouvelle();
             var repere = document.createElement('div');
             repere.id = t._ancre;
-            if (r.page && !r.vide) {
-              var hauteurZone = r.page._zone.clientHeight;
-              if (r.placeRestante() < hauteurZone * 0.25) {
-                r.nouvelle();
-                repere.className = 'repere-lecon';
-              } else {
-                repere.className = 'separateur-lecon';
-                repere.innerHTML = '❦';
-              }
-            } else {
-              repere.className = 'repere-lecon';
-            }
+            repere.className = 'repere-lecon';
             r.ajouterBrut(repere);
 
             var blocs = []; aplatir(mesure.firstElementChild, [], blocs);
