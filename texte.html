@@ -9,7 +9,7 @@
 
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612261112', false);
+    xhr.open('GET', '/header.html?v=202612261115', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -101,13 +101,13 @@
 
 
 
-  <script src="/config.js?v=202612261112"></script>
-  <script src="/data-manager.js?v=202612261112"></script>
-  <script src="/qcf.js?v=202612261112"></script>
-  <script src="/impression.js?v=202612261112"></script>
-  <script src="/couverture.js?v=202612261112"></script>
-  <script src="/carnet.js?v=202612261112"></script>
-  <script src="/ephemeride.js?v=202612261112"></script>
+  <script src="/config.js?v=202612261115"></script>
+  <script src="/data-manager.js?v=202612261115"></script>
+  <script src="/qcf.js?v=202612261115"></script>
+  <script src="/impression.js?v=202612261115"></script>
+  <script src="/couverture.js?v=202612261115"></script>
+  <script src="/carnet.js?v=202612261115"></script>
+  <script src="/ephemeride.js?v=202612261115"></script>
 
   <script>
     var texteActuel = null;
@@ -1796,8 +1796,14 @@
         else { vider(); ordre.push(b); }
       });
       vider();
-      var vocab = [];
-      (texte.vocabulaire || []).forEach(function(v) { String(v).split(',').forEach(function(x) { if (x.trim() && !arabe.test(x)) vocab.push(x.trim()); }); });
+      // Mot arabe : toute son entrée est retirée, avec la suite de son sens (morceau sans « : » ni « = » après un « ; »)
+      var vocab = [], retire = false;
+      (texte.vocabulaire || []).join(';').split(';').forEach(function(x) {
+        x = x.trim();
+        if (!x) return;
+        if (arabe.test(x)) retire = true; else if (/[:=]/.test(x)) retire = false;
+        if (!retire) vocab.push(x);
+      });
       return Object.assign({}, texte, {
         titre: String(texte.titre || '').replace(new RegExp('[' + AR + ']+', 'g'), '').replace(/\s+/g, ' ').trim(),
         contenu: [sortie.join('\n\n')].concat(autres).filter(Boolean).join(' | '),
