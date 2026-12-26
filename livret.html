@@ -16,7 +16,7 @@
        Le livret est découpé en vraies pages A4 par le script :
        chaque page porte son en-tête et son numéro.
        ============================================================ -->
-  <link rel="stylesheet" href="/page-livret.css?v=202612261408" />
+  <link rel="stylesheet" href="/page-livret.css?v=202612261428" />
 </head>
 <body>
 
@@ -36,11 +36,11 @@
   </div>
   <div id="mesure"></div>
 
-  <script src="/config.js?v=202612261408"></script>
-  <script src="/session.js?v=202612261408"></script>
-  <script src="/data-manager.js?v=202612261408"></script>
-  <script src="/qcf.js?v=202612261408"></script>
-  <script src="/impression.js?v=202612261408"></script>
+  <script src="/config.js?v=202612261428"></script>
+  <script src="/session.js?v=202612261428"></script>
+  <script src="/data-manager.js?v=202612261428"></script>
+  <script src="/qcf.js?v=202612261428"></script>
+  <script src="/impression.js?v=202612261428"></script>
 
   <script>
     // ============================================================
@@ -503,8 +503,8 @@
         + '<div class="a-ligne"><span>Classe :</span><span></span></div>'
         + '<div class="a-ligne"><span>Année :</span><span></span></div></div>');
 
-      // ---- 4. Sommaire (numéros de page remplis à la fin) ----
-      var sommaireHtml = '<div data-racine class="s-racine"><div class="s-titre-page">Sommaire</div><div class="s-fleuron">❧</div>';
+      // ---- 4. Sommaire (numéros de page remplis à la fin) : au début d'un livret ; à la fin et plus serré pour un thème entier ou un choix de textes ----
+      var sommaireHtml = '<div data-racine class="s-racine' + (info.simple ? ' serre' : '') + '"><div class="s-titre-page">Sommaire</div><div class="s-fleuron">❧</div>';
       niveaux.forEach(function(n, gi) {
         sommaireHtml += '<div class="s-partie">' + esc(nomPartie(n)) + '</div>';
         var themePrec = null;
@@ -524,10 +524,14 @@
         });
       });
       sommaireHtml += '</div>';
-      mesure.innerHTML = sommaireHtml;
-      var rs = new Remplisseur({ gauche: cat, droite: 'Sommaire' });
-      var blocsS = []; aplatir(mesure.firstElementChild, [], blocsS);
-      blocsS.forEach(function(b) { rs.ajouter(b); });
+      function poserSommaire() {
+        mesure.className = '';
+        mesure.innerHTML = sommaireHtml;
+        var rs = new Remplisseur({ gauche: cat, droite: 'Sommaire' });
+        var blocsS = []; aplatir(mesure.firstElementChild, [], blocsS);
+        blocsS.forEach(function(b) { rs.ajouter(b); });
+      }
+      if (!info.simple) poserSommaire();
       await pause();
 
       // ---- 5. Niveaux et leçons ----
@@ -660,14 +664,15 @@
         }
       }
 
+      if (info.simple) poserSommaire();
+
       // ---- 7. Pages de fin : blanche + 4e de couverture, total multiple de 4 ----
       var aAjouter = 2;
       var total = pages.length + aAjouter;
       var complement = (4 - (total % 4)) % 4;
       for (var b = 0; b < complement; b++) pageSimple('blanche', '');
       pageSimple('blanche', '');
-      if (info.simple) pageSimple('blanche', '');
-      else pageSimple('quatrieme', '<div class="q-signature">' + SIGNATURE_COUV + '</div>'
+      pageSimple('quatrieme' + (info.simple ? ' sobre' : ''), '<div class="q-signature">' + SIGNATURE_COUV + '</div>'
         + '<div class="q-adresse">' + ADRESSE + '</div><div class="q-site">' + SITE + '</div>'
         + '<div class="q-droits">Toute reproduction ou représentation, intégrale ou partielle, sans autorisation de l\'auteur, est interdite (art. L.122-4 du CPI).</div>');
 
