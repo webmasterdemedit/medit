@@ -112,9 +112,11 @@ function groupesLivrets(liste) {
 }
 // Seuls les livrets (dossiers rangés dans un dossier de thème) ont une couverture ; un thème sans livret n'a que sa couleur et un # devant son nom.
 function themeDe_(themes, cat) { return (themes || []).filter(function(x) { return x.titre === cat; })[0] || {}; }
-// Le dossier d'un livret : { nom, couverture, calligraphie (images), sousTitre, titreArabe, couleur, description (son infos.txt) }
+// Le dossier d'un livret : { nom, couverture, vignette, calligraphie (images), sousTitre, titreArabe, couleur, description (son infos.txt) }
 function infosLivret(themes, cat, livret) {
-    return (livret && (themeDe_(themes, cat).livrets || []).filter(function(x) { return x.nom === livret; })[0]) || {};
+    var l = (livret && (themeDe_(themes, cat).livrets || []).filter(function(x) { return x.nom === livret; })[0]) || {};
+    // Sans image « couverture », la « vignette » : #vignette = toujours sous le titre, même au format A4 (chargerCouverture)
+    return l.vignette && !l.couverture ? Object.assign({}, l, { couverture: l.vignette + '#vignette' }) : l;
 }
 // « # » doré devant un thème qui n'a pas de livret ; rien devant un thème divisé en livrets
 function dieseTheme(themes, cat) {
@@ -133,7 +135,7 @@ function chargerCouverture(url) {
     return new Promise(function(ok) {
         if (!url) { ok(null); return; }
         var im = new Image();
-        im.onload = function() { ok({ url: url, entiere: Math.abs(im.naturalWidth / im.naturalHeight - 210 / 297) < 0.035 }); };
+        im.onload = function() { ok({ url: url, entiere: !/#vignette$/.test(url) && Math.abs(im.naturalWidth / im.naturalHeight - 210 / 297) < 0.035 }); };
         im.onerror = function() { ok(null); };
         im.src = url;
     });
@@ -158,7 +160,7 @@ function couvertureLivret(o) {
 }
 // Signature du bas (1re et 4e de couverture) : rosace, puis Kitab wa Hikmah / Édition (l'adresse du site est au dos)
 var SIGNATURE_COUV = '<span class="ca-pied"><img src="/icones/logo.svg" alt=""><span><span class="ca-nom">Kitab wa Hikmah</span><span class="ca-ed">Édition</span></span></span>';
-// Pose l'image « couverture » du dossier (réponse de chargerCouverture) : couverture entière, ou illustration sous le titre
+// Pose l'image « couverture » ou « vignette » du dossier (réponse de chargerCouverture) : couverture entière, ou illustration sous le titre
 function poserCouverture(el, im) {
     if (!im) return;
     var img = document.createElement('img'); img.src = im.url; img.alt = '';

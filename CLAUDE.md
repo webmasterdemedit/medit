@@ -274,10 +274,10 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - Outils communs dans data-manager.js : `cleLivret` (« Thème » ou « Thème//Livret »), `groupesLivrets`, `comparerLivrets` (ordre des noms, hors livret à la fin).
   Même texte à plusieurs niveaux = même thème + **même livret** + même titre.
 - **Couverture** = image `couverture` (ou `cover`) du dossier du livret (l'image `couverture` d'un thème = petite image ronde sur sa page) : au format A4 en hauteur → couverture entière telle quelle ;
-  autre format → titre en haut, image dessous, à la place et à la taille de celle de la Méthode Madaniyya (54 % × 30 % de la page) ; aucune → couverture commune (titre seul). `chargerCouverture`, `poserCouverture`
+  autre format → titre en haut, image dessous, à la place et à la taille de celle de la Méthode Madaniyya (54 % × 30 % de la page) ; aucune → couverture commune (titre seul). Image **`vignette`** (« th gs » V7, champ `vignette`) = toujours sous le titre, quel que soit son format, s'il n'y a pas de `couverture` (`infosLivret` ajoute `#vignette` à l'adresse). `chargerCouverture`, `poserCouverture`
   (data-manager.js) ; aussi en 1re page du livret imprimé. Données : colonne N « Livrets » de Thèmes (`livrets: [{nom, couverture}]`).
 - **`infos.txt`** (lu par « th gs » V6, `lireFichierInfos`) : livret = `sous-titre:`, `titre-arabe:`, `couleur:`, `description:` ; thème = `couleur:`, `description:`, `sous-titre:`, `date:`, `auteur:`, `pré-requis:` (page du thème).
-  Image `calligraphie` du dossier d'un livret = titre arabe dessiné. Colonne N : `{nom, couverture, calligraphie, sousTitre, titreArabe, couleur, description}`. Code.gs inchangé.
+  Image `calligraphie` du dossier d'un livret = titre arabe dessiné. Colonne N : `{nom, couverture, vignette, calligraphie, sousTitre, titreArabe, couleur, description}`. Code.gs inchangé.
 - thème.html : les couvertures des livrets, cliquables, **sans leurs chapitres**, puis « Autres textes » ; **page d'un livret** = `thème.html?cat=…&livret=…`
   (`lienPageLivret` : couverture, Commander/Feuilleter, chapitres). livret.html = le livret à feuilleter/imprimer. Page texte : bande thème · livret,
   menu et flèches limités au livret, couverture du livret en bas (aucune pour un texte hors livret d'un thème divisé). Accueil : une couverture par livret → sa page.
