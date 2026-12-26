@@ -384,7 +384,7 @@ function qcfTraductions(html) {
   function titre(b) { return '<' + b + ' class="qcf-traduction"><span>Traduction</span></' + b + '>'; }
   var avant = false, fin = 0;   // fin du dernier extrait : rien d'autre que des balises jusqu'à la citation
   return html.replace(/<p(?=[\s>])[^>]*>([\s\S]*?)<\/p>/g, function(p, dedans, i) {
-    if (p.indexOf('<p class="bil-l">') === 0) { avant = false; return p; }   // « ar: / fr: » : la traduction est déjà en face
+    if (p.indexOf('<p class="bil-l">') === 0) { avant = false; return p; }   // face à face : la traduction est déjà en face
     var suit = avant && !/[^\s]/.test(html.slice(fin, i).replace(/<\/?div[^>]*>/g, ''));
     avant = estExtrait(dedans); fin = i + p.length;
     if (suit && estTraduction(dedans)) return titre('div') + p;
@@ -478,10 +478,9 @@ function qcfSourcesSeules(html) {
 }
 
 // Arabe et français face à face : l'arabe, puis dessous une ligne « | français » (les lignes suivantes, sans ligne vide, continuent la même colonne).
-// « ar: … » / « fr: … » : même chose, en toutes lettres.
 // Arabe toujours à gauche, français à droite, un trait vertical entre les deux ; une ligne vide finit le bloc.
 function qcfArabeSeul(l) { l = l.replace(/<span class="source-marge">[^<]*<\/span>|<cite>[^<]*<\/cite>|<[^>]+>/g, ''); return !/^\s*\|/.test(l) && /[\u0600-\u06FF]|\{\d/.test(l) && !/[A-Za-zÀ-ÿ]/.test(l.replace(/\{[^{}]*\}/g, '')); }
-function qcfBarres(suite, blog) {   // « | … » → « fr: … », et les lignes en arabe juste au-dessus → « ar: … »
+function qcfBarres(suite, blog) {   // repères internes : \u0001fr devant une ligne « | … », \u0001ar devant l'arabe juste au-dessus
   var t = suite.split(/(<p(?:\s[^>]*)?>|<\/p>\s*|<br>|\n)/), lignes = [];
   for (var i = 0; i < t.length; i += 2) if (t[i].trim()) lignes.push(i);
   lignes.forEach(function(i, k) {
@@ -490,18 +489,18 @@ function qcfBarres(suite, blog) {   // « | … » → « fr: … », et les lig
     var j = k;
     // Blog : un <p> par paragraphe (ligne vide), on ne remonte pas au paragraphe d'avant
     while (j > 0 && qcfArabeSeul(t[lignes[j - 1]]) && !(blog && j < k && t.slice(lignes[j - 1], lignes[j]).join('').indexOf('</p>') !== -1)) j--;
-    t[i] = 'fr: ' + (m[1] || '') + t[i].slice(m[0].length);
-    if (j < k) t[lignes[j]] = 'ar: ' + t[lignes[j]];
+    t[i] = '\u0001fr' + (m[1] || '') + t[i].slice(m[0].length);
+    if (j < k) t[lignes[j]] = '\u0001ar' + t[lignes[j]];
   });
   return t.join('');
 }
 function qcfBilingue(html) {
-  var DEBUT = /^\s*(ar|fr)\s*:\s*/i, SOURCE = /<span class="source-marge">([^<]*)<\/span>/g;
-  if (!/(>|\n)\s*(\||(ar|fr)\s*:)/i.test(html)) return html;
+  var DEBUT = /^\s*\u0001(ar|fr)\s*/, SOURCE = /<span class="source-marge">([^<]*)<\/span>/g;
+  if (!/(>|\n)\s*\|/.test(html)) return html;
   var blog = html.indexOf('class="paragraphe') === -1;
   html = html.replace(/(?:<p(?:\s[^>]*)?>(?:(?!<\/p>)[\s\S])*<\/p>\s*)+/g, function(suite) {
     suite = qcfBarres(suite, blog);
-    if (!/(>|\n)\s*(ar|fr)\s*:/i.test(suite)) return suite;
+    if (suite.indexOf('\u0001') === -1) return suite;
     var sortie = '', bloc = null, col = '', sources;
     function colonne(k) {
       return '<div class="bil-' + k + '">' + bloc[k].map(function(l) {
@@ -516,7 +515,7 @@ function qcfBilingue(html) {
     }
     suite.replace(/<p((?:\s[^>]*)?)>([\s\S]*?)<\/p>\s*/g, function(p, attr, dedans) {
       if (/note-com|note-pied|source-fin/.test(attr)) { fermer(); sortie += p; return p; }
-      dedans = dedans.replace(/(<span class="source-marge">[^<]*<\/span>)(\s*(?:ar|fr)\s*:)/gi, '$2$1');
+      dedans = dedans.replace(/(<span class="source-marge">[^<]*<\/span>)(\s*\u0001(?:ar|fr))/g, '$2$1');
       var lignes = dedans.split(/(?:<br>|\n)/);
       if (!bloc && !lignes.some(function(l) { return DEBUT.test(l); })) { sortie += p; return p; }
       var avant = [];
@@ -525,7 +524,7 @@ function qcfBilingue(html) {
         if (!m && !bloc) { avant.push(l); return; }
         if (avant.length) { sortie += '<p' + attr + '>' + avant.join('<br>') + '</p>'; avant = []; }
         if (m) {
-          var k = m[1].toLowerCase();
+          var k = m[1];
           if (bloc && (k === 'ar' ? bloc.ar.length && bloc.fr.length : col !== 'fr' && bloc.fr.length)) fermer();   // paire suivante sans ligne vide
           bloc = bloc || { ar: [], fr: [] }; col = k; l = l.slice(m[0].length);
         }
@@ -541,6 +540,9 @@ function qcfBilingue(html) {
   html = html.replace(/<p(?:\s[^>]*)?>((?:(?!<\/p>)[\s\S])*)<\/p>\s*<\/div>\s*<div class="paragraphe">\s*<div class="bil"><div class="bil-ar"><\/div>/g, function(m, l) {
     return qcfArabeSeul(l) ? '<div class="bil"><div class="bil-ar"><p class="bil-l">' + l + '</p></div>' : m;
   });
+  // Commentaires après un face à face : sans le titre « Commentaire »
+  var premier = html.indexOf('<div class="bil">');
+  if (premier !== -1) html = html.slice(0, premier) + html.slice(premier).replace(/<div class="qcf-traduction titre-commentaire">.*?<\/div>/g, '');
   return html.replace(/<div class="paragraphe lettrine">(?=\s*<div class="bil">)/g, '<div class="paragraphe">');
 }
 
@@ -795,6 +797,8 @@ var QCF_STYLE =
   'html body .bil .bil-ar p.bil-l.bil-l.bil-l.bil-l{direction:rtl;text-align:right !important;text-align-last:right !important;line-height:1.3 !important}html body .bil .bil-ar p.bil-l .arabe{line-height:inherit !important}' +
   '.bil-source{display:block;direction:ltr;font-style:italic;font-size:.85em;line-height:1.4;color:#7a705f}' +
   'html body .paragraphe.paragraphe:has(>.bil:last-child){margin-bottom:0 !important}' +
+  'html body .bil .bil-fr p.bil-l,html body .bil .bil-fr p.bil-l em{font-style:italic !important}html body .bil .bil-fr p.bil-l em{font-family:inherit !important;color:inherit !important}html body .bil .bil-fr p.bil-l strong{font-family:kwh-gras-italique,"EB Garamond",serif !important}html body .bil .bil-fr p.bil-l .arabe,html body .bil .bil-fr p.bil-l .ar,.bil .note-appel{font-style:normal !important}' +
+  '.bil+.note-com,.paragraphe:has(>.bil:last-child)+.paragraphe>.note-com:first-child{margin-top:.5em !important}' +
   'html body .bil .bil-ar p.bil-l em{font-style:normal !important}' +
   'html body .texte-colonnes.texte-colonnes:has(.bil){column-count:1 !important}' +   // colonne:2, « Imprimer en petit » : le face à face fait déjà deux colonnes
   'html.lecture-sombre .bil::before{border-color:#6d6144}html.lecture-sombre .bil-source{color:#a89f8c}' +
