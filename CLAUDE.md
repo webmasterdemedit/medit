@@ -131,7 +131,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   « Kitab wa Hikmah » seul = nom de la collection et du programme : livrets, fiches imprimées (impression.js), PDF du Suivi, autres courriers.
 - **Site d'auteur** : aucune mention de Va & Vie sur les pages publiques (accueil, offre, livret : éditeur = Kitab wa Hikmah), sauf le point de retrait des commandes. Restent internes : Suivi, Courriers, presentation.html.
 
-- **Mots-clés à l'impression** (`.tags-titre`, demandé) : en haut à droite, en face du temps, du thème et du titre, avant le vocabulaire ; un par ligne avec son #, gras, couleur claire. Jamais dans la bande, ni le livret, ni « sans en-tête », ni « les exercices » seuls.
+- **Mots-clés à l'impression** (`.tags-titre`, demandé) : en haut à droite, à partir de la ligne du numéro de chapitre, avant le vocabulaire ; un par ligne avec son #, trait très épais, couleur très claire. Jamais dans la bande, ni le livret, ni « sans en-tête », ni « les exercices » seuls.
 - Impression directe d'un texte : la bande (Kitab wa Hikmah · thème · niveau) est dans
   la marge **extérieure**, calée vers le bas : à droite au recto (pages impaires), à gauche au
   verso (pages paires), via `@page :right / :left`, à la même place qu'avant (~1,1 cm du bord du papier, même police et taille) ; marges de page : une seule couleur ; style « filigrane » : très clair (#d9d2c3), grand (15 pt), gras.

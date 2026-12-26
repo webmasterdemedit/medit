@@ -948,7 +948,7 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
   if (mAr && mAr.index > 0) { titreAr = mAr[0].trim(); titreAffiche = titreAffiche.slice(0, mAr.index).replace(/[\s\-–—:·]+$/, ''); }
   var numeroHtml = (numeroTexte !== Infinity) ? '<span class="numero-texte">' + libelleNumeroTexte(texte.titre) + '</span>' : '';
 
-  // Mots-clés : à droite du temps, du thème et du titre, un par ligne (pas dans le livret ni « sans en-tête »)
+  // Mots-clés : à droite du titre, à partir de la ligne du numéro, un par ligne (pas dans le livret ni « sans en-tête »)
   var tagsTitre = (options && (options.retournerHtml || options.sansEntete)) ? [] : (texte.tags || []).map(function(x) { return String(x).trim(); }).filter(Boolean);
   // Même largeur gardée de chaque côté : le titre reste centré, même long
   var coteTags = Math.min(11, 1 + 0.6 * Math.max.apply(null, tagsTitre.map(function(x) { return x.length + 1; }).concat(0))).toFixed(1) + 'em';
@@ -1912,11 +1912,12 @@ body { font-size: 12pt; }
 .page-serree .memo-item { padding: 3px 0 !important; }
 .page-serree .note-bas { margin-top: 10px !important; padding-top: 6px !important; }
 .page-serree .pied-page { margin: 8px 0 4px !important; padding-top: 4px !important; }
-/* Mots-clés à droite du titre */
-.entete-titre.avec-tags { display:grid; grid-template-columns:minmax(var(--cote-tags),1fr) minmax(0,auto) minmax(var(--cote-tags),1fr); grid-template-rows:auto 1fr; font-size:13pt; }
-.avec-tags .temps-lecture-haut { grid-area:1/2; } .avec-tags .bandeau-titre { grid-area:2/2; }
-.avec-tags .tags-titre { grid-area:1/3/3/4; text-align:right; margin-bottom:6px; }
-html body .page .tags-titre span { display:block; font:italic 700 13pt/1.3 'EB Garamond',serif; color:#c4baa7 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+/* Mots-clés à droite du titre, à partir de la ligne du numéro (hauteur : place naturelle dans .titre-et-tags ; droite : bord de l'en-tête) */
+.entete-titre.avec-tags { position:relative; font-size:13pt; }
+.avec-tags .bandeau-titre { margin-left:var(--cote-tags); margin-right:var(--cote-tags); }
+.avec-tags .titre-et-tags { width:100%; text-align:center; }
+.avec-tags .tags-titre { position:absolute; right:0; text-align:right; }
+html body .page .tags-titre span { display:block; font:italic 800 13pt/17pt 'EB Garamond',serif !important; color:#d6cebe !important; -webkit-text-stroke:0.5px #d6cebe; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 .avec-tags .sous-titre-filets { min-width:44mm; }
 /* Sous-titre d'exercice : ligne "/..." dans le fichier */
 .sous-titre-exo {
@@ -1963,7 +1964,6 @@ ${afficherTexte ? `
 <div class="entete-titre${afficherNote ? ' avec-note' : ''}${tagsTitre.length ? ' avec-tags' : ''}"${tagsTitre.length ? ' style="--cote-tags:' + coteTags + '"' : ''}>
 ${noteSur20Html}
 <div class="temps-lecture-haut">Temps d'application estimé : ${tempsLecture}</div>
-${tagsTitre.length ? '<div class="tags-titre">' + tagsTitre.map(function(x) { return '<span>#' + x.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span>'; }).join('') + '</div>' : ''}
 
 <div class="bandeau-titre">
   <div class="ligne-titre">
@@ -1971,10 +1971,12 @@ ${tagsTitre.length ? '<div class="tags-titre">' + tagsTitre.map(function(x) { re
     <div class="bloc-titre-centre">
       <div class="meta-niveau">${texte.categorie ? '<span class="meta-theme">' + texte.categorie + '</span> <span class="meta-sep">·</span> ' : ''}Niveau ${texte.niveau || 0}</div>
       ${texte.genre === 'rappel' ? '<div class="genre-texte">Rappel</div>' : ''}
+      ${tagsTitre.length ? '<div class="titre-et-tags" style="min-height:' + tagsTitre.length * 17 + 'pt"><div class="tags-titre">' + tagsTitre.map(function(x) { return '<span>#' + x.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span>'; }).join('') + '</div>' : ''}
       ${numeroHtml}
       <h1>${titreAffiche || 'Lecture'}</h1>
       ${titreAr ? '<div class="titre-arabe">' + titreAr + '</div>' : ''}
       <div class="sous-titre-filets"></div>
+      ${tagsTitre.length ? '</div>' : ''}
     </div>
   </div>
 </div>
