@@ -745,15 +745,27 @@ function qcfEstLigneTableau(l) { return /^tab\s*:/i.test(String(l).trim()); }
 function qcfTableau(lignes) {
   // Chaque ligne « tab: » = un petit tableau à part, collé à celui du dessus : elle garde son nombre
   // de cases et chaque case prend la largeur de son contenu (toute la largeur de la page au total).
-  var tout = lignes.join(' ').replace(/(^|\s)tab\s*:/gi, ' ').replace(QCF_RE, 'ا').replace(/\{[^{}]*\}/g, 'ا');   // versets {2:32}, pages… = arabe
-  var nbAr = (tout.match(/[؀-ۿﭐ-﻿]/g) || []).length;
-  var nbLat = (tout.match(/[A-Za-zÀ-ÿ]/g) || []).length;
-  var rtl = nbAr >= nbLat;
-  return '<div class="tab-bloc">' + lignes.map(function(l) {
+  // Une ligne en français juste sous une ligne en arabe du même nombre de cases = sa traduction : même tableau, mêmes colonnes.
+  var compter = function(t) {
+    t = t.replace(QCF_RE, 'ا').replace(/\{[^{}]*\}/g, 'ا');   // versets {2:32}, pages… = arabe
+    return { ar: (t.match(/[؀-ۿﭐ-﻿]/g) || []).length, lat: (t.match(/[A-Za-zÀ-ÿ]/g) || []).length };
+  };
+  var blocs = [], ar = 0, lat = 0;
+  lignes.forEach(function(l) {
     var s = String(l).trim().replace(/^tab\s*:\s*/i, '').replace(/\s*\/\s*$/, '');
     var cases = s.split(/\s*\/\s*/).map(function(c) { return c.replace(/^>\d\s+/, ''); });   // ancien « >2 » ignoré
-    return '<table class="tab-lecture' + (rtl ? ' tab-rtl' : '') + '"><tr>'
-      + cases.map(function(c) { return '<td>' + c + '</td>'; }).join('') + '</tr></table>';
+    var n = compter(s.replace(/<[^>]*>/g, '')), avant = blocs[blocs.length - 1];
+    if (n.lat && !n.ar && avant && avant.arabe && !avant.trad && avant.cases.length === cases.length) { avant.trad = cases; return; }
+    ar += n.ar; lat += n.lat;
+    blocs.push({ cases: cases, arabe: n.ar > 0 && !n.lat });
+  });
+  var rtl = ar >= lat;
+  var rangee = function(cases, classe) {
+    return '<tr' + classe + '>' + cases.map(function(c) { return '<td>' + c + '</td>'; }).join('') + '</tr>';
+  };
+  return '<div class="tab-bloc">' + blocs.map(function(b) {
+    return '<table class="tab-lecture' + (rtl ? ' tab-rtl' : '') + '">' + rangee(b.cases, '')
+      + (b.trad ? rangee(b.trad, ' class="tab-trad"') : '') + '</table>';
   }).join('') + '</div>';
 }
 
@@ -840,7 +852,9 @@ var QCF_STYLE =
   '.tab-lecture{border-collapse:collapse;margin:0;width:100%;table-layout:auto}' +
   '.tab-lecture + .tab-lecture td{border-top:0}' +   // jamais de trait double entre deux rangées
 
-  '.tab-rtl td{white-space:nowrap}' +
+  '.tab-rtl td{white-space:nowrap}.tab-rtl td:has(.qcf-verset){white-space:normal}' +   // un extrait de verset passe à la ligne si la page est étroite
+  // Traduction sous l'arabe : même case, sans trait entre les deux
+  '.tab-lecture tr:has(+.tab-trad) td{border-bottom:0;padding-bottom:0}html body .tab-lecture.tab-rtl .tab-trad.tab-trad td{border-top:0;padding:0 .6em .5em;direction:ltr;white-space:normal;font-family:"EB Garamond",Georgia,serif !important;font-size:.95em !important;font-style:italic;font-weight:400 !important;line-height:1.35;text-wrap:balance}' +
   '.tab-lecture td{border:1px dotted #b8b0a0;text-align:center;vertical-align:middle;padding:.3em .3em;font-family:\'kwh-uthman\',\'Janna LT Bold\',serif !important;font-size:1.7em;line-height:1.6;color:#1a1610}' +
   '.tab-lecture td .qcf{font-size:1.05em;line-height:1.5}' +
   '.tab-lecture:not(.tab-rtl) td{font-family:inherit !important;font-size:1em;line-height:1.4;text-align:left}';
