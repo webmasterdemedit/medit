@@ -466,7 +466,7 @@ function majPremiereLettre(s) {
 // ============================================================
 // BANDE + NUMÉROS DE PAGE (correspondance avec le site)
 // Bande verticale dans la marge droite, répétée sur chaque page, calée vers
-// le bas (avec un espace) : Kitab wa Hikmah · thème · niveau · #tags
+// le bas (avec un espace) : Kitab wa Hikmah · thème · niveau
 // (mêmes couleurs que le site). Numéro de page en bas à gauche.
 // ============================================================
 function ajouterBandeEtNumeros(printHtml, texte) {
@@ -475,12 +475,10 @@ function ajouterBandeEtNumeros(printHtml, texte) {
   // Le numéro de page est en bas, du côté opposé (intérieur).
   // Une marge de page n'accepte qu'un seul style : la bande est d'une seule couleur.
   function chaineCss(x) { return '"' + String(x).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, ' ') + '"'; }
-  var tags = (texte.tags || []).map(function(x) { return String(x).trim(); }).filter(Boolean);
   var niv = String(texte.niveau == null ? '' : texte.niveau).trim();
   var morceaux = ['Kitab wa Hikmah'];
   if (texte.categorie) morceaux.push(texte.categorie);
   if (niv) morceaux.push('niveau ' + niv);
-  if (tags.length) morceaux.push(tags.map(function(x) { return '#' + x; }).join('  '));
   var styleBande = 'content: ' + chaineCss(morceaux.join('  ·  ') + '  ·  ') + ' counter(page) "/" counter(pages); writing-mode: sideways-lr; vertical-align: bottom; text-align: left;'
     + ' padding-bottom: 3cm; font-family: "Cormorant SC", "EB Garamond", serif; font-size: 15pt; font-weight: 700; letter-spacing: 3px; color: #d9d2c3; background: transparent;';
   var styleNum = 'content: counter(page); vertical-align: bottom; padding-bottom: 0.45cm;'
@@ -950,7 +948,11 @@ function genererImpression(texte, contenu, imagesTheme, couvertureTheme, mode, o
   if (mAr && mAr.index > 0) { titreAr = mAr[0].trim(); titreAffiche = titreAffiche.slice(0, mAr.index).replace(/[\s\-–—:·]+$/, ''); }
   var numeroHtml = (numeroTexte !== Infinity) ? '<span class="numero-texte">' + libelleNumeroTexte(texte.titre) + '</span>' : '';
 
- 
+  // Mots-clés : à droite du temps, du thème et du titre, un par ligne (pas dans le livret ni « sans en-tête »)
+  var tagsTitre = (options && (options.retournerHtml || options.sansEntete)) ? [] : (texte.tags || []).map(function(x) { return String(x).trim(); }).filter(Boolean);
+  // Même largeur gardée de chaque côté : le titre reste centré, même long
+  var coteTags = Math.min(11, 1 + 0.6 * Math.max.apply(null, tagsTitre.map(function(x) { return x.length + 1; }).concat(0))).toFixed(1) + 'em';
+
   var couvertureHtml = '';
   if (couvertureTheme) couvertureHtml = '<img src="' + couvertureTheme + '" alt="Couverture" class="couverture-mini">';
 
@@ -1910,6 +1912,12 @@ body { font-size: 12pt; }
 .page-serree .memo-item { padding: 3px 0 !important; }
 .page-serree .note-bas { margin-top: 10px !important; padding-top: 6px !important; }
 .page-serree .pied-page { margin: 8px 0 4px !important; padding-top: 4px !important; }
+/* Mots-clés à droite du titre */
+.entete-titre.avec-tags { display:grid; grid-template-columns:minmax(var(--cote-tags),1fr) minmax(0,auto) minmax(var(--cote-tags),1fr); grid-template-rows:auto 1fr; font-size:13pt; }
+.avec-tags .temps-lecture-haut { grid-area:1/2; } .avec-tags .bandeau-titre { grid-area:2/2; }
+.avec-tags .tags-titre { grid-area:1/3/3/4; text-align:right; margin-bottom:6px; }
+html body .page .tags-titre span { display:block; font:italic 700 13pt/1.3 'EB Garamond',serif; color:#c4baa7 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.avec-tags .sous-titre-filets { min-width:44mm; }
 /* Sous-titre d'exercice : ligne "/..." dans le fichier */
 .sous-titre-exo {
   font-family:'Cormorant SC','EB Garamond',serif; font-weight:600; font-size:12pt;
@@ -1952,9 +1960,10 @@ body { font-size: 12pt; }
 ${noteHtml}
 
 ${afficherTexte ? `
-<div class="entete-titre${afficherNote ? ' avec-note' : ''}">
+<div class="entete-titre${afficherNote ? ' avec-note' : ''}${tagsTitre.length ? ' avec-tags' : ''}"${tagsTitre.length ? ' style="--cote-tags:' + coteTags + '"' : ''}>
 ${noteSur20Html}
 <div class="temps-lecture-haut">Temps d'application estimé : ${tempsLecture}</div>
+${tagsTitre.length ? '<div class="tags-titre">' + tagsTitre.map(function(x) { return '<span>#' + x.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span>'; }).join('') + '</div>' : ''}
 
 <div class="bandeau-titre">
   <div class="ligne-titre">
