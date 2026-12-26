@@ -68,9 +68,9 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 
 - On ne voit que le texte. **Volet gauche seulement sur un texte** (ni ailleurs, ni bouton ☰) : « Table des chapitres », Thème centré, chapitres du thème, « Tous les textes → », offre. Souris au bord **droit** : outils (☾ fond, ⎙ imprimer,
   ✍ note, ↗ partager, i informations : date de création en premier, puis colonnes et texte serré). Sur téléphone : boutons ☰ et ⋯ (un toucher).
-- **Bande verticale** à gauche du texte : « qiraat.fr Kitab wa Hikmah », saut de ligne (`.bande-br`), puis `niveau · thème · #tags`
+- **Bande verticale** à gauche du texte : « qiraat.fr Kitab wa Hikmah », saut de ligne (`.bande-br`), puis `niveau · thème`
   (ordre de l'en-tête d'impression) ; en fenêtre réduite (< 860 px) **toute la bande passe tout en haut, au-dessus du menu** (insérée avant `.menu-haut`),
-  à l'horizontale : nom du site, niveau, thème · tags (flex, `order`), avec son vert en sépia/sombre ; téléphone (< 600 px) : sous les boutons ☰ / loupe / ⋯. Pas d'en-tête au survol sur grand écran.
+  à l'horizontale : nom du site, niveau, thème (flex, `order`), avec son vert en sépia/sombre ; téléphone (< 600 px) : sous les boutons ☰ / loupe / ⋯. Pas d'en-tête au survol sur grand écran.
 - **Partout sur le site, un seul par texte** : data-manager.js (`appliquerUnSeulNiveau`, `unSeulParNiveau`) ne garde dans `textes`/`tousLesTextes` que le niveau le plus haut d'un même texte (accueil, thème, tag, recherche, livrets…) ; la liste complète = `d.tousNiveaux` (non enregistrée, le cache garde tout ; `getTousLesTextes()` la renvoie, recherche par id, ex. impression d'un niveau inférieur) : page d'un texte (`trouverTexte`) et `_textesChrono` (choix du niveau).
 - **Même texte à plusieurs niveaux** (même thème + même titre sans n°, fichiers différents ; `cleVersion`, `versionsDuTexte`, `unParTexte` dans header.html) :
   menu gauche et flèches n'en gardent qu'un (le texte affiché, sinon le niveau le plus haut) ; la bande montre « niveau 1 / 2 / 3 », le niveau affiché en vert, les autres = liens ; au-dessus du titre, « Niveau » + un carré par niveau (`.carres-niveau`, carré plein vert = niveau affiché, carrés vides = liens ; seulement s'il y a plusieurs niveaux, pas à l'impression).
@@ -86,7 +86,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   pas en arabe (mots arabes sortis des `i:` et des titres), ni le signe ؑ (illisible).
 - Vocabulaire (lignes `!`) affiché à l'écran au-dessus du texte, 2 colonnes (1 sur téléphone), comme à l'impression ; jamais sur le blog.
 - `## Sous-titre` (avec ou sans espace) dans le texte = sous-titre (`.titre-texte-2`, site et impression ; `# Titre` seulement dans « Le programme ») ; mots-clés = `tag:` (texte GS) ou ligne commençant par un seul `#` (`#Adam, #Création`, demandé : jamais un titre), retirée du texte au chargement
-  (`extraireMotsCles` dans data-manager.js, `motsCles` dans index.html). **Mots-clés affichés à la fin du texte, chacun avec son #** (`.mots-cles-fin`, blog `.l-tags` ; demandé : sans cadre, à gauche, gras, couleur claire), jamais en haut (cachés dans la bande de la fenêtre réduite).
+  (`extraireMotsCles` dans data-manager.js, `motsCles` dans index.html). **Mots-clés (site, demandé)** : à droite du titre, à partir de « Chapitre N », un par ligne avec son #, trait très épais, couleur très claire, exactement comme à l'impression (`.cote-titre`, à garder identique à `.tags-titre` d'impression.js) ; téléphone : sous le titre ; jamais dans la bande. Blog : à la fin de l'article (`.l-tags`, sans cadre, à gauche, gras clair).
 - Fichier numéroté `05.1 Titre` = **révision** après le chapitre 5 : rangée juste après lui (thème, menu, flèches), « Révision · après le chapitre 5 »
   au-dessus du titre (site et impression), « Révision » sur les cartes et le menu, jamais « 05.1 ».
 - Ctrl+P = « Imprimer le texte avec des exercices », directement en feuille vierge (aucune question, `_impressionDirecte`) ; Ctrl+S = idem pour PDF.

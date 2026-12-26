@@ -3544,7 +3544,7 @@ html.mode-simple .btn-annotation-flottant,
 html.mode-simple .panneau-annotation,
 html.mode-simple .validation-texte-info { display: none !important; }
 /* Liste blanche : on ne garde QUE le titre, le vocabulaire, le texte et « À retenir » */
-html.mode-simple .bandeau-titre .ligne-titre > *:not(h1):not(.sous-titre-filets):not(.numero-texte):not(.titre-arabe):not(.carres-niveau) { display: none !important; }
+html.mode-simple .bandeau-titre .ligne-titre > *:not(h1):not(.sous-titre-filets):not(.numero-texte):not(.titre-arabe):not(.carres-niveau):not(.cote-titre) { display: none !important; }
 html.mode-simple .meta-niveau,
 html.mode-simple .meta-droite,
 html.mode-simple [class*="tags"],
@@ -5469,9 +5469,7 @@ html.mode-simple .bande-texte {
 html.mode-simple .bande-texte:hover { opacity: 1; }
 .bande-texte > span,
 .bande-texte > a,
-.bande-texte .bande-tag { white-space: nowrap; }
 .bande-texte .bande-sep { margin-inline: 4px; }
-.bande-texte .bande-tag { margin-inline: 4px; }
 .bande-texte a { text-decoration: none; }
 .bande-texte .bande-signature { color: #1a1712; font-weight: 700; letter-spacing: 3.5px; }
 .bande-texte .bande-signature small { font-size: .8em; font-weight: 600; letter-spacing: 2px; color: #9a7b3c; }
@@ -5479,15 +5477,10 @@ html.mode-simple .bande-texte:hover { opacity: 1; }
 .bande-texte .bande-sep { color: #9a7b3c; font-weight: 700; }
 .bande-texte .bande-theme { color: #2d6a4f; font-weight: 700; letter-spacing: 2px; }
 .bande-texte .bande-niveau { color: #7a705f; text-transform: lowercase; letter-spacing: 2.5px; }
-.bande-texte .bande-tag {
-  color: #7a705f; font-family: 'EB Garamond', serif; font-style: italic; font-weight: 600;
-  letter-spacing: 1px; font-size: 16px;
-}
 .bande-texte a:hover { text-decoration: underline; text-underline-offset: 3px; }
 html.lecture-sombre .bande-texte .bande-signature { color: #dcd6c8; }
 html.lecture-sombre .bande-texte .bande-theme { color: #6fbf95; }
-html.lecture-sombre .bande-texte .bande-niveau,
-html.lecture-sombre .bande-texte .bande-tag { color: #a89f8c; }
+html.lecture-sombre .bande-texte .bande-niveau { color: #a89f8c; }
 html.lecture-sombre .bande-texte .bande-sep { color: #c9a85e; }
 /* Fenêtre réduite : la même bande, à l'horizontale en haut, à la place de l'en-tête */
 @media (max-width: 860px) {
@@ -5497,7 +5490,6 @@ html.lecture-sombre .bande-texte .bande-sep { color: #c9a85e; }
     padding: 14px 58px 4px; margin-top: 10px; border-top: 0.5px solid var(--lect-trait, #ddd);
     font-size: 15px; letter-spacing: 2px; opacity: 1;
   }
-  html.mode-simple .bande-texte .bande-tag, html.mode-simple .bande-texte .sep-tags { display: none; }   /* bande en haut : les mots-clés sont à la fin du texte */
   html.mode-simple .page-texte { padding-top: 26px !important; }
   html.mode-simple .entete-sobre { display: none !important; }
 }
@@ -6204,10 +6196,18 @@ html.feuille-seule .fil-ariane, html.feuille-seule .barre-action-texte, html.feu
 html.feuille-seule .zone-basse-mobile, html.feuille-seule .zone-bas-page, html.feuille-seule .btn-annotation-flottant,
 html.feuille-seule .panneau-annotation { display: none !important; }
 
-/* Mots-clés à la fin du texte */
-.mots-cles-fin { text-align: left; margin: 26px 0 6px; }
-html.site-simple .mots-cles-fin .k-tag { border: 0 !important; padding: 0 !important; margin: 0 16px 4px 0 !important; font-size: 17px !important; font-weight: 700 !important; color: #b3aa9a !important; }
-html.site-simple .mots-cles-fin a.k-tag:hover { color: #7a705f !important; }
+/* Mots-clés à droite du titre, à partir de la ligne du chapitre : même présentation qu'à l'impression */
+.feuille-texte .bandeau-titre.avec-cles { position: relative; font-size: 18px; padding-left: var(--cote-tags) !important; padding-right: var(--cote-tags) !important; }
+.feuille-texte .avec-cles .ligne-titre { min-height: calc(var(--nb-tags) * 23px); }
+.cote-titre { position: absolute; right: 0; text-align: right; --c: #d6cebe; }
+html.lecture-sepia .cote-titre { --c: #d3c096; } html.lecture-sombre .cote-titre { --c: #55524b; }
+.cote-titre > * { display: block; font: italic 800 18px/23px 'EB Garamond', serif; color: var(--c) !important; -webkit-text-stroke: .6px var(--c); text-decoration: none; }
+.cote-titre a:hover { --c: #a39880; }
+@media (max-width: 600px) {   /* téléphone : pas de place à côté, donc sous le titre, à la suite */
+  .feuille-texte .bandeau-titre.avec-cles { padding-left: 0 !important; padding-right: 0 !important; }
+  .feuille-texte .avec-cles .ligne-titre { min-height: 0; display: flex !important; flex-direction: column; align-items: center; }
+  .cote-titre { position: static; order: 9; margin-top: 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; }
+}
 
 /* ===== Livrets (dossiers d'un thème) ===== */
 .lecture-sommaire .som-livret { text-align: center; font-style: italic; font-size: 16px; line-height: 1.25; color: #9a7b3c; margin: -2px 0 10px; }

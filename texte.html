@@ -9,7 +9,7 @@
 
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612261140', false);
+    xhr.open('GET', '/header.html?v=202612261144', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -101,13 +101,13 @@
 
 
 
-  <script src="/config.js?v=202612261140"></script>
-  <script src="/data-manager.js?v=202612261140"></script>
-  <script src="/qcf.js?v=202612261140"></script>
-  <script src="/impression.js?v=202612261140"></script>
-  <script src="/couverture.js?v=202612261140"></script>
-  <script src="/carnet.js?v=202612261140"></script>
-  <script src="/ephemeride.js?v=202612261140"></script>
+  <script src="/config.js?v=202612261144"></script>
+  <script src="/data-manager.js?v=202612261144"></script>
+  <script src="/qcf.js?v=202612261144"></script>
+  <script src="/impression.js?v=202612261144"></script>
+  <script src="/couverture.js?v=202612261144"></script>
+  <script src="/carnet.js?v=202612261144"></script>
+  <script src="/ephemeride.js?v=202612261144"></script>
 
   <script>
     var texteActuel = null;
@@ -1445,9 +1445,14 @@
       var nomTheme = texte.categorie || '';
       var ligneRappel = nomTheme ? 'Thème : ' + nomTheme : '';
 
-      html += '<div class="bandeau-titre"><div class="ligne-titre">';
+      // Mots-clés à droite du titre, à partir de « Chapitre N », un par ligne, comme à l'impression (sans lien dans l'espace élève)
+      var coteTags = Math.min(11, 1 + 0.6 * Math.max.apply(null, tagsClean.map(function(t) { return t.length + 1; }).concat(0))).toFixed(1) + 'em';
+      html += tagsClean.length ? '<div class="bandeau-titre avec-cles" style="--cote-tags:' + coteTags + ';--nb-tags:' + tagsClean.length + '"><div class="ligne-titre">' : '<div class="bandeau-titre"><div class="ligne-titre">';
+      var htmlTags = !tagsClean.length ? '' : '<div class="cote-titre">' + tagsClean.map(function(t) {
+        return KwhSession.feuille ? '<span>#' + echapperHtml(t) + '</span>' : '<a href="/tag.html?tag=' + encodeURIComponent(t) + '">#' + echapperHtml(t) + '</a>';
+      }).join('') + '</div>';
       if (texte.niveau !== '' && texte.niveau !== null && texte.niveau !== undefined) html += '<div class="meta-niveau">Niveau ' + texte.niveau + '</div>';
-      html += numeroHtml;
+      html += htmlTags + numeroHtml;
       // Partie arabe du titre → sous-titre (sous le français, doré, plus petit)
       var titreAr = '', mAr = String(titreAffiche || '').match(/[\u0600-\u06FF][\u0600-\u06FF\s\u064B-\u065F\u0670]*$/);
       if (mAr && mAr.index > 0) { titreAr = mAr[0].trim(); titreAffiche = titreAffiche.slice(0, mAr.index).replace(/[\s\-–—:·]+$/, ''); }
@@ -1575,14 +1580,6 @@
       });
       if (modeCartes) html += '</div></div>';
       html += '</div>';
-
-      /* Mots-clés à la fin du texte (sans lien dans l'espace élève) */
-      if (tagsClean.length > 0) {
-        html += '<div class="mots-cles-fin">' + tagsClean.map(function(t) {
-          return KwhSession.feuille ? '<span class="k-tag">#' + echapperHtml(t) + '</span>'
-            : '<a class="k-tag" href="/tag.html?tag=' + encodeURIComponent(t) + '">#' + echapperHtml(t) + '</a>';
-        }).join('') + '</div>';
-      }
 
       html += '</div>'; // feuille-texte
 
