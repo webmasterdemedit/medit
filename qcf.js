@@ -794,7 +794,10 @@ var QCF_STYLE =
   '.bil::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid #b39a63;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}' +
   '.bil-ar{padding-right:.9em;min-width:0}.bil-fr{padding-left:.9em;min-width:0}' +
   'html body .bil p.bil-l.bil-l.bil-l.bil-l{text-indent:0 !important;margin:0 !important;hyphens:manual;text-align:left !important;text-align-last:left !important}' +
-  'html body .bil .bil-ar p.bil-l.bil-l.bil-l.bil-l{direction:rtl;text-align:right !important;text-align-last:right !important;line-height:1.3 !important}html body .bil .bil-ar p.bil-l .arabe{line-height:inherit !important}' +
+  'html body .bil .bil-ar p.bil-l.bil-l.bil-l.bil-l{direction:rtl;text-align:right !important;text-align-last:right !important;line-height:2.35 !important}' +
+  // Arabe des blocs toujours en Janna (police claire, demandée), même dans un texte qui cite le Coran ; les versets {2:32} gardent celle du Mushaf
+  '@font-face{font-family:kwh-janna;src:url("/fonts/Janna%20LT%20Bold.ttf") format("truetype");font-display:block}' +
+  'html body .bil .bil-ar p.bil-l.bil-l .arabe,html body .bil .bil-ar p.bil-l.bil-l .ar{font-family:kwh-janna,"Janna LT Bold",serif !important;font-weight:normal !important;font-size:1.35em !important;line-height:1 !important}' +
   '.bil-source{display:block;direction:ltr;font-style:italic;font-size:.85em;line-height:1.4;color:#7a705f}' +
   'html body .paragraphe.paragraphe:has(>.bil:last-child){margin-bottom:0 !important}' +
   'html body .bil .bil-fr p.bil-l,html body .bil .bil-fr p.bil-l em{font-style:italic !important}html body .bil .bil-fr p.bil-l em{font-family:inherit !important;color:inherit !important}html body .bil .bil-fr p.bil-l strong{font-family:kwh-gras-italique,"EB Garamond",serif !important}html body .bil .bil-fr p.bil-l .arabe,html body .bil .bil-fr p.bil-l .ar,.bil .note-appel{font-style:normal !important}' +
