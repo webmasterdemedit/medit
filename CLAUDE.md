@@ -206,6 +206,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   de son texte, grille de 12 colonnes fines par case — ancien PPCM des
   nombres de cases, colspan calculé ; plus de syntaxe de fusion ; arabe → de droite à gauche, police Uthman Taha Naskh).
   Ligne `tab:` en français juste sous une ligne `tab:` en arabe, même nombre de cases = **traduction** (`.tab-trad`) : même tableau, mêmes colonnes, italique, sans trait entre les deux. Extrait de verset trop long pour sa case : passe à la ligne.
+  **Mot à mot** (`.tab-mots`) : dans la ligne de traduction, `/` entre les mots et `//` entre les cases (une seule case : `/` suffit) ; écrit dans l'ordre de l'arabe, très littéral ; le site l'affiche de droite à gauche. Pas de petite case par mot (refusé).
   Numéros de mots `{9:111:15-16}` : le signe ۞ ne compte pas comme un mot.
 - **Versets QCF4** : `{2:32}` = sourate 2 verset 32 entier (avec son numéro), `{96:4-5}` = versets 4 à 5, `{2:32:2-8}` = mots 2 à 8
   du verset. Données `fonts/qcf4/s/N.json` (une par sourate, `{verset: [[page, "mots"]]}`, tirées de quran-qcf4), chargées par

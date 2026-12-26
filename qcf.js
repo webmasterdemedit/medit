@@ -756,6 +756,17 @@ function qcfTableau(lignes) {
     var cases = s.split(/\s*\/\s*/).map(function(c) { return c.replace(/^>\d\s+/, ''); });   // ancien « >2 » ignoré
     var n = compter(s.replace(/<[^>]*>/g, '')), avant = blocs[blocs.length - 1];
     if (n.lat && !n.ar && avant && avant.arabe && !avant.trad && avant.cases.length === cases.length) { avant.trad = cases; return; }
+    // Traduction mot à mot : « / » entre les mots, « // » entre les cases ; écrite dans l'ordre de l'arabe, affichée de droite à gauche
+    if (n.lat && !n.ar && avant && avant.arabe && !avant.trad) {
+      var groupes = s.split(/\s*\/\/\s*/);
+      if (groupes.length === avant.cases.length) {
+        avant.mots = true;
+        avant.trad = groupes.map(function(g) {
+          return g.split(/\s*\/\s*/).map(function(x) { return '<span class="mot-trad">' + x + '</span>'; }).join('&nbsp;<span class="mot-sep">/</span> ');
+        });
+        return;
+      }
+    }
     ar += n.ar; lat += n.lat;
     blocs.push({ cases: cases, arabe: n.ar > 0 && !n.lat });
   });
@@ -765,7 +776,7 @@ function qcfTableau(lignes) {
   };
   return '<div class="tab-bloc">' + blocs.map(function(b) {
     return '<table class="tab-lecture' + (rtl ? ' tab-rtl' : '') + '">' + rangee(b.cases, '')
-      + (b.trad ? rangee(b.trad, ' class="tab-trad"') : '') + '</table>';
+      + (b.trad ? rangee(b.trad, ' class="tab-trad' + (b.mots ? ' tab-mots' : '') + '"') : '') + '</table>';
   }).join('') + '</div>';
 }
 
@@ -855,6 +866,7 @@ var QCF_STYLE =
   '.tab-rtl td{white-space:nowrap}.tab-rtl td:has(.qcf-verset){white-space:normal}' +   // un extrait de verset passe à la ligne si la page est étroite
   // Traduction sous l'arabe : même case, sans trait entre les deux
   '.tab-lecture tr:has(+.tab-trad) td{border-bottom:0;padding-bottom:0}html body .tab-lecture.tab-rtl .tab-trad.tab-trad td{border-top:0;padding:0 .6em .5em;direction:ltr;white-space:normal;font-family:"EB Garamond",Georgia,serif !important;font-size:.95em !important;font-style:italic;font-weight:400 !important;line-height:1.35;text-wrap:balance}' +
+  'html body .tab-lecture.tab-rtl .tab-mots.tab-trad td{direction:rtl}.mot-trad{unicode-bidi:isolate;direction:ltr;white-space:nowrap}.mot-sep{color:#9a7b3c !important;padding:0 .12em}' +
   '.tab-lecture td{border:1px dotted #b8b0a0;text-align:center;vertical-align:middle;padding:.3em .3em;font-family:\'kwh-uthman\',\'Janna LT Bold\',serif !important;font-size:1.7em;line-height:1.6;color:#1a1610}' +
   '.tab-lecture td .qcf{font-size:1.05em;line-height:1.5}' +
   '.tab-lecture:not(.tab-rtl) td{font-family:inherit !important;font-size:1em;line-height:1.4;text-align:left}';
