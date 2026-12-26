@@ -199,6 +199,9 @@ function poserCouverture(el, im) {
         + '.couv-simple .ca-pied .ca-nom{border:0;margin:0;padding:0;font-size:2.3cqw;font-weight:600;letter-spacing:.08em;color:#7a705f}'
         // Avec une image : titre en haut, image dessous, à la place et à la taille de celle de la Méthode Madaniyya
         + '.couv-a4.ca-illustree .ca-haut{top:4%;height:44%;gap:1.6cqw}.couv-a4.ca-illustree .ca-titre{font-size:calc(var(--t)*.85)}'
+        // Livrets : calligraphie tout en haut puis titre, aux hauteurs de la Méthode Madaniyya ; titre seul, à la hauteur où elle a le sien
+        + '.couv-papier.couv-papier .ca-haut:has(.ca-arabe,.ca-calli){top:6%;height:42%;justify-content:flex-start}'
+        + '.couv-papier:not(.ca-illustree) .ca-haut:not(:has(.ca-arabe,.ca-calli)){top:20%;height:54%;justify-content:flex-start}'
         + '.couv-a4 .ca-image{position:absolute;left:23%;top:49.5%;width:54%;height:30%;object-fit:contain}'
         + '.ca-pied{position:absolute;left:0;right:0;bottom:6%;display:flex;align-items:center;justify-content:center;gap:1.7cqw;white-space:nowrap;text-align:left;font-family:"Cormorant SC",serif;line-height:1}'
         + '.ca-pied img{width:8cqw;height:8cqw}.ca-pied>span{display:flex;flex-direction:column}'
