@@ -32,6 +32,8 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   plus d'icône propre à chaque page), `sw.js` (enregistré dans header.html) : fichiers du site d'abord par internet puis copie gardée,
   polices Google en copie, script Google jamais touché. Hors ligne : chaque page garde une copie de header.html
   (localStorage `kwh_header`, l'appel XHR synchrone n'est pas servi par sw.js) ; les textes viennent du cache de data-manager.
+- **`entete.js` : en-tête commun de tous les PDF** (demandé ; rosace + qiraat.fr doré, « Kitab wa Hikmah » vert, ❦ ; `ENTETE_HTML`, `ENTETE_CSS`, ou `<div class="kwh-entete"></div>` rempli tout seul) : PDF du Suivi, courriers, espace élève, présentations, fiche-suivi, page de garde, aides.
+  Pas les textes imprimés (impression.js, leur propre bande) ni les livrets (leur couverture). **Plus aucune mention de Va & Vie nulle part** (demandé) ; pied de page « qiraat.fr · Kitab wa Hikmah ».
 - `cartes-textes.js` : LA carte de texte commune (thème, tag, accueil).
 - `texte.html` : page d'un texte (mode lecture permanent).
 - `aide.html` : **aide-mémoire des codes** à écrire dans les fichiers (texte, exercices, Coran, nom de fichier, raccourcis),
@@ -129,7 +131,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - Ligne du bas : « Auteur : W. Khan. Écrit [date et heure de création du fichier], imprimé [date] à [heure]. n°post_… ».
 - **Nom : « Kitab wa Hikmah » en grand, `qiraat.fr` (le site) en petit et doré juste au-dessus** (`.nom-site`) : blog, connexion, accueil, bandes, pied de page, onglets (« … — qiraat.fr »), partage, application, lettre de l'espace élève.
   « Kitab wa Hikmah » seul = nom de la collection et du programme : livrets, fiches imprimées (impression.js), PDF du Suivi, autres courriers.
-- **Site d'auteur** : aucune mention de Va & Vie sur les pages publiques (accueil, offre, livret : éditeur = Kitab wa Hikmah), sauf le point de retrait des commandes. Restent internes : Suivi, Courriers, presentation.html.
+- **Site d'auteur** : aucune mention de Va & Vie, ni sur les pages, ni dans les PDF (éditeur = Kitab wa Hikmah) ; point de retrait des commandes : l'adresse seule.
 
 - **Mots-clés à l'impression** (`.tags-titre`, demandé) : en haut à droite, à partir de la ligne du numéro de chapitre, avant le vocabulaire ; un par ligne avec son #, trait très épais, couleur très claire. Jamais dans la bande, ni le livret, ni « sans en-tête », ni « les exercices » seuls.
 - Impression directe d'un texte : la bande (Kitab wa Hikmah · thème · niveau) est dans
@@ -138,7 +140,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   Numéro de page en bas, côté intérieur (gauche au recto, droite au verso) ; pour les copies
   d'une classe, le nom de l'élève prend cette place (`ajouterBandeEtNumeros`, `dupliquerPourCopies`).
   La bande finit par le numéro « page/total » (counter(pages)). Pas ajouté au livret ni aux miniatures (`retournerHtml`).
-  Plus aucune signature de l'association en fin de texte imprimé (retirée à la demande) ; les PDF du Suivi et les Courriers gardent l'école.
+  Plus aucune signature de l'association en fin de texte imprimé (retirée à la demande).
 - Recopier (`c:`) garde sa police d'écriture (pas KFGQPC) ; modèle et cases à 1,3em, 1,54em dans un texte qui cite le Coran ; modèle à trait fin (contour 0,6 px, sans ombre) ; cases deux fois plus longues que le mot (mot écrit deux fois en transparent).
 - Relier (`l:`) : la colonne de droite est centrée verticalement sur celle de gauche.
 - Copies d'une classe : en bas, « Prénom · classe · n° de page ».
@@ -158,7 +160,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   puis liste des textes à décocher un par un (`sans=id,id`). Les deux pages lisent la liste complète (`tousNiveaux`) puis, pour un texte à plusieurs niveaux, ne gardent que le plus haut (`plusHautNiveau`, pas de doublon, toujours) ; textes au tag `examen` jamais dans un livret ; dans la liste de creer-livret, « existe en niveaux 1, 2, 3 » pour les textes à plusieurs niveaux.
 - **Dans un livret, chaque texte commence toujours sur une nouvelle page** (demandé), même si la précédente est presque vide. Un tableau `tab:` se coupe entre deux lignes (`SECABLES`), l'arabe et sa traduction toujours ensemble ; un sous-titre ne reste jamais seul en bas de page.
 - **Commander le livret** (livret.html, bouton vert « Commander · prix » à côté d'Imprimer, une fois le livret prêt) : fenêtre façon
-  boutique (couverture, prix à l'exemplaire, leçons/pages, format), quantité, retrait à un point de `CONFIG.COMMANDE.retraits` (pour l'instant l'association Va & Vie) ou envoi (+5 €), nom, tél., e-mail,
+  boutique (couverture, prix à l'exemplaire, leçons/pages, format), quantité, retrait à un point de `CONFIG.COMMANDE.retraits` ou envoi (+5 €), nom, tél., e-mail,
   adresse, message → `SCRIPT_URL?action=commande&d=JSON` (Code.gs `actionCommande` : onglet « Commandes » créé tout seul, n° C-AAMMJJ-HHMMSS,
   statut « À payer », e-mail à l'auteur + confirmation au client). Puis « Payer maintenant » vers paypal.me/<CONFIG.COMMANDE.paypal>/<total>EUR
   (vide = paiement à la réception). Si le script ne répond pas : secours mailto vers `CONFIG.COMMANDE.email`. Impression et envoi faits par l'auteur.
@@ -406,10 +408,9 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - `page-de-garde.html` = **page de garde du classeur** (A4, absente des menus) : Kitab wa Hikmah, verset 62,2, « Classeur de fiches », nom de l'élève (tapé, suggestions getEleves en mode enseignant, vide = à remplir), classe, niveau (colonne T du Sheet Élèves, champ `niveau` de getEleves, vide = 1 ; modifiable), année scolaire, thèmes du site ; « Toute une classe » = une page par élève.
 - `courriers.html` = **Courriers aux parents** (absente des menus, lien depuis le Suivi) :
   Lien « ? rappel des raisons » (étape 1) → `aide-courriers.html` : feuille imprimable, chaque courrier (code data-m) et ses raisons possibles, en tirets.
-  formulaire → lettre A4 (en-tête Association Va & Vie, 145 rue Gabriel Péri 93200 Saint-Denis,
-  assvavie@gmail.com, tél. de l'enseignant 06 66 26 20 59 ; pied de page identique), aperçu en direct,
+  formulaire → lettre A4 au nom de Kitab wa Hikmah (`entete.js` ; pied de page `PIED` : qiraat.fr, e-mail de `CONFIG.COMMANDE`, tél. de l'enseignant ; « à nos cours », jamais le nom d'une école), aperçu en direct,
   PDF avec une lettre par élève (prénom NOM, code requis), pour **un seul élève** (liste « Élève ») ou une lettre sans nom.
-  Vocabulaire soutenu (fiches, séance, consignes de réalisation) ; « la séance actuelle de 1 h 30 » (durée lue dans les horaires) ; fiches « que l'école a mises en place cette année » ; participation (10 €, cotisation 60 €) = **uniquement l'allongement de la séance**, tout le reste (rédaction, impression, correction, suivi) reste compris dans le forfait comme jusqu'à présent ; supports conçus par l'enseignant de l'école, leur auteur ; avantages : suivi personnalisé (relevés, bulletins, progression remis à la fin de chaque trimestre), diplôme au bout de 6 ans pour enseigner avec ces supports, après la fin du cursus accompagnement pour s'installer dans l'enseignement et accès gratuit et à vie aux nouveaux contenus ; leçons rédigées selon les difficultés des élèves.
+  Vocabulaire soutenu (fiches, séance, consignes de réalisation) ; « la séance actuelle de 1 h 30 » (durée lue dans les horaires) ; fiches « que l'école a mises en place cette année » ; participation (10 €, cotisation 60 €) = **uniquement l'allongement de la séance**, tout le reste (rédaction, impression, correction, suivi) reste compris dans le forfait comme jusqu'à présent ; supports conçus par l'enseignant, leur auteur ; avantages : suivi personnalisé (relevés, bulletins, progression remis à la fin de chaque trimestre), diplôme au bout de 6 ans pour enseigner avec ces supports, après la fin du cursus accompagnement pour s'installer dans l'enseignement et accès gratuit et à vie aux nouveaux contenus ; leçons rédigées selon les difficultés des élèves.
   Modèles : classe pilote (prolongation + participation), nouvelle classe, relance du coupon,
   confirmation, **confirmation d'inscription** et **modification de l'inscription** (courriers simples et neutres, sans présentation du programme : classe, emploi du temps, programme, tarif — 60 € si la case « avec le programme Kitab wa Hikmah » est cochée, jamais « 50 + 10 » ; la modification donne le récapitulatif à jour ; aussi en e-mail à copier) ; coupon-réponse accepte/refuse. C14 = arrivée plus tôt, C16 = départ plus tard ;
   nouveaux horaires calculés depuis les horaires du Sheet Structure. Messages WhatsApp à copier.
@@ -420,7 +421,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   Suivi de l'élève — demande de rendez-vous, absences répétées, félicitations ; Programme Kitab wa Hikmah —
   propositions, relance, confirmation) · 2. À qui ? (classe, toute la classe ou un élève) · 3. Détails : seules
   les cases utiles au courrier choisi s'affichent (`data-pour`, `majChamps`). En bas, seul l'e-mail/message du
-  courrier choisi. En-tête « Programme Kitab wa Hikmah » seulement sur les courriers du programme.
+  courrier choisi.
   Inscription → **« Changement de classe »** (`changement`) : classe actuelle = « À qui ? », Nouvelle classe (liste, horaires
   repris du Sheet Structure, `majNouvClasse`), raison facultative, « À compter du » ; récapitulatif ancienne/nouvelle classe,
   emploi du temps (seulement si les horaires changent, `horairesChangent`), date ; inscription et cotisation inchangées ; e-mail équivalent (`textesChangement`).
@@ -444,7 +445,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   (100 % en ligne 39 €/mois ; élève d'une école partenaire dès 8 €/mois), tableau des tarifs par année
   (`TARIFS` dans la page : partenaire 8 / 14 / 14 / 39 / 39 / 39 ; en ligne 39), « Qui fait quoi ? »
   (en ligne / enseignant de l'école partenaire / parents), formulaire « S'abonner » → e-mail (mailto) à
-  assvavie@gmail.com, FAQ. Style plus commercial mais sobre : bandeau vert dégradé en tête (« Je m'abonne » doré), cartes à ombre légère, formule partenaire sur fond vert pâle, coches ✓. Liens (`LIEN_OFFRE` dans header.html) en bas de chaque article et en fin du menu gauche.
+  l’auteur, FAQ. Style plus commercial mais sobre : bandeau vert dégradé en tête (« Je m'abonne » doré), cartes à ombre légère, formule partenaire sur fond vert pâle, coches ✓. Liens (`LIEN_OFFRE` dans header.html) en bas de chaque article et en fin du menu gauche.
 - `inscription.html` = **page publique d'inscription** (autonome, sans connexion, style du blog ; une seule offre : `PRIX`, 39 €/mois, **deux séances en présentiel par mois** ; mettre en avant le **travail en séance** (comprendre, mémoriser, réciter à voix haute), pas le travail à la maison (fiche imprimée : une phrase) ; l'espace en ligne n'est qu'un **complément**, ne pas le mettre en avant, l'enseignant non plus ; pas de visio ; 10 matières en arabe + français entre parenthèses ; en haut, une phrase sobre : nos livrets, notre collection, utilisée dans des instituts ; espace en ligne en 3 mots avant le prix) : ce qu'il apprend, déroulement, prix, formulaire, questions.
   Aucune mention de l'association. Formulaire → POST `action=inscription` (Code.gs V12 `actionInscription` : onglet « Inscriptions », statut « À contacter », e-mail à l'auteur + accusé au parent, 30 par heure) ;
   si le script refuse : e-mail déjà écrit (mailto). **Pas encore annoncée** : `noindex`, aucun lien vers elle ; à relier depuis index.html quand les mentions légales et conditions seront en ligne.
@@ -457,7 +458,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   (par thème : barre, textes faits / total, moyenne, 3 dernières appréciations), Mes textes au fil du temps (graphique par mois :
   réussi vert / à revoir rose / absent gris ; réussi = note ≥ 10, TB/B/AB/P, Lu). Connexion gardée = jeton de session.js (plus de mot de passe dans le navigateur).
   Lien « Mon profil » (ordre : Mes informations, Ma classe, Ma formule en bas) : fiche avec Ma formule (colonnes formule/année du parcours/école si présentes, sinon
-  école partenaire Va & Vie + ce qui est compris), Ma classe (Structure), Mes informations = toutes les colonnes
+  école partenaire + ce qui est compris), Ma classe (Structure), Mes informations = toutes les colonnes
   de la ligne Élèves renvoyées dans `profil`, sauf mot de passe et argent (regex `CACHER`). La formule affiche le tarif
   du suivi (école partenaire 8/14/14/39/39/39 selon l'année du parcours, « au lieu de 39 € » en ligne), la formation
   (colonne « formation ») et la date d'inscription (colonne contenant « inscri »).
@@ -526,7 +527,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   Suivi : bouton « Devoirs rendus » avec pastille (`ouvrirDevoirs` : liens Drive, message, note + appréciation ; « Vu » pour un devoir sans fiche), liens « devoir » dans le tableau ; actions `getDevoirs`, `devoirVu`.
   Fiche sans note : « À rendre » dans l'espace élève, mais encore « Absent » dans le Suivi et ses PDF.
 - PDF (relevé, bilan de classe, tableau) : en-tête
-  « Programme Kitab wa Hikmah / École Va & Vie », année scolaire, fiche avec
+  commun (`entete.js`), année scolaire, fiche avec
   classe + enseignant et correcteur + horaires (Sheet Structure, via getEleves →
   `classes`), synthèse en 5 encadrés, signatures, pied de page numéroté.
   Style académique : en-tête centré, filets fins, tableaux à filets (épais en haut/bas), sans fond ni bordure latérale ; couleur seulement pour le programme, l’ornement et les lettres.

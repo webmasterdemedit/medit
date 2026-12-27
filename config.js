@@ -29,7 +29,7 @@ var CONFIG = {
     paypal: '',
     // Points de retrait proposés (on pourra en ajouter)
     retraits: [
-      { nom: 'Association Va & Vie', ville: 'Saint-Denis', adresse: '145 rue Gabriel Péri, 93200 Saint-Denis' }
+      { nom: '145 rue Gabriel Péri', ville: '93200 Saint-Denis' }
     ]
   }
 };
