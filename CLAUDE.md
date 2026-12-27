@@ -283,7 +283,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   (`lienPageLivret` : couverture, Commander/Feuilleter, chapitres). livret.html = le livret à feuilleter/imprimer. Page texte : bande thème · livret,
   menu et flèches limités au livret, couverture du livret en bas (aucune pour un texte hors livret d'un thème divisé). Accueil : une couverture par livret → sa page.
   livret.html : `?cat=Thème&livret=Nom` ou `themes=A|B//Livret|C//` (« C// » = hors livret). creer-livret : une case par livret.
-  Commande : `LIVRETS_COMMANDE['Thème//Livret']`. Suivi : filtre Livret (livret où le texte est rangé aujourd'hui), livret donné chapitre par chapitre (voir Notation), progression et bulletin par livret. Espace élève : « Mes textes » et bulletin par livret. `impression.js` inchangé (pas de livret sur les feuilles).
+  Commande : `LIVRETS_COMMANDE['Thème//Livret']`. Suivi : filtre Livret (livret où le texte est rangé aujourd'hui), livret donné chapitre par chapitre (voir Notation), progression par livret. Espace élève : « Mes textes » et bulletin par livret. `impression.js` inchangé (pas de livret sur les feuilles).
 - Scripts (« texte GS » V28 `dossiersDuTheme_`, `dossiersTextes_` ; « th gs » V6 ; Code.gs V8). Un texte retiré puis remis reprend
   son ancien `post_…` (`idAncien_`, propriété `ancien_<fichier>`), donc ses notes. 1re synchro complète automatique (`STRUCTURE_LUE`).
 
@@ -373,11 +373,11 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
     appréciation ; pré-rempli avec l'élève filtré) et « Ajouter pour une classe » (classe, date, plusieurs
     textes cochés par thème avec recherche, « déjà distribué » signalé ; une fiche par élève et par texte,
     une minute d'écart par texte dans l'ordre coché), tableau en PDF ;
-    classe choisie : Tableau des notes (PDF, paysage), Bilan de classe (PDF) ;
-    élève choisi : Relevé de notes (chaque fiche), Bulletin de suivi (par thème : barre de progression + appréciations ;
-    l'ancien « Progression par thème » y est fusionné, aperçu gardé), **Fiches non reçues** (`fichesManquantes` : fiches
-    distribuées à sa classe qu'il n'a pas eues — pas de ligne, Abs ou sans note —, « reçue par N/M » élèves, comparaison
-    avec la moyenne de la classe). Raccourci **A** (hors d'une case ; aussi Ctrl+Maj++ ou Alt++) = bouton « Ajouter », curseur sur le texte à choisir ; **Ctrl+Entrée** = enregistrer (ou envoyer le message), **Échap** = fermer le cadre ouvert. Formulaires d'ajout :
+    classe choisie : **Bilan de classe** (PDF paysage : une ligne par élève, puis les notes fiche par fiche, 16 par tableau ; l'ancien « Tableau des notes » y est fusionné, demandé) ;
+    élève choisi : **Relevé de notes** (chaque fiche ; synthèse avec **rang** et résultats de la classe ; progression par thème avec moyenne de la classe ; **fiches non reçues** ;
+    les anciens « Bulletin de suivi » et « Fiches non reçues » y sont fusionnés, demandé), et bouton **« À faire (n) »** (`ouvrirAFaire`, `imprimerAFaire`) : les mêmes fiches non reçues, cochées,
+    imprimées d'un coup avec nom et classe (`reunirFeuilles` : chaque texte mis en page par impression.js, styles isolés par `@scope`, bande par `@page` nommée ; n'enregistre aucune fiche ; PDF à imprimer à part).
+    `manquantesClasse` : fiche donnée à d'autres de la classe mais pas à lui (pas de ligne, Abs ou sans note) ; fiche encore sans note chez tous = vient d'être donnée, ne manque qu'à ceux sans ligne ; même texte à un autre niveau = même fiche ; livrets exclus. Raccourci **A** (hors d'une case ; aussi Ctrl+Maj++ ou Alt++) = bouton « Ajouter », curseur sur le texte à choisir ; **Ctrl+Entrée** = enregistrer (ou envoyer le message), **Échap** = fermer le cadre ouvert. Formulaires d'ajout :
     date vide par défaut (vide = aujourd'hui) ; pour un élève, si le texte (hors livret) a déjà été donné dans sa classe, la date la plus ancienne
     (et son heure) est proposée toute seule (`proposerDate`), modifiable, jamais à la place d'une date tapée.
     Choix du texte **en écrivant** (`#aCherche`, `chercherTexte`, `noteRecherche` ; plus de liste déroulante) : mots n'importe où dans le titre, le livret, le thème ou les mots-clés, sans accents
@@ -503,7 +503,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - **Donner un livret** (`MODE_LIVRET` ; remplace l'ancien suivi « Méthode Madaniyya », dont les lignes `livret_madaniyya` restent dans le Sheet, masquées) :
   livret = **sous-dossier d'un thème seulement**, jamais un thème. « Ajouter » → « Livret · … » (élève : chapitre de départ au choix ; classe : case « Livret entier »).
   L'élève reçoit **une** fiche (mode `livret`, id `liv_…`) ; dans le tableau du Suivi, sa case Note est un choix **En cours / Validé** (note `V`, `choixLivret`) ;
-  « Validé » donne le chapitre suivant (`suiteLivret`) et **valide tous les chapitres d'avant**, même jamais donnés (`etatLivret().fait`, `jusque` dans espace.html ; pas pour le Coran). Jamais « Absent ». Ces fiches sont hors du relevé, du tableau des notes, des fiches non reçues ; elles ont leur
+  « Validé » donne le chapitre suivant (`suiteLivret`) et **valide tous les chapitres d'avant**, même jamais donnés (`etatLivret().fait`, `jusque` dans espace.html ; pas pour le Coran). Jamais « Absent ». Ces fiches sont hors du relevé (sauf la progression par thème), du bilan de classe, des fiches non reçues ; elles ont leur
   PDF « Livret · nom » (élève : chapitres sur **deux colonnes** « N° · Chapitre · État », voulu, 6 dernières appréciations dessous, 1 page jusqu'à une trentaine de chapitres ; Coran : une ligne par sourate donnée ; **rang** et **progression** par rapport à la classe, `placeLivret`, aussi dans le PDF de classe, demandé ; classe : où en est chacun). **Tout texte rangé dans un livret, même ajouté seul (élève, classe) ou imprimé, est un chapitre de livret** (`enLivret`, `ficheDeLivret`) tant qu'il n'a pas de vraie note : « À lire, à réviser », jamais « À rendre » (réservé aux textes directs d'un thème) ; avec une note, il va au relevé.
   **Coran = exception** (`livretCoran` dans data-manager.js, `estCoran` : livret dont la plupart des textes s'appellent « Sourate … », Mushaf normal ou non-tajwid) : chaque sourate est indépendante ;
   valider n'en donne pas d'autre, plusieurs en cours à la fois, pas de « Livret entier » pour une classe ; une sourate choisie seule devient aussi une fiche de livret (En cours / Validé), jamais donnée deux fois au même élève.
@@ -513,13 +513,12 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   Évaluations = note /20 → moyenne /20 ; Exercices = mentions TB · B · AB · P (passable) · I (insuffisant) (anciens C → AB, AR → I) →
   compte par lettre + mention globale (lettre du milieu) ; Lectures = Lu · Nl · Nf
   (comptées à part ; dans les PDF écrites en toutes lettres « Lu », « Non lu », « Non fait », mention globale = la plus fréquente, détail « 2 lu · 1 non lu ») ; **Absent** = note « Abs » OU fiche distribuée sans note (affiché « Absent », compté en fiches).
-- Documents d'un élève : sous la moyenne des évaluations, **moyenne de la classe** (`rangDansClasse` ;
-  le rang est calculé mais retiré pour le moment). Tous les PDF signés : **encadré d'appréciation** juste avant les signatures
+- Documents d'un élève : sous la moyenne des évaluations, **moyenne de la classe** et **rang** (`rangDansClasse`, sur les évaluations, remis à la demande). Tous les PDF signés : **encadré d'appréciation** juste avant les signatures
   (`encadreAppreciation`) ; en paysage, encadré à gauche et signatures à droite.
 - **`R` = rendu, pas encore corrigé** : mis tout seul quand l'élève envoie son devoir, ou tapé à la main (devoir papier) ; compté ni en note ni en absence.
   Suivi : bouton « Devoirs rendus » avec pastille (`ouvrirDevoirs` : liens Drive, message, note + appréciation ; « Vu » pour un devoir sans fiche), liens « devoir » dans le tableau ; actions `getDevoirs`, `devoirVu`.
   Fiche sans note : « À rendre » dans l'espace élève, mais encore « Absent » dans le Suivi et ses PDF.
-- PDF (relevé, bulletin, tableau des notes, bilan de classe, tableau) : en-tête
+- PDF (relevé, bilan de classe, tableau) : en-tête
   « Programme Kitab wa Hikmah / École Va & Vie », année scolaire, fiche avec
   classe + enseignant et correcteur + horaires (Sheet Structure, via getEleves →
   `classes`), synthèse en 4 encadrés, signatures, pied de page numéroté.
