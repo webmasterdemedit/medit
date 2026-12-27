@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612272201', false);
+    xhr.open('GET', '/header.html?v=202612272334', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -89,10 +89,10 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202612272201"></script>
-  <script src="/data-manager.js?v=202612272201"></script>
-  <script src="/qcf.js?v=202612272201"></script>
-  <script src="/impression.js?v=202612272201"></script>
+  <script src="/config.js?v=202612272334"></script>
+  <script src="/data-manager.js?v=202612272334"></script>
+  <script src="/qcf.js?v=202612272334"></script>
+  <script src="/impression.js?v=202612272334"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -484,15 +484,27 @@
         var neuf = JSON.stringify(d.devoirs) !== JSON.stringify(DEVOIRS); DEVOIRS = d.devoirs || [];
         // Devoir arrivé depuis l'ouverture de la page : sa fiche passe à « Rendu »
         DEVOIRS.forEach(function(v) { var e = v.ficheId && trouver(v.ficheId); if (e && !normaliserNote(e.note)) e.note = 'R'; });
-        majBadgeDevoirs();
+        majBadgeDevoirs(); if (neuf) chargerFichesDevoirs();
         if (neuf) { afficherQuandLibre(); if (document.getElementById('dvListe') && !document.activeElement.closest('#dvListe')) ouvrirDevoirs(true); }
       }).catch(function() {});
     }
     // À corriger : la fiche n'a pas encore de note ; sans fiche, jusqu'au bouton « Vu »
-    // Copie notée Nf, terminée puis renvoyée par l'élève (id « dev_fin_… », espace.html) : à corriger tant qu'elle n'est pas vue
+    // Texte « à rattraper » envoyé par un élève : le script a créé sa fiche, cette page ne la connaît pas encore
+    var fichesCherchees = {};
+    function chargerFichesDevoirs() {
+      var inconnues = DEVOIRS.filter(function(v) { return v.ficheId && !trouver(v.ficheId) && !fichesCherchees[v.ficheId]; }); if (!inconnues.length) return;
+      inconnues.forEach(function(v) { fichesCherchees[v.ficheId] = true; });
+      appelEcole('getImpressions').then(function(d) {
+        var neuves = ((d && d.impressions) || []).filter(function(x) { return !trouver(x.id) && inconnues.some(function(v) { return v.ficheId === x.id; }); }).map(lireRevoir);
+        if (!neuves.length) return;
+        toutes = toutes.concat(neuves).sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); });
+        majBadgeDevoirs(); afficherQuandLibre(); if (document.getElementById('dvListe') && !document.activeElement.closest('#dvListe')) ouvrirDevoirs(true);
+      }).catch(function() {});
+    }
+    // Copie notée Nf (ou texte noté Abs), terminée puis envoyée par l'élève (id « dev_fin_… », espace.html) : à corriger tant qu'elle n'est pas vue
     function copieTerminee(v) { return !v.vu && /^dev_fin_/.test(v.id); }
     function devoirsACorriger() {
-      return DEVOIRS.filter(function(v) { var e = v.ficheId && trouver(v.ficheId), t = e && typeNote(e.note); return e ? t === 'vide' || t === 'rendu' || (t === 'nonfini' && copieTerminee(v)) : !v.vu; })
+      return DEVOIRS.filter(function(v) { var e = v.ficheId && trouver(v.ficheId), t = e && typeNote(e.note); return e ? t === 'vide' || t === 'rendu' || ((t === 'nonfini' || t === 'abs') && copieTerminee(v)) : !v.vu; })
         .sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
     }
     function majBadgeDevoirs() { var n = devoirsACorriger().length; dvBadge.hidden = !n; dvBadge.textContent = n; }
@@ -507,7 +519,7 @@
         + (l.length ? l.map(function(v) {
           var e = v.ficheId && trouver(v.ficheId);
           return '<div class="dv-ligne" data-id="' + esc(v.id) + '"><div class="dv-info"><b>' + esc(affNom(v.eleve, ' ')) + '</b> · ' + esc(libClasse(classeDe(v.eleve) || v.classe)) + ' · ' + esc(dateFr(v.date))
-            + '<div>' + esc(sansNum(v.titre)) + ' ' + liensFichiers(v) + (copieTerminee(v) ? ' <i>copie terminée</i>' : '') + '</div>' + (v.message ? '<p>« ' + esc(v.message) + ' »</p>' : '') + '</div>'
+            + '<div>' + esc(sansNum(v.titre)) + ' ' + liensFichiers(v) + (copieTerminee(v) ? ' <i>' + (e && typeNote(e.note) === 'abs' ? 'rattrapé' : 'copie terminée') + '</i>' : '') + '</div>' + (v.message ? '<p>« ' + esc(v.message) + ' »</p>' : '') + '</div>'
             + (e ? (enLivret(e) ? '<input type="hidden" class="dv-note" value="V">' : '<input class="dv-note" placeholder="Note" aria-label="Note">') + '<input class="dv-appr" placeholder="Appréciation" aria-label="Appréciation" value="' + esc(e.appreciation || '') + '"><label class="dv-revoir"><input type="checkbox"' + (e.revoir === 'a' ? ' checked' : '') + '> à revoir</label><button class="k-btn" onclick="noterDevoir(this)">' + (enLivret(e) ? 'Valider' : 'Enregistrer') + '</button>'
               : '<button class="k-btn" onclick="devoirVu(this)">Vu</button>') + '</div>';
         }).join('') : '<p class="suivi-vide">Aucun devoir en attente.</p>') + '</div></div>';

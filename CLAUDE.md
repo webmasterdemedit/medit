@@ -470,6 +470,8 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   **À rendre** (`afficherARendre`) : fiches sans note, hors livret ; « Rendu, en attente de correction » = note `R`. Bouton « Envoyer mon devoir » (`ouvrirDevoir`) : photo (téléphone) ou fichiers
   (photo, PDF, Word ; 6 max, 20 Mo ; photos réduites à 1800 px), message facultatif → POST `action=envoyerDevoir` (Code.gs `doPost`) : fichiers privés dans Mon Drive > « Devoirs rendus - Kitab wa Hikmah » > classe > élève
   (jamais dans MES LIVRETS, lu par la synchro), ligne dans l'onglet **Devoirs**, fiche vide → `R` (une note déjà mise n'est jamais touchée). Sans `devoirs` dans la réponse du script : pas de bouton d'envoi.
+  **À rattraper** (demandé ; `aRattraper`, `afficherARattraper`) : textes hors livret faits par au moins un autre élève de sa classe (note, mention, Lu ou R) et pas par lui : jamais reçus, ou notés Abs. Calculé par Code.gs V14 (`textesARattraper_` → `rattraper`, sans nom ni note des autres ; rien pour la classe « En ligne »),
+  rien n'est écrit dans Impressions avant l'envoi du devoir : la fiche est alors créée, notée `R`, à la date la plus ancienne de la classe. Un texte Abs envoyé = devoir `dev_fin_…` (« rattrapé » dans le Suivi, la note Abs reste jusqu'à la correction). 5 visibles, les autres dépliables.
   **Mon calendrier** (`afficherCalendrier`) : un point par texte au jour où il est donné (réussi vert, à revoir rouge, à rendre rond vide doré, rendu doré, absent gris) ; clic = fenêtre avec les notes du jour (`ouvrirJour`).
   Salutation « Assalamou alaykoum Prénom ! » ; juste dessous, encadré « Rien que pour toi » = colonne S
   « personnelles » du Sheet Élèves (adaptations prévues pour l'élève), masqué si vide.
