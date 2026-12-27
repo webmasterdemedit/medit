@@ -378,7 +378,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
     les anciens « Bulletin de suivi » et « Fiches non reçues » y sont fusionnés, demandé), et bouton **« À faire (n) »** (`ouvrirAFaire`, `imprimerAFaire`) : les mêmes fiches non reçues, cochées,
     imprimées d'un coup avec nom et classe (`reunirFeuilles` : chaque texte mis en page par impression.js, styles isolés par `@scope`, bande par `@page` nommée ; PDF à imprimer à part). L'impression ajoute ces fiches chez l'élève (`imp_p_`, date du jour, sans note, demandé), sauf s'il a déjà une ligne pour ce texte.
     **« À revoir »** (demandé : question sans réponse ou réponse très fausse) : case dans l'ajout pour un élève, dans les devoirs rendus et dans le tableau (`caseRevoir`) ; bouton « Revu ? » une fois expliqué à l'élève → « revu ✓ » (clic = annuler) ;
-    « à revoir : n » au-dessus du tableau = ne montrer qu'elles. Très discret dans les PDF (`marqueRevoir`, `.rev`). Rangé à la fin de l'appréciation dans le Sheet, `[à revoir]` / `[revu le JJ/MM/AAAA]` (`lireRevoir`, `versSheet` ; Code.gs inchangé). Espace élève (demandé) : cadre « À revoir ensemble » (`afficherARevoir`, disparaît une fois « revu »), petite mention dans le relevé et le calendrier.
+    « à revoir : n » au-dessus du tableau = ne montrer qu'elles (`voirSeules`). Très discret dans les PDF (`marqueRevoir`, `.rev`). Rangé à la fin de l'appréciation dans le Sheet, `[à revoir]` / `[revu le JJ/MM/AAAA]` (`lireRevoir`, `versSheet` ; Code.gs inchangé). Espace élève (demandé) : cadre « À revoir ensemble » (`afficherARevoir`, disparaît une fois « revu »), petite mention dans le relevé et le calendrier.
     `manquantesClasse` : fiche donnée à d'autres de la classe mais pas à lui (pas de ligne, Abs ou sans note) ; fiche encore sans note chez tous = vient d'être donnée, ne manque qu'à ceux sans ligne ; même texte à un autre niveau = même fiche ; livrets exclus. Raccourci **A** (hors d'une case ; aussi Ctrl+Maj++ ou Alt++) = bouton « Ajouter », curseur sur le texte à choisir ; **Ctrl+Entrée** = enregistrer (ou envoyer le message), **Échap** = fermer le cadre ouvert. Formulaires d'ajout :
     date vide par défaut (vide = aujourd'hui) ; pour un élève, si le texte (hors livret) a déjà été donné dans sa classe, la date la plus ancienne
     (et son heure) est proposée toute seule (`proposerDate`), modifiable, jamais à la place d'une date tapée.
@@ -451,7 +451,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   sans connexion → connexion.html ; action `espaceEleve` (Code.gs) qui ne renvoie que les fiches de cet élève.
   **Même style que l'accueil** (bande verte fixe à gauche « qiraat.fr » seul, cadres à filet fin,
   titres Cormorant SC + ❧, EB Garamond, zoom 1,05 ; plus de Nunito ni d'emoji). Cadres : **Mon relevé de notes** (synthèse en
-  4 encadrés Évaluations/Exercices/Lectures/Absences comme le PDF, tableau Type numéroté · date · thème · texte · résultat ·
+  5 encadrés Évaluations/Exercices/Lectures/Non terminé/Absences comme le PDF, tableau Type numéroté · date · thème · texte · résultat ·
   appréciation, défile), En chiffres, Mes livrets, Messages, **Mon bulletin de suivi**
   (par thème : barre, textes faits / total, moyenne, 3 dernières appréciations), Mes textes au fil du temps (graphique par mois :
   réussi vert / à revoir rose / absent gris ; réussi = note ≥ 10, TB/B/AB/P, Lu). Connexion gardée = jeton de session.js (plus de mot de passe dans le navigateur).
@@ -513,8 +513,10 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 
 - Une seule case « Note », reconnue automatiquement, **jamais de conversion** :
   Évaluations = note /20 → moyenne /20 ; Exercices = mentions TB · B · AB · P (passable) · I (insuffisant) (anciens C → AB, AR → I) →
-  compte par lettre + mention globale (lettre du milieu) ; Lectures = Lu · Nl · Nf
-  (comptées à part ; dans les PDF écrites en toutes lettres « Lu », « Non lu », « Non fait », mention globale = la plus fréquente, détail « 2 lu · 1 non lu ») ; **Absent** = note « Abs » OU fiche distribuée sans note (affiché « Absent », compté en fiches).
+  compte par lettre + mention globale (lettre du milieu) ; Lectures = Lu · Nl
+  (comptées à part ; dans les PDF écrites en toutes lettres « Lu », « Non lu », mention globale = la plus fréquente, détail « 2 lu · 1 non lu ») ; **Absent** = note « Abs » OU fiche distribuée sans note (affiché « Absent », compté en fiches).
+- **`Nf` = copie reprise sans être terminée** (demandé ; plus une lecture : type repris des autres élèves) : colonne « Non terminé » à part dans la synthèse du relevé (avec la moyenne de la classe) et le bilan de classe ; « non terminé : n » au-dessus
+  du tableau = ne montrer qu'elles (`voirSeules`). Espace élève : cadre « À terminer » (`afficherATerminer`), « Envoyer ma copie terminée » → devoir d'id `dev_fin_…` : « Rendu » chez l'élève et dans « Devoirs rendus » jusqu'à la nouvelle note (marqué `vu` ; Code.gs inchangé, la note Nf reste d'ici là).
 - Documents d'un élève : sous la moyenne des évaluations, **moyenne de la classe** et **rang** (`rangDansClasse`, sur les évaluations, remis à la demande). Tous les PDF signés : **encadré d'appréciation** juste avant les signatures
   (`encadreAppreciation`) ; en paysage, encadré à gauche et signatures à droite.
 - **`R` = rendu, pas encore corrigé** : mis tout seul quand l'élève envoie son devoir, ou tapé à la main (devoir papier) ; compté ni en note ni en absence.
@@ -523,12 +525,12 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - PDF (relevé, bilan de classe, tableau) : en-tête
   « Programme Kitab wa Hikmah / École Va & Vie », année scolaire, fiche avec
   classe + enseignant et correcteur + horaires (Sheet Structure, via getEleves →
-  `classes`), synthèse en 4 encadrés, signatures, pied de page numéroté.
+  `classes`), synthèse en 5 encadrés, signatures, pied de page numéroté.
   Style académique : en-tête centré, filets fins, tableaux à filets (épais en haut/bas), sans fond ni bordure latérale ; couleur seulement pour le programme, l’ornement et les lettres.
 - Feuilles imprimées pour une classe : **prénom** de l'élève (colonne `prenom`).
 - Listes de choix d'élève : « Prénom · NOM », triées par prénom (`nomPrenomPremier`).
 - Colonne **Type** (1re colonne, page et PDF), devinée par la note : chiffre = Évaluation,
-  lettre = Exercice, Lu/Nl/Nf = Lecture ; Abs ou vide = type des autres élèves pour ce texte.
+  lettre = Exercice, Lu/Nl = Lecture ; Nf, Abs ou vide = type des autres élèves pour ce texte.
   Numéroté par élève et par type dans l'ordre chronologique (Exercice 1, 2, Évaluation 1…).
   Thème avant le titre ; plus de « Texte et exercices » sous les titres ; dans les PDF, la
   classe n'apparaît que par son nom (« Classe 17 »).
