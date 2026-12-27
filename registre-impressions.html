@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612272134', false);
+    xhr.open('GET', '/header.html?v=202612272201', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -70,6 +70,7 @@
           <button class="k-btn msg-btn" onclick="ouvrirConnexions()">Connexions <span class="msg-badge cx-ligne" id="cxBadge" title="En ligne maintenant" hidden></span></button>
           <button class="k-btn" id="btnAjouter" onclick="ajouter()" title="Raccourci : touche A">＋ Ajouter</button>
           <div id="outilsEleve" class="suivi-outils-eleve">
+            <button class="k-btn" id="btnTextesClasse" onclick="ajouterTextesClasse()" title="Tous les textes donnés à au moins un autre élève de sa classe et qu'il n'a pas, à leur date la plus ancienne, sans note" hidden></button>
             <button class="k-btn" onclick="ouvrirMessages(fEleve.value)">Message à la famille</button>
             <button class="k-btn" onclick="afficherProgression()">Progression (aperçu)</button>
           </div>
@@ -88,10 +89,10 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202612272134"></script>
-  <script src="/data-manager.js?v=202612272134"></script>
-  <script src="/qcf.js?v=202612272134"></script>
-  <script src="/impression.js?v=202612272134"></script>
+  <script src="/config.js?v=202612272201"></script>
+  <script src="/data-manager.js?v=202612272201"></script>
+  <script src="/qcf.js?v=202612272201"></script>
+  <script src="/impression.js?v=202612272201"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -751,6 +752,9 @@
       pdfLivretsEleve.innerHTML = el ? boutons(livretsDe(lignesEleve()), 'livretElevePdf') : '';
       pdfLivretsClasse.innerHTML = clSel ? boutons(livretsDe(lignesClasse(clSel)), 'livretClassePdf') : '';
       var nbAFaire = el ? (manquantesClasse(classeDe(el)).parEleve[el] || []).length : 0;
+      var nbClasse = fEleve.value ? textesClasseManquants(fEleve.value).length : 0;
+      btnTextesClasse.hidden = !nbClasse;
+      btnTextesClasse.textContent = 'Ajouter les textes de la classe (' + nbClasse + ')';
       btnAFaire.textContent = 'À faire' + (nbAFaire ? ' (' + nbAFaire + ')' : '');
       titreEleve.textContent = el ? 'Documents PDF · ' + affNom(el, ' ') : '';
       if (!liste.length) {
@@ -1197,7 +1201,10 @@
     function enregistrerLignes(nouvelles) {
       var liste = lireImpressions(); nouvelles.forEach(function(e) { liste.push(e); }); ecrireImpressions(liste);
       nouvelles.slice().reverse().forEach(function(e) { toutes.unshift(e); });
-      return nouvelles.reduce(function(p, e) { return p.then(function() { return envoyerImpressionAttendre(e); }); }, Promise.resolve());
+      return nouvelles.reduce(function(p, e) { return p.then(function() {
+        if (!trouver(e.id)) return;   // supprimée avant d'être envoyée
+        return envoyerImpressionAttendre(e).then(function() { if (!trouver(e.id)) return appelEcole('supprimerImpression', { id: e.id }).catch(function() {}); });
+      }); }, Promise.resolve());
     }
     function ajouterLignes(nouvelles) {
       var envoi = enregistrerLignes(nouvelles);
@@ -1458,8 +1465,7 @@
         try { genererImpression(Object.assign({}, liste[0], { titre: affNom(el, ' ') + ' - À faire' }), liste[0].contenu, {}, '', 'complet'); }
         finally { window.ajouterBandeEtNumeros = bande; }
         // Ajoutées chez l'élève (« À rendre » dans son espace), sauf celles dont il a déjà une ligne (Abs, sans note), même à un autre niveau
-        var siennes = {}, maintenant = Date.now();
-        toutes.forEach(function(e) { if (e.eleve === el) { siennes[e.texteId] = true; var t = texteParId(e.texteId); if (t.id) siennes[cleVersion(t)] = true; } });
+        var siennes = textesRecus(el), maintenant = Date.now();
         var ajout = liste.filter(function(t) { return !siennes[t.id] && !siennes[cleVersion(t)]; }).map(function(t, i) {
           return { id: 'imp_p_' + maintenant + '_' + i, date: new Date(maintenant + i * 1000).toISOString(), compte: 'enseignant', eleve: el, classe: classeDe(el), texteId: String(t.id),
             titre: t.titre || '', theme: t.categorie || '', niveau: String(t.niveau == null ? '' : t.niveau), mode: 'complet', note: '', appreciation: '' };
@@ -1469,6 +1475,38 @@
           + (ajout.length ? ', ' + ajout.length + ' ajoutée' + (ajout.length > 1 ? 's' : '') + ' dans son suivi' : '') + ' : la fenêtre d\'impression s\'ouvre.');
       }).catch(function(err) { console.error('À faire :', err); alert('Les fiches n\'ont pas pu être préparées. Réessayez.'); })
         .then(function() { if (document.getElementById('fTextes')) majAFaire(); });
+    }
+
+    // Textes déjà chez un élève, à n'importe quel niveau (identifiants et cleVersion)
+    function textesRecus(el) {
+      var l = {};
+      toutes.forEach(function(e) { if (e.eleve === el) { l[e.texteId] = true; var t = texteParId(e.texteId); if (t.id) l[cleVersion(t)] = true; } });
+      return l;
+    }
+
+    // ---------------- « Ajouter les textes de la classe » : tout ce qu'au moins un autre élève a reçu et pas lui (hors livrets) ----------------
+    // Date : la plus ancienne de ce texte dans la classe, une vraie date d'abord (comme proposerDate)
+    function textesClasseManquants(el) {
+      var c = classeDe(el), siens = textesRecus(el), par = {}, ordre = [];
+      if (c) lignesHorsLivret(c).forEach(function(e) {
+        var t = texteParId(e.texteId), k = t.id ? cleVersion(t) : e.texteId;
+        if (e.eleve === el || siens[k] || siens[e.texteId] || (t.livret && t.statut !== 'archive') || isNaN(new Date(e.date))) return;
+        if (!par[k]) { par[k] = e; ordre.push(k); } else if (sansDate(par[k]) && !sansDate(e)) par[k] = e;
+      });
+      return ordre.map(function(k) { return par[k]; });
+    }
+    function ajouterTextesClasse() {
+      var el = fEleve.value, maintenant = Date.now(), l = textesClasseManquants(el).map(function(e, i) {
+        var d = new Date(e.date);
+        return { id: sansDate(e) ? idSansDate(d, i) : 'imp_d_' + maintenant + '_' + i, date: d.toISOString(), compte: 'enseignant', eleve: el, classe: classeDe(el), texteId: String(e.texteId),
+          titre: e.titre || '', theme: e.theme || '', niveau: String(e.niveau == null ? '' : e.niveau), mode: e.mode || 'complet', note: '', appreciation: '' };
+      });
+      if (!l.length) return;
+      var envoi = enregistrerLignes(l), n = l.length + (l.length > 1 ? ' textes ajoutés' : ' texte ajouté');
+      toutes.sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); });
+      remplirFiltres(); afficher();
+      afficherAvis(n + ' pour ' + affNom(el, ' ') + '. Enregistrement en cours…');
+      envoi.then(function() { afficherAvis(n + ' pour ' + affNom(el, ' ') + ' : terminé.'); });
     }
 
     // Raccourcis du bouton Ajouter : A, ou Ctrl + Maj + + (ou Alt + +)
