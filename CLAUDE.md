@@ -335,7 +335,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - Administrateur : `code_classes` = son jeton (les outils enseignant marchent sans redemander le code). Bouton « Se déconnecter » (`.btn-sortie`, filet rouge, une ligne) dans le menu du haut, seul en haut à droite sur Suivi/Courriers ; dans l'espace, à côté de « Mon profil ».
 - **Un élève n'a que son espace** : session.js renvoie toute autre page vers espace.html, et aucun lien vers le site dans l'espace. connexion.html l'y envoie
   directement (un seul appel `espaceEleve`, réponse gardée dans localStorage `espace_cache` → affichage immédiat, puis mise à jour en arrière-plan).
-- Cadre **« Relire mes textes »** de l'espace (`afficherMesTextes`) : seulement les textes donnés à cet élève dans le Suivi (ses fiches), par thème, avec recherche.
+- Cadre **« Mon classeur »** de l'espace (`afficherMesTextes`, `.classeur` : dessiné comme un vrai classeur, dos avec son prénom, anneaux, intercalaires à la couleur du thème, demandé) : seulement les textes donnés à cet élève dans le Suivi (ses fiches), par thème, avec recherche.
   Le script ne donne à un élève que le contenu de ces textes (`textesPermis_`) ; des autres, il n'a que la liste (totaux par thème).
 - Menu du haut, administrateur seulement : boutons verts « Suivi des élèves » et « Courriers » (`.menu-admin`).
 - **Texte en popup** dans l'espace (`ouvrirTexte`, bouton Imprimer = `imprimerTexteComplet` du cadre) : texte.html dans un cadre, `KwhSession.feuille` / classe `feuille-seule` =
@@ -440,7 +440,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   Famille **Espace en ligne** → « Ouverture de l'espace élève » (`feuilleEspace`) : feuille à part, courte, **au nom de Kitab wa Hikmah seul, aucune
   mention de l'association** (ni en-tête, ni pied de page, ni e-mail) : titre, espace ouvert « dans le cadre de sa souscription au programme » (aucun prix),
   encadré de connexion (adresse courte `qiraat.fr/espace`, prénom, mot de passe = champ `mdp` de getEleves, ou case « Mot de passe » si absent, QR code
-  `illustrations/qr-espace.svg`), 7 cadres (`MODE_EMPLOI`, texte de l'auteur où l'élève parle, à tenir à jour avec `AIDE` d'espace.html), messagerie = moyen de communiquer ; une seule page ; e-mail équivalent.
+  `illustrations/qr-espace.svg`), 8 cadres (`MODE_EMPLOI`, texte de l'auteur où l'élève parle, à tenir à jour avec `AIDE` d'espace.html), messagerie = moyen de communiquer ; une seule page ; e-mail équivalent.
   Réglages retenus (localStorage `courrier_*` : cotisation, participation, période, signature, minutes, dernier modèle).
 - `offre.html` = **vitrine de l'offre payante « Suivi en ligne »** (aucun paiement réel) : 2 formules
   (100 % en ligne 39 €/mois ; élève d'une école partenaire dès 8 €/mois), tableau des tarifs par année
@@ -453,9 +453,9 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - `espace.html` = **espace élève** (abonnés, lien à partager par l'enseignant) : page autonome, sans header.html ;
   sans connexion → connexion.html ; action `espaceEleve` (Code.gs) qui ne renvoie que les fiches de cet élève.
   **Même style que l'accueil** (bande verte fixe à gauche « qiraat.fr » seul, cadres à filet fin,
-  titres Cormorant SC + ❧, EB Garamond, zoom 1,05 ; plus de Nunito ni d'emoji). Cadres : **Mes évaluations** (`cadreEvals`, notes sur 20 et leur moyenne, masqué si aucune) puis **Mes textes** (tout le reste, jamais « Quiz » ni « Exercice » ; séparés, demandé ; synthèse en
+  titres Cormorant SC + ❧, EB Garamond, zoom 1,05 ; plus de Nunito ni d'emoji). Cadres : **Mes notes aux évaluations** (`cadreEvals`, notes sur 20 et leur moyenne, masqué si aucune) et, avant lui, **Mes résultats aux questions des textes** (tout le reste, jamais « Quiz » ni « Exercice » ; séparés, demandé ; synthèse en
   3 encadrés Lettres/Lu · Non lu/Non terminé ; `tableauFiches` : n° · date · thème · texte · résultat ·
-  appréciation, défile), En chiffres, Mes livrets, Messages, **Mon bulletin de suivi**
+  appréciation, défile), En chiffres, Messages, **Mon bulletin de suivi**
   (par thème : barre, textes faits / total, moyenne, 3 dernières appréciations), Mes textes au fil du temps (graphique par mois :
   réussi vert / à revoir rose / en attente doré ; réussi = note ≥ 10, TB/B/AB/P, Lu). Connexion gardée = jeton de session.js (plus de mot de passe dans le navigateur).
   Lien « Mon profil » (ordre : Mes informations, Ma classe, Ma formule en bas) : fiche avec Ma formule (colonnes formule/année du parcours/école si présentes, sinon
@@ -465,12 +465,13 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   (colonne « formation ») et la date d'inscription (colonne contenant « inscri »).
   **Cadre du jour** en haut (`afficherJour`, `situation`, toutes les 20 s) : date, état (cours à venir / en cours / terminé / pas de cours / vacances + reprise), sans compte à rebours (retiré à la demande),
   7 prochains jours, puis examens et réunion (dans les 60 jours) et prochaines vacances ; jours et heures lus dans `classe.horaires` ; caché si le script ne renvoie pas `agenda`.
-  **Ordre** : jour, **à faire** (`.a-faire` : cadres pleins, « À rendre » vert et « À lire, à réviser » doré, volontairement plus voyants que le reste), **Mes livrets** en pleine largeur
-  (n/total, barre, numéros, 3 dernières appréciations), puis « Mes évaluations », « Mes textes » avec « Relire mes textes » juste dessous (même colonne).
+  **Ordre et noms** (demandés) : jour, cadres pleins `.a-faire`, volontairement plus voyants (**À préparer** doré, **À faire** vert, **À rattraper**, À terminer, À revoir ensemble), **Mon classeur**, **Ma progression dans les livrets** (pleine largeur ;
+  n/total, barre, numéros, 3 dernières appréciations), « Mes résultats aux questions des textes », « Mes notes aux évaluations », à droite le calendrier et le reste.
+  **À mettre en avant** (demandé) : livrets et textes sont imprimés et distribués, chaque élève entretient un classeur ; l'espace sert à savoir où il en est, il révise sur son livret imprimé.
   Petite couverture (`miniCouv`, `poserCouvertures`) à gauche du livret (84 px) et de chaque ligne à lire (34 px) ; pas pour un texte à rendre (thème) : image « couverture » du dossier, sinon la couverture commune ; les cadres gardent leur taille.
   **Bouton « i »** à côté du titre de chaque cadre (demandé ; `data-aide`, textes `AIDE`, `ouvrirAide`) : à quoi sert le cadre et comment faire (imprimer, envoyer…) ; à tenir à jour à chaque changement d'un cadre.
-  **À lire, à réviser** (`afficherALire`, bouton « Lire / Réviser le chapitre ») : chapitre de livret en cours, jamais « À rendre » ni bouton d'envoi (« À réviser » pour un chapitre `05.1`).
-  **À rendre** (`afficherARendre`) : fiches sans note, hors livret ; « Rendu, en attente de correction » = note `R`. Bouton « Envoyer mon devoir » (`ouvrirDevoir`) : photo (téléphone) ou fichiers
+  **À préparer** (`afficherALire`, bouton « Lire / Réviser le chapitre ») : chapitre de livret en cours, jamais « À faire » ni bouton d'envoi (« À réviser » pour un chapitre `05.1`).
+  **À faire** (`afficherARendre`) : fiches sans note, hors livret ; « Rendu, en attente de correction » = note `R`. Bouton « Envoyer mon devoir » (`ouvrirDevoir`) : photo (téléphone) ou fichiers
   (photo, PDF, Word ; 6 max, 20 Mo ; photos réduites à 1800 px), message facultatif → POST `action=envoyerDevoir` (Code.gs `doPost`) : fichiers privés dans Mon Drive > « Devoirs rendus - Kitab wa Hikmah » > classe > élève
   (jamais dans MES LIVRETS, lu par la synchro), ligne dans l'onglet **Devoirs**, fiche vide → `R` (une note déjà mise n'est jamais touchée). Sans `devoirs` dans la réponse du script : pas de bouton d'envoi.
   **À rattraper** (demandé ; `aRattraper`, `afficherARattraper`) : textes hors livret faits par au moins un autre élève de sa classe (note, mention, Lu ou R) et jamais reçus par lui. Calculé par Code.gs V14 (`textesARattraper_` → `rattraper`, sans nom ni note des autres ; rien pour la classe « En ligne »),
@@ -512,10 +513,10 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   livret = **sous-dossier d'un thème seulement**, jamais un thème. « Ajouter » → « Livret · … » (élève : chapitre de départ au choix ; classe : case « Livret entier »).
   L'élève reçoit **une** fiche (mode `livret`, id `liv_…`) ; dans le tableau du Suivi, sa case Note est un choix **En cours / Validé** (note `V`, `choixLivret`) ;
   « Validé » donne le chapitre suivant (`suiteLivret`) et **valide tous les chapitres d'avant**, même jamais donnés (`etatLivret().fait`, `jusque` dans espace.html ; pas pour le Coran). Ces fiches sont hors des notes du relevé (elles ont leur page « Suivi des livrets »), du bilan de classe, des fiches non reçues ; elles ont leur
-  PDF « Livret · nom » (élève : chapitres sur **deux colonnes** « N° · Chapitre · État », voulu, 6 dernières appréciations dessous, 1 page jusqu'à une trentaine de chapitres ; Coran : une ligne par sourate donnée ; **rang** et **progression** par rapport à la classe, `placeLivret`, aussi dans le PDF de classe, demandé ; classe : où en est chacun). **Tout texte rangé dans un livret, même ajouté seul (élève, classe) ou imprimé, est un chapitre de livret** (`enLivret`, `ficheDeLivret`) tant qu'il n'a pas de vraie note : « À lire, à réviser », jamais « À rendre » (réservé aux textes directs d'un thème) ; avec une note, il va au relevé.
+  PDF « Livret · nom » (élève : chapitres sur **deux colonnes** « N° · Chapitre · État », voulu, 6 dernières appréciations dessous, 1 page jusqu'à une trentaine de chapitres ; Coran : une ligne par sourate donnée ; **rang** et **progression** par rapport à la classe, `placeLivret`, aussi dans le PDF de classe, demandé ; classe : où en est chacun). **Tout texte rangé dans un livret, même ajouté seul (élève, classe) ou imprimé, est un chapitre de livret** (`enLivret`, `ficheDeLivret`) tant qu'il n'a pas de vraie note : « À préparer », jamais « À faire » (réservé aux textes directs d'un thème) ; avec une note, il va au relevé.
   **Coran = exception** (`livretCoran` dans data-manager.js, `estCoran` : livret dont la plupart des textes s'appellent « Sourate … », Mushaf normal ou non-tajwid) : chaque sourate est indépendante ;
   valider n'en donne pas d'autre, plusieurs en cours à la fois, pas de « Livret entier » pour une classe ; une sourate choisie seule devient aussi une fiche de livret (En cours / Validé), jamais donnée deux fois au même élève.
-  Espace élève (`ficheDeLivret`) : **pas** dans le relevé, le bulletin ni les chiffres, seulement le cadre « Mes livrets » : tous les numéros de chapitre, vert = validé.
+  Espace élève (`ficheDeLivret`) : **pas** dans le relevé, le bulletin ni les chiffres, seulement le cadre « Ma progression dans les livrets » : tous les numéros de chapitre, vert = validé.
 
 - Une seule case « Note », reconnue automatiquement, **jamais de conversion** :
   Évaluations = note /20 → moyenne /20 ; **Textes** = tout ce qui n'est pas un chiffre (demandé ; plus de « Exercice », « Lecture » ni « Quiz » comme type) : mentions TB · B · AB · P (passable) · I (insuffisant) (anciens C → AB, AR → I) →
@@ -527,7 +528,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   (`encadreAppreciation`) ; en paysage, encadré à gauche et signatures à droite.
 - **`R` = rendu, pas encore corrigé** : mis tout seul quand l'élève envoie son devoir, ou tapé à la main (devoir papier) ; compté ni en note ni en absence.
   Suivi : bouton « Devoirs rendus » avec pastille (`ouvrirDevoirs` : liens Drive, message, note + appréciation ; « Vu » pour un devoir sans fiche), liens « devoir » dans le tableau ; actions `getDevoirs`, `devoirVu`.
-  Fiche sans note : « À rendre » dans l'espace élève, « — » dans les PDF du Suivi.
+  Fiche sans note : « À faire » dans l'espace élève, « — » dans les PDF du Suivi.
 - PDF (relevé, bilan de classe, tableau) : en-tête
   commun (`entete.js`), année scolaire, fiche avec
   classe + enseignant et correcteur + horaires (Sheet Structure, via getEleves →
