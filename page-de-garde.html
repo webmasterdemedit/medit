@@ -56,7 +56,7 @@
     <label>Classe<input id="gClasse" placeholder="ex. 17"></label>
     <label>Niveau<input id="gNiveau" value="1" style="min-width:60px;width:60px"></label>
     <label>Année<input id="gAnnee"></label>
-    <button onclick="imprimer()">Imprimer</button>
+    <button onclick="window.print()">Imprimer</button>
     <span id="gClasseBloc" hidden>
       <label>Toute une classe<select id="gToute"><option value="">— choisir —</option></select></label>
     </span>
@@ -64,11 +64,10 @@
   </div>
   <div id="pages"></div>
 
-  <script src="/config.js?v=202612281538"></script>
-  <script src="/pdf-auto.js?v=202612281538"></script>
-  <script src="/session.js?v=202612281538"></script>
-  <script src="/data-manager.js?v=202612281538"></script>
-  <script src="/entete.js?v=202612281538"></script>
+  <script src="/config.js?v=202612281822"></script>
+  <script src="/session.js?v=202612281822"></script>
+  <script src="/data-manager.js?v=202612281822"></script>
+  <script src="/entete.js?v=202612281822"></script>
   <script>
     document.head.insertAdjacentHTML('afterbegin', '<style>' + ENTETE_CSS + '</style>');
     var THEMES = [], ELEVES = [], CLASSES = {};
@@ -106,16 +105,6 @@
         document.getElementById('gInfo').textContent = 'Tapez un nom pour l\'élève, ou laissez vide pour une page à remplir.';
       }
       document.getElementById('pages').innerHTML = html;
-    }
-    // Toute une classe, dans la fenêtre « Kitab wa Hikmah PDF » : un PDF par élève, sans question
-    function imprimer() {
-      var toute = document.getElementById('gToute').value;
-      if (!PdfAuto.actif || !toute) { window.print(); return; }
-      var pages = document.querySelectorAll('#pages .garde');
-      var styles = Array.prototype.map.call(document.head.querySelectorAll('style, link[rel="stylesheet"]'), function(x) { return x.outerHTML; }).join('');
-      PdfAuto.serie(ELEVES.filter(function(e) { return e.classe === toute; }).map(function(e) { return e.prenom ? e.prenom + ' ' + e.nom : e.nomComplet; }), 'Page de garde', function(i) {
-        return PdfAuto.imprimerHtml('<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">' + styles + '</head><body>' + pages[i].outerHTML + '</body></html>');
-      });
     }
     document.getElementById('gAnnee').value = anneeScolaire();
     ['gNom', 'gClasse', 'gNiveau', 'gAnnee'].forEach(function(id) { document.getElementById(id).addEventListener('input', dessiner); });
