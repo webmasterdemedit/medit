@@ -7,7 +7,7 @@
   <title>Courriers aux parents</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612281223', false);
+    xhr.open('GET', '/header.html?v=202612281252', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -106,12 +106,13 @@
     <div id="messages" class="crr-messages"></div>
   </div>
 
-  <script src="/config.js?v=202612281223"></script>
-  <script src="/data-manager.js?v=202612281223"></script>
-  <script src="/entete.js?v=202612281223"></script>
+  <script src="/config.js?v=202612281252"></script>
+  <script src="/data-manager.js?v=202612281252"></script>
+  <script src="/mail.js?v=202612281252"></script>
+  <script src="/entete.js?v=202612281252"></script>
 
   <script>
-    var TEL = '06 66 26 20 59', PIED = 'qiraat.fr · Kitab wa Hikmah · ' + CONFIG.COMMANDE.email + ' · ' + TEL;
+    var TEL = CONFIG.CONTACT.tel, PIED = 'qiraat.fr · Kitab wa Hikmah · ' + CONFIG.CONTACT.email + ' · ' + TEL;
     var NB_CLASSES = 17;
     var eleves = [], classes = {};
     var LIB_MODELES = { annonce: 'Programme Kitab wa Hikmah', inscrprog: 'Inscription au programme Kitab wa Hikmah', compte: 'Ouverture de l\'espace élève', pilote: 'Prolongation et programme', nouvelle: 'Programme Kitab wa Hikmah', relance: 'Rappel coupon', confirmation: 'Confirmation', inscription: 'Confirmation d\'inscription', modification: 'Modification de l\'inscription', changement: 'Changement de classe', convocation: 'Demande de rendez-vous', absences: 'Absences', felicitations: 'Félicitations' };
@@ -626,7 +627,7 @@
           + 'Votre enfant dispose désormais de son espace personnel en ligne : ses textes, ses devoirs, ses notes et ses progrès y sont réunis.\n\n'
           + 'Cet espace lui est ouvert dans le cadre de sa souscription au programme Kitab wa Hikmah.\n\nLe travail se fait d\'abord sur papier : les livrets et les textes sont imprimés et distribués en séance, et chaque élève entretient son classeur. L\'espace en ligne les complète.\n\n'
           + 'Se connecter :\n- Adresse : https://' + ADRESSE_ESPACE + '\n- Prénom : ' + (idt.prenom || '…') + '\n- Mot de passe : ' + (idt.mdp || '…') + '\n\n'
-          + 'Ce que l\'on y trouve :\n' + MODE_EMPLOI.map(function(m) { return '- ' + m[0] + ' : ' + m[1]; }).join('\n') + '\nDans l\'espace, le bouton « i » à côté de chaque titre rappelle tout cela et explique comment faire.'
+          + 'Ce que l\'on y trouve :\n' + MODE_EMPLOI.map(function(m) { return '- ' + m[0] + ' : ' + m[1]; }).join('\n') + '\n\nDans l\'espace, le bouton « i » à côté de chaque titre rappelle tout cela et explique comment faire.'
           + '\n\nPour une question ou une absence, écrivez à l\'enseignant par la messagerie de l\'espace : c\'est désormais le moyen de communiquer avec nous.'
           + '\n\nBarakallahou fikoum.\n' + v.signataire]);
       }
@@ -643,40 +644,30 @@
       }
       var POUR = { annonce: [7], inscrprog: [7], compte: [7], inscription: [0], modification: [1], pilote: [2, 3], nouvelle: [2, 3, 6], relance: [3], confirmation: [4, 5],
         convocation: [7], absences: [7], felicitations: [7], changement: [7] };
+      modeleMail = v.modele;
       var garder = POUR[v.modele] || [];
       M = M.filter(function(m, i) { return garder.indexOf(i) !== -1; });
       $('messages').innerHTML = M.map(function(m, i) {
         return '<div class="crr-msg"><div class="crr-msg-titre"><span>' + esc(m[0]) + '</span><span class="crr-msg-btns">'
-          + '<button class="k-btn" type="button" onclick="envoyerMail(' + i + ')" title="' + esc(libDestinataires()) + '">✉ Envoyer</button>'
+          + '<button class="k-btn" type="button" onclick="envoyerMail(' + i + ')" title="À relire avant l\'envoi">✉ Envoyer</button>'
           + '<button class="k-btn" type="button" onclick="copier(' + i + ', this)">Copier</button></span></div>'
           + '<pre id="msg' + i + '">' + esc(m[1]) + '</pre></div>';
       }).join('');
     }
+    var modeleMail = '';
     // ---------- Envoi par e-mail (adresses : colonne e-mail du Sheet « Élèves ») ----------
-    function adressesMail() {
-      var un = $('eleveSel') ? $('eleveSel').value : '';
-      return elevesDeClasse().filter(function(e) { return (!un || e.nomComplet === un) && e.email; })
-        .map(function(e) { return String(e.email).trim(); });
-    }
-    function libDestinataires() {
-      var a = adressesMail(), un = $('eleveSel') ? $('eleveSel').value : '';
-      if (!a.length) return 'Aucune adresse e-mail connue : le message s\'ouvre sans destinataire.';
-      return un ? 'À : ' + a.join(', ') : a.length + ' parent(s) de ' + classeNom() + ', en copie cachée';
-    }
+    // Le courrier devient un e-mail : même en-tête que les PDF, signature et bouton (mail.js), à relire avant l'envoi
     function envoyerMail(i) {
-      var t = $('msg' + i).textContent, objet = 'Kitab wa Hikmah';
-      var m = t.match(/^Objet\s*:\s*(.+)\n+/);
-      if (m) { objet = m[1].trim(); t = t.slice(m[0].length); }
-      var a = adressesMail(), un = $('eleveSel') ? $('eleveSel').value : '';
-      // Nouveau message Gmail déjà rempli (le lien mailto: ne fait rien sans messagerie installée)
-      var url = 'https://mail.google.com/mail/?view=cm&fs=1'
-        + (un && a.length ? '&to=' + encodeURIComponent(a.join(',')) : '')
-        + (!un && a.length ? '&bcc=' + encodeURIComponent(a.join(',')) : '')
-        + '&su=' + encodeURIComponent(objet) + '&body=' + encodeURIComponent(t);
-      var w = window.open(url, '_blank');
-      if (navigator.clipboard) navigator.clipboard.writeText(t).catch(function() {});
-      if (!w) afficherAvis('Le navigateur a bloqué la fenêtre : autorisez les fenêtres pour ce site. Le texte est copié, vous pouvez le coller.');
-      else afficherAvis(a.length ? 'Nouveau message Gmail ouvert : ' + libDestinataires() + '. Il ne reste qu\'à cliquer sur Envoyer.' : 'Aucune adresse e-mail connue : ajoutez le destinataire dans Gmail.');
+      var t = $('msg' + i).textContent, k = modeleMail, un = $('eleveSel') ? $('eleveSel').value : '', objet = LIB_MODELES[k];
+      var o = t.match(/^Objet\s*:\s*(.+)\n+/); if (o) { objet = o[1].trim(); t = t.slice(o[0].length); }
+      t = t.replace(/\n*Barakallahou fikoum\.[\s\S]*$/, '');   // déjà dans la signature
+      var espace = { compte: ['Ouvrir l\'espace élève', ''], convocation: ['Répondre dans la messagerie', 'messages'], absences: ['Répondre dans la messagerie', 'messages'], felicitations: ['Voir ses résultats', 'textes'] }[k];
+      MAIL.fenetre(elevesDeClasse().filter(function(e) { return !un || e.nomComplet === un; }).map(function(e) {
+        var nom = e.prenom ? e.prenom + ' ' + (e.nom || '') : e.nomComplet, x = t;
+        if (k === 'compte') x = x.replace('- Prénom : …', '- Prénom : ' + (e.prenom || e.nomComplet)).replace('- Mot de passe : …', '- Mot de passe : ' + (e.mdp || '…'));
+        return { eleve: e.nomComplet, nom: nom.trim(), email: e.email, element: LIB_MODELES[k], objet: objet, m: { titre: objet.replace(/\s+[–—-]\s+(Kitab wa Hikmah|qiraat\.fr)$/, ''), sous: nom.trim() + ' · ' + classeNom(),
+          paras: x.split(/\n\s*\n/), bouton: espace ? { texte: espace[0], lien: MAIL.lien(espace[1]) } : { texte: 'Nous écrire', lien: 'mailto:' + CONFIG.CONTACT.email } } };
+      }), objet, t, !un);
     }
     function copier(i, b) {
       var t = $('msg' + i).textContent;

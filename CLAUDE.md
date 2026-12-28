@@ -35,6 +35,11 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - **`entete.js` : en-tête commun de tous les PDF** (demandé ; rosace + qiraat.fr doré, « Kitab wa Hikmah » vert, ❦ ; `ENTETE_HTML`, `ENTETE_CSS`, ou `<div class="kwh-entete"></div>` rempli tout seul) : PDF du Suivi, courriers, espace élève, présentations, fiche-suivi, page de garde, aides.
   Pas les textes imprimés (impression.js, leur propre bande) ni les livrets (leur couverture). **Plus aucune mention de Va & Vie nulle part** (demandé) ; pied de page « qiraat.fr · Kitab wa Hikmah ».
 - `cartes-textes.js` : LA carte de texte commune (thème, tag, accueil).
+- **Coordonnées du site** : `CONFIG.CONTACT` (config.js : W. Khan, kitaabwahikmah@gmail.com, 06 66 26 20 59), un seul endroit (courriers, e-mails, commandes, inscriptions, offre) ; dans Code.gs : `EMAIL_AUTEUR`, `TEL_AUTEUR`.
+- **`mail.js` : tous les e-mails aux familles** (demandé : même cadre que les PDF, signature à chaque e-mail, un bouton qui mène directement à la chose) : `MAIL.html(m)`, `MAIL.envoyer`, `MAIL.fenetre` (Courriers : à relire puis envoyer), `MAIL.lien(voir)`.
+  En-tête en image (`icones/entete-mail.png`, `logo-mail.png`, faits par `outils/entete-mail/generer.js`, à refaire si entete.js ou le logo change). Envoi par Code.gs V16 (`envoyerEmails`, administrateur ; adresse lue dans l'onglet Élèves, jamais donnée par le site ;
+  onglet « E-mails » = journal, un même id n'est jamais envoyé deux fois ; part de l'adresse du site si elle est « Envoyer en tant que » du compte du script). Script pas à jour : secours « Ouvrir dans Gmail ». Réponses automatiques (inscription, commande) : même cadre, `mailCadre_` dans Code.gs.
+  Adresses `qiraat.fr/espace?voir=rendre` (+ `&t=post_…` ouvre le texte) : `CADRES`, `allerVers` dans espace.html ; gardées pendant la connexion. Cadre renommé ou ajouté dans l'espace = le mettre à jour ici et dans `MAILS` du Suivi.
 - `texte.html` : page d'un texte (mode lecture permanent).
 - `aide.html` : **aide-mémoire des codes** à écrire dans les fichiers (texte, exercices, Coran, nom de fichier, raccourcis),
   imprimable (adresse directe, plus de lien dans le menu ⎙). À tenir à jour à chaque nouveau code.
@@ -369,6 +374,8 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   - à l'impression « Texte et exercices » : « Feuille vierge » / « Pour une classe… »
     (une copie par élève, `genererImpression(..., { copies })`) ;
   - après une impression : « pour quel élève ? » (élèves de l'école) ;
+  - Suivi, bouton **« E-mails »** (`ouvrirEmails`, éléments `MAILS`) : à qui (élève, classe, tous), quoi (À préparer, À faire, À rattraper, À terminer, À revoir, Résultats, Livrets, Point de suivi, Message reçu, Prochaine séance, Félicitations, Ouverture de l'espace, Message libre),
+    lignes à cocher, texte modifiable (`{prénom}`, `{n}`, `{classe}`, `{horaires}`), aperçu, envoi ; une classe = un e-mail personnel par famille, ceux qui n'ont rien sont laissés. Rien ne part tout seul ;
   - `registre-impressions.html` = **Suivi des élèves** (absente des menus) :
     filtres classe/élève/texte/niveau/thème, note /20 + appréciation dans le
     tableau (`majImpression`), bouton à droite **« ＋ Ajouter »** unique, qui s'adapte (`ajouter`) : élève choisi → formulaire pour cet élève, classe seule → formulaire de la classe, rien → élève à choisir ;
@@ -415,8 +422,8 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   Modèles : classe pilote (prolongation + participation), nouvelle classe, relance du coupon,
   confirmation, **confirmation d'inscription** et **modification de l'inscription** (courriers simples et neutres, sans présentation du programme : classe, emploi du temps, programme, tarif — 60 € si la case « avec le programme Kitab wa Hikmah » est cochée, jamais « 50 + 10 » ; la modification donne le récapitulatif à jour ; aussi en e-mail à copier) ; coupon-réponse accepte/refuse. C14 = arrivée plus tôt, C16 = départ plus tard ;
   nouveaux horaires calculés depuis les horaires du Sheet Structure. Messages WhatsApp à copier.
-  Bouton « ✉ Envoyer » sur chaque message : ouvre un nouveau message **Gmail** dans un onglet (mail.google.com, view=cm ; le mailto ne faisait rien sans messagerie installée) et copie le texte, avec l'objet, le texte, et l'e-mail
-  de l'élève choisi (À) ou ceux de toute la classe (copie cachée) — e-mails = colonne e-mail (H) du Sheet
+  Bouton « ✉ Envoyer » sur chaque message : aperçu de l'e-mail mis en page (mail.js), puis « Envoyer » (un e-mail par famille) ou « Ouvrir dans Gmail »
+  (l'élève choisi, ou toute la classe en copie cachée) — e-mails = colonne e-mail (H) du Sheet
   « Élèves » (titre de colonne contenant « mail »), renvoyés par getEleves (champ `email`, en place dans Code.gs).
   **Page par étapes** : 1. Quel courrier ? (boutons par famille : Inscription — confirmation, modification ;
   Suivi de l'élève — demande de rendez-vous, absences répétées, félicitations ; Programme Kitab wa Hikmah —
@@ -497,7 +504,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - `presentation-devoirs.html` = feuille de vente **« Récitation quotidienne »** (1 page A4, absente des menus, rien d'interne : ni école,
   ni enseignant, ni WhatsApp) : programme du jour récité et enregistré à la maison, écouté, corrigé et validé ; 6 piliers (lecture d'un rukû',
   hifz ×20 + validation, révision tournante, du'as, prière avec traduction, foi-fiqh-sîra) ; encadré « Nos supports » bien visible : Coran indo-pak (tajwîd en couleur) et collection du Centre islamique de la Réunion (Tatyîb oul Fiqh 8 parties, Croyance islamique 3, Siratoun Nabi 3, Livre des Douas), journée type, « pourquoi ça marche »,
-  inscriptions (contact was16e@gmail.com). Généralisé à partir des devoirs quotidiens d'une enseignante.
+  inscriptions (contact kitaabwahikmah@gmail.com). Généralisé à partir des devoirs quotidiens d'une enseignante.
 - `presentation.html` = feuille de présentation du programme (2 pages A4, autonome, bouton « Télécharger en PDF ») :
   verset Al-Jumu'a 62,2 (origine du nom), chiffres, tableau « supports courants / Kitab wa Hikmah »,
   compétences avec exemples tirés des leçons, parcours sur six ans, outils, l'auteur. Illustration `illustrations/palmier.jpg`.

@@ -9,6 +9,9 @@ var CONFIG = {
   SITE_NAME: 'Méditations islamiques',
   SITE_URL: 'https://qiraat.fr/',
 
+  // Coordonnées du site : courriers, e-mails, commandes, inscriptions (un seul endroit à changer)
+  CONTACT: { nom: 'W. Khan', email: 'kitaabwahikmah@gmail.com', tel: '06 66 26 20 59' },
+
   // Liens pour commander les livrets (Amazon…), par nom de thème.
   // Exemple : 'Mushaf Madaniya': 'https://www.amazon.fr/dp/XXXXXXXX',
   // Sans lien, le bouton propose de feuilleter le livret.
@@ -24,7 +27,6 @@ var CONFIG = {
   COMMANDE: {
     base: 4, parPage: 0.06, envoi: 5,
     format: '19 × 25 cm, broché, couverture couleur, intérieur noir et blanc',
-    email: 'was16e@gmail.com',
     // Identifiant PayPal.me (ex. 'WKhan' pour paypal.me/WKhan) : vide = paiement à la réception
     paypal: '',
     // Points de retrait proposés (on pourra en ajouter)

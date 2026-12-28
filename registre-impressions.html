@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612281223', false);
+    xhr.open('GET', '/header.html?v=202612281252', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -71,6 +71,7 @@
         <!-- Boutons à droite, au besoin -->
         <aside class="suivi-outils">
           <button class="k-btn msg-btn" onclick="ouvrirMessages()">Messages <span class="msg-badge" id="msgBadge" hidden></span></button>
+          <button class="k-btn msg-btn" id="btnEmails" onclick="ouvrirEmails()" title="Choisir quoi envoyer à une famille ou à une classe">E-mails</button>
           <button class="k-btn msg-btn" onclick="ouvrirDevoirs()">Devoirs rendus <span class="msg-badge" id="dvBadge" hidden></span></button>
           <button class="k-btn msg-btn" onclick="ouvrirConnexions()">Connexions <span class="msg-badge cx-ligne" id="cxBadge" title="En ligne maintenant" hidden></span></button>
           <button class="k-btn" id="btnAjouter" onclick="ajouter()" title="Raccourci : touche A">＋ Ajouter</button>
@@ -93,11 +94,12 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202612281223"></script>
-  <script src="/data-manager.js?v=202612281223"></script>
-  <script src="/entete.js?v=202612281223"></script>
-  <script src="/qcf.js?v=202612281223"></script>
-  <script src="/impression.js?v=202612281223"></script>
+  <script src="/config.js?v=202612281252"></script>
+  <script src="/data-manager.js?v=202612281252"></script>
+  <script src="/mail.js?v=202612281252"></script>
+  <script src="/entete.js?v=202612281252"></script>
+  <script src="/qcf.js?v=202612281252"></script>
+  <script src="/impression.js?v=202612281252"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -648,6 +650,7 @@
             var ens = m.auteur === 'enseignant';
             return '<div class="msg-bulle ' + (ens ? 'msg-moi' : 'msg-fam') + '"><small>' + (ens ? 'Vous' : 'Famille') + ' · ' + esc(dateFr(m.date, true)) + '</small>' + esc(m.texte) + '</div>';
           }).join('') : '<p class="suivi-vide">Pas encore de message : écrivez le premier.</p>') + '</div>'
+          + (msgs.length && msgs[msgs.length - 1].auteur === 'enseignant' ? '<p class="ml-prevenir"><button type="button" class="r-voirrev" onclick="ouvrirEmails(\'messages\', \'e:\' + msgFil.dataset.eleve)">✉ Prévenir la famille par e-mail</button></p>' : '')
           + '<form class="msg-ecrire" onsubmit="repondre(); return false"><textarea id="msgRep" rows="3" maxlength="2000" placeholder="Votre message à la famille…"></textarea>'
           + '<button class="k-btn bi-ok" type="submit">Envoyer</button></form>';
         // Messages de la famille : marqués comme lus
@@ -670,6 +673,189 @@
         afficherAvis(d && d.success ? 'Message envoyé à la famille.' : 'Message non envoyé : ' + ((d && d.message) || 'réessayez.'));
       }).catch(function() { afficherAvis('Message non envoyé : le script Google ne répond pas.'); });
     }
+    // ---------------- E-mails aux familles : on choisit à qui, quoi, on relit, on envoie (mise en page : mail.js ; envoi : Code.gs V16) ----------------
+    // Chaque élément : lignes(élève) = ce qui le concerne (vide = rien à envoyer), texte modifiable ({prénom}, {n}, {classe}, {horaires}), voir = cadre de l'espace élève ouvert par le bouton.
+    function ligneMail(e, droite, voir) { return { id: e.id || String(e.texteId), titre: sansNum(e.titre), detail: [e.theme, dateFr(e.date, true)].filter(Boolean).join(' · '), droite: droite || '', lien: MAIL.lien(voir + '&t=' + encodeURIComponent(e.texteId)), date: e.date }; }
+    function fichesDe(el) { return toutes.filter(function(e) { return e.eleve === el; }).sort(ordreChrono); }
+    // Même règle que « À rattraper » dans l'espace (Code.gs, textesARattraper_) : fait par au moins un autre de sa classe, jamais reçu par lui
+    function aRattraperDe(el) {
+      var c = classeDe(el), siens = {}, par = {}, cle = function(e) { var t = texteParId(e.texteId); return t.id && !t.livret ? cleVersion(t) : ''; };
+      if (!c || c === 'En ligne') return [];
+      fichesDe(el).forEach(function(e) { siens[cle(e)] = true; });
+      lignesHorsLivret(c).forEach(function(e) {
+        var k = cle(e); if (!k || siens[k]) return;
+        var f = par[k] = par[k] || { e: e, fait: false };
+        if (['note', 'lettre', 'rendu'].indexOf(typeNote(e.note)) !== -1 || normaliserNote(e.note) === 'Lu') f.fait = true;
+      });
+      return Object.keys(par).map(function(k) { return par[k]; }).filter(function(f) { return f.fait; }).map(function(f) { return f.e; });
+    }
+    var MAILS = {
+      lire: { nom: 'À préparer', titre: 'À préparer', bouton: 'Voir ce qu\'il y a à préparer', mots: ['chapitre', 'chapitres'],
+        texte: 'Voici ce que {prénom} prépare pour la prochaine séance, à lire et à réviser dans le livret imprimé.',
+        lignes: function(el) { return fichesDe(el).filter(function(e) { return enLivret(e) && !normaliserNote(e.note); }).map(function(e) { var l = ligneMail(e, '', 'lire'); l.detail = livretDe(e); return l; }); } },
+      rendre: { nom: 'À faire', titre: 'Textes à faire', bouton: 'Voir ce qu\'il y a à faire',
+        texte: '{prénom} a {n} à faire pour la prochaine séance.\n\nLe devoir se rend en séance, ou s\'envoie en photo depuis l\'espace élève. S\'il manque une feuille, elle s\'imprime en cliquant sur le titre du texte.',
+        lignes: function(el) { return fichesDe(el).filter(function(e) { return !enLivret(e) && !normaliserNote(e.note); }).map(function(e) { return ligneMail(e, '', 'rendre'); }); } },
+      rattraper: { nom: 'À rattraper', titre: 'Textes à rattraper', bouton: 'Voir ce qu\'il y a à rattraper',
+        texte: 'Il reste {n} à rattraper pour {prénom} : la classe a déjà fait ce travail.\n\nLes feuilles s\'impriment depuis l\'espace élève, et se rendent à la prochaine séance ou s\'envoient en photo.',
+        lignes: function(el) { return aRattraperDe(el).map(function(e) { var l = ligneMail(e, '', 'rattraper'); l.id = 'r_' + e.texteId; return l; }); } },
+      terminer: { nom: 'À terminer', titre: 'Copies à terminer', bouton: 'Voir ce qu\'il y a à terminer',
+        texte: '{prénom} a {n} à terminer : des questions sont restées sans réponse.\n\nLa copie se finit à la maison, puis se rend en séance ou s\'envoie depuis l\'espace élève.',
+        lignes: function(el) {
+          var rendues = {}; DEVOIRS.forEach(function(v) { if (copieTerminee(v)) rendues[v.ficheId] = true; });
+          return fichesDe(el).filter(function(e) { return typeNote(e.note) === 'nonfini' && !rendues[e.id]; }).map(function(e) { return ligneMail(e, '', 'terminer'); });
+        } },
+      revoir: { nom: 'À revoir ensemble', titre: 'À revoir ensemble', bouton: 'Relire les textes',
+        texte: '{prénom} a {n} à relire : nous reprendrons ensemble, en séance, les questions qui n\'ont pas été comprises.',
+        lignes: function(el) { return fichesDe(el).filter(function(e) { return e.revoir === 'a'; }).map(function(e) { return ligneMail(e, '', 'revoir'); }); } },
+      resultats: { nom: 'Résultats', titre: 'Nouveaux résultats', bouton: 'Voir tous les résultats', tetes: ['Texte', 'Résultat'], recents: true,
+        texte: 'Voici les derniers résultats de {prénom}.',
+        voir: function(l) { return l.some(function(x) { return x.evaluation; }) ? 'evals' : 'textes'; },
+        lignes: function(el) {
+          return fichesDe(el).filter(function(e) { return !enLivret(e) && ['note', 'lettre', 'comp'].indexOf(typeNote(e.note)) !== -1; }).reverse().slice(0, 15).map(function(e) {
+            var n = normaliserNote(e.note), ev = typeNote(n) === 'note', l = ligneMail(e, ev ? n + ' / 20' : LETTRES[n] || COMPETENCES[n], ev ? 'evals' : 'textes');
+            l.evaluation = ev; if (e.appreciation) l.detail += ' · ' + e.appreciation; return l;
+          });
+        } },
+      livrets: { nom: 'Livrets', titre: 'Progression dans les livrets', bouton: 'Voir la progression', tetes: ['Livret', 'Chapitres validés'],
+        texte: 'Voici où en est {prénom} dans ses livrets.',
+        lignes: function(el) { return livretsDe(fichesDe(el)).map(function(k) { var et = etatLivret(el, k); return { id: k, titre: nomLivret(k), detail: et.encours ? 'en cours : ' + sansNum(et.encours.titre) : '', droite: et.faits + ' / ' + et.chapitres.length }; }); } },
+      bulletin: { nom: 'Point de suivi', titre: 'Point de suivi', bouton: 'Voir le suivi complet', tetes: ['Suivi', ''],
+        texte: 'Voici le point sur le travail de {prénom}.',
+        lignes: function(el) {
+          var f = fichesDe(el).filter(function(e) { return !enLivret(e); }), m = moyenne(f), l = []; if (!fichesDe(el).length) return l;
+          var plus = function(t, d, v) { l.push({ id: t, titre: t, detail: d, droite: String(v) }); };
+          if (m !== null) plus('Moyenne des évaluations', 'notes sur 20', fmtMoyenne(m));
+          plus('Textes corrigés', '', f.filter(function(e) { return ['note', 'lettre', 'comp'].indexOf(typeNote(e.note)) !== -1; }).length);
+          ['rendre', 'rattraper', 'terminer', 'revoir'].forEach(function(k) { var n = MAILS[k].lignes(el).length; if (n) plus(MAILS[k].nom, '', n); });
+          return l.concat(MAILS.livrets.lignes(el).map(function(x) { x.titre = 'Livret · ' + x.titre; return x; }));
+        } },
+      messages: { nom: 'Message reçu', titre: 'Un message vous attend', bouton: 'Lire le message', libre: true,
+        texte: 'Nous vous avons écrit dans l\'espace élève de {prénom}. Vous pouvez y lire le message et y répondre.' },
+      seance: { nom: 'Prochaine séance', titre: 'Prochaine séance', bouton: 'Voir ce qu\'il y a à préparer', libre: true, voir: 'lire',
+        texte: 'Nous attendons {prénom} à la prochaine séance ({horaires}).\n\nMerci d\'apporter le classeur et les livrets, et de nous prévenir en cas d\'absence.' },
+      bravo: { nom: 'Félicitations', titre: 'Félicitations', bouton: 'Voir ses résultats', libre: true, voir: 'textes',
+        texte: 'Nous avons le plaisir de vous dire que {prénom} progresse très bien.\n\nMerci pour votre accompagnement, qui y est pour beaucoup.' },
+      compte: { nom: 'Ouverture de l\'espace', titre: 'L\'espace élève est ouvert', bouton: 'Ouvrir l\'espace élève', voir: '',
+        texte: 'Dans le cadre de sa souscription au programme Kitab wa Hikmah, {prénom} a maintenant son espace en ligne : les textes à faire, les résultats, la progression dans les livrets et une messagerie pour nous écrire.\n\nVoici de quoi se connecter.',
+        infos: function(el) { var x = eleveNomme(el); return x.mdp ? [['Adresse', 'qiraat.fr/espace'], ['Identifiant', x.prenom || x.nomComplet], ['Mot de passe', x.mdp]] : []; }, absent: 'pas de mot de passe' },
+      libre: { nom: 'Message libre', titre: '', bouton: 'Ouvrir l\'espace élève', libre: true, voir: '', texte: '' }
+    };
+    var ML = null, EMAILS = null, mailAncien = false;   // mailAncien : le script Google n'a pas encore la V16
+    function eleveNomme(el) { return eleves.filter(function(x) { return x.nomComplet === el; })[0] || {}; }
+    function chargerEmails() {
+      if (EMAILS) return;
+      appelEcole('getEmails').then(function(d) {
+        if (d && d.success) EMAILS = d.emails || []; else if (d && /^Action inconnue/.test(d.message || '')) mailAncien = true; else return;
+        if (document.getElementById('mlDest')) majEmails(true);
+      }).catch(function() {});
+    }
+    function ouvrirEmails(k, qui) {
+      qui = qui || (fEleve.value ? 'e:' + fEleve.value : fClasse.value ? 'c:' + fClasse.value : '');
+      var cl = Object.keys(eleves.reduce(function(o, e) { if (e.classe) o[e.classe] = 1; return o; }, {})).sort(function(a, b) { return a.localeCompare(b, 'fr', { numeric: true }); });
+      var opt = function(v, t) { return '<option value="' + esc(v) + '"' + (v === qui ? ' selected' : '') + '>' + esc(t) + '</option>'; };
+      ML = { k: k || 'rendre', decoches: {}, exclus: {}, ids: {} };
+      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">e-mails aux familles<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
+        + '<div class="ml-corps"><div class="ml-gauche"><label class="ml-champ">À <select id="mlQui" onchange="ML.decoches={};ML.exclus={};majEmails()"><option value="">Choisir…</option>'
+        + '<optgroup label="Une classe">' + cl.map(function(c) { return opt('c:' + c, libClasse(c)); }).join('') + opt('*', 'Tous les élèves') + '</optgroup>'
+        + '<optgroup label="Un élève">' + eleves.slice().sort(function(a, b) { return affNom(a.nomComplet).localeCompare(affNom(b.nomComplet), 'fr'); }).map(function(e) { return opt('e:' + e.nomComplet, affNom(e.nomComplet)); }).join('') + '</optgroup></select></label>'
+        + '<div class="ml-quoi" id="mlQuoi"></div>'
+        + '<label class="ml-champ">Objet <input id="mlObjet" maxlength="150" oninput="apercuEmail()"></label>'
+        + '<label class="ml-champ">Message <textarea id="mlTexte" rows="6" oninput="apercuEmail()"></textarea></label>'
+        + '<div id="mlDest"></div></div>'
+        + '<div class="ml-droite"><div class="ml-apercu-titre" id="mlPour"></div><iframe id="mlApercu" title="Aperçu de l\'e-mail" sandbox></iframe></div></div>'
+        + '<div class="suivi-encart-actions"><span id="mlEtat" class="ml-etat"></span> <button class="k-btn" id="mlGmail" onclick="emailDansGmail()" hidden>Ouvrir dans Gmail</button> <button class="k-btn bi-ok" id="mlEnvoyer" onclick="envoyerEmails()" title="Ctrl + Entrée">Envoyer</button></div></div>';
+      choisirEmail(ML.k);
+      chargerEmails();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function destinatairesMail() {
+      var q = mlQui.value;
+      return q === '*' ? eleves.map(function(e) { return e.nomComplet; }) : q.slice(0, 2) === 'e:' ? [q.slice(2)] : q ? elevesDeClasse(q.slice(2)) : [];
+    }
+    function choisirEmail(k) {
+      ML.k = k; ML.decoches = {}; ML.exclus = {}; ML.ids = {};
+      mlObjet.value = MAILS[k].titre ? MAILS[k].titre + ' — {prénom}' : ''; mlTexte.value = MAILS[k].texte;
+      majEmails(); if (k === 'libre') mlObjet.focus();
+    }
+    // Lignes de l'élément pour un élève ; résultats : ceux des 30 derniers jours (sinon les 3 derniers) cochés d'avance
+    function lignesDe(k, el) { var c = ML.lignes = ML.lignes || {}, d = MAILS[k]; return c[k + '|' + el] = c[k + '|' + el] || (d.infos || d.lignes || function() { return []; })(el); }
+    function lignesEmail(el) { return lignesDe(ML.k, el); }
+    function lignesCochees(el, l) {
+      var recentes = MAILS[ML.k].recents ? l.filter(function(x) { return Date.now() - new Date(x.date) < 30 * 864e5; }).length || 3 : l.length;
+      return l.filter(function(x, i) { return ML.decoches.hasOwnProperty(x.id) ? !ML.decoches[x.id] : i < recentes; });
+    }
+    // L'e-mail d'un élève : { objet, m } prêt pour mail.js, ou { raison } s'il n'y a rien à lui envoyer
+    function emailPour(el) {
+      var d = MAILS[ML.k], x = eleveNomme(el), l = lignesEmail(el), prenom = x.prenom || affNom(el, ' '), r = { eleve: el, total: l.length };
+      if (!l.length && !d.libre) r.raison = d.absent || 'rien à envoyer';
+      else if (!d.infos && l.length) { l = lignesCochees(el, l); if (!l.length) r.raison = 'aucune ligne cochée'; }
+      if (!/@/.test(x.email || '')) { r.raison = r.raison || 'pas d\'adresse e-mail'; r.sansAdresse = true; }
+      var mots = d.mots || ['texte', 'textes'], h = infoClasse(x.classe).horaires || '';
+      var rempli = function(t) { return t.replace(/\{pr[ée]nom\}/gi, prenom).replace(/\{n\}/gi, l.length + ' ' + mots[l.length > 1 ? 1 : 0]).replace(/\{classe\}/gi, libClasse(x.classe)).replace(/ ?\(\{horaires\}\)/gi, h ? ' (' + h + ')' : '').replace(/\{horaires\}/gi, h); };
+      var voir = typeof d.voir === 'function' ? d.voir(l) : d.voir == null ? ML.k : d.voir;
+      r.n = l.length; r.objet = rempli(mlObjet.value).trim();
+      r.m = { titre: d.titre || r.objet, sous: [affNom(el, ' '), x.classe ? libClasse(x.classe) : '', new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })].filter(Boolean).join(' · '),
+        paras: ['Assalamou alaykoum,'].concat(rempli(mlTexte.value).trim().split(/\n\s*\n/).filter(Boolean)),
+        infos: d.infos ? l : [], tetes: d.tetes, lignes: d.infos ? [] : l.map(function(y) { return [y.titre, y.detail, y.droite, y.lien]; }),
+        bouton: { texte: d.bouton, lien: MAIL.lien(voir) } };
+      return r;
+    }
+    function dernierEmail(el) {
+      var e = (EMAILS || []).filter(function(m) { return cleNom(m.eleve) === cleNom(el) && m.element === MAILS[ML.k].nom; }).pop();
+      return e ? ' <span class="ajout-deja">déjà envoyé le ' + esc(dateFr(e.date, true)) + '</span>' : '';
+    }
+    function majEmails(garderPosition) {
+      ML.lignes = null;
+      var noms = destinatairesMail(), seul = noms.length === 1 && mlQui.value.slice(0, 2) === 'e:', haut = garderPosition && mlDest.firstChild ? mlDest.firstChild.scrollTop : 0;
+      // Combien de lignes (un élève) ou d'élèves concernés (une classe) pour chaque élément
+      mlQuoi.innerHTML = Object.keys(MAILS).map(function(k) {
+        var d = MAILS[k], n = !d.lignes || !noms.length ? '' : seul ? (k === 'bulletin' ? '' : lignesDe(k, noms[0]).length) : noms.filter(function(el) { return lignesDe(k, el).length; }).length;
+        return '<button type="button" class="' + (k === ML.k ? 'actif' : '') + (n === 0 ? ' ml-zero' : '') + '" onclick="choisirEmail(\'' + k + '\')">' + esc(d.nom) + (n === '' ? '' : ' <b>' + n + '</b>') + '</button>';
+      }).join('');
+      if (!noms.length) mlDest.innerHTML = '<p class="suivi-vide">Choisissez une classe ou un élève.</p>';
+      else if (seul) {
+        var l = MAILS[ML.k].infos ? [] : lignesEmail(noms[0]), c = lignesCochees(noms[0], l), x = eleveNomme(noms[0]);
+        mlDest.innerHTML = '<div class="ajout-textes ml-liste">' + l.map(function(y) {
+          return '<label class="ajout-texte"><input type="checkbox" value="' + esc(y.id) + '"' + (c.indexOf(y) !== -1 ? ' checked' : '') + ' onchange="ML.decoches[this.value]=!this.checked;apercuEmail()"> <span>' + esc(y.titre) + ' <span class="ajout-niv">' + esc([y.detail, y.droite].filter(Boolean).join(' · ')) + '</span></span></label>';
+        }).join('') + '<p class="ml-adresse">' + (/@/.test(x.email || '') ? 'Adresse : ' + esc(x.email) : '<b>Pas d\'adresse e-mail</b> : à écrire dans la colonne E-mail de l\'onglet « Élèves ».') + dernierEmail(noms[0]) + '</p></div>';
+      } else mlDest.innerHTML = '<div class="ajout-textes ml-liste">' + noms.map(function(el) {
+          var r = emailPour(el);
+          return '<label class="ajout-texte"><input type="checkbox" value="' + esc(el) + '"' + (r.raison ? ' disabled' : ML.exclus[el] ? '' : ' checked') + ' onchange="ML.exclus[this.value]=!this.checked;apercuEmail()"> <span>' + esc(affNom(el, ' '))
+            + ' <span class="ajout-niv">' + esc(r.raison || (MAILS[ML.k].lignes && ML.k !== 'bulletin' ? String(r.n) : '')) + '</span>' + dernierEmail(el) + '</span></label>';
+        }).join('') + '</div>';
+      if (haut) mlDest.firstChild.scrollTop = haut;
+      apercuEmail();
+    }
+    function emailsPrets() { return destinatairesMail().filter(function(el) { return !ML.exclus[el]; }).map(emailPour).filter(function(r) { return !r.raison; }); }
+    function apercuEmail() {
+      var l = emailsPrets(), noms = destinatairesMail(), r = l[0] || (noms.length ? emailPour(noms[0]) : null), n = l.length, pret = n && mlObjet.value.trim() && mlTexte.value.trim();
+      mlPour.innerHTML = r ? 'Aperçu · ' + esc(affNom(r.eleve, ' ')) + (r.objet ? '<br><b>' + esc(r.objet) + '</b>' : '') : 'Aperçu';
+      mlApercu.srcdoc = r ? MAIL.html(r.m) : '';
+      mlEnvoyer.disabled = !pret || mailAncien;
+      mlEnvoyer.textContent = n > 1 ? 'Envoyer à ' + n + ' familles' : 'Envoyer';
+      mlGmail.hidden = !(mailAncien && n === 1);
+      mlEtat.textContent = mailAncien ? 'L\'envoi direct demande le script Google Code.gs V16.' : noms.length === 1 && r && r.raison ? r.raison.charAt(0).toUpperCase() + r.raison.slice(1) + '.' : '';
+    }
+    function emailDansGmail() { var r = emailsPrets()[0]; MAIL.gmail([eleveNomme(r.eleve).email], r.objet, MAIL.texte(r.m)); }
+    // id gardé tant que l'envoi n'est pas confirmé : réessayer ne fait jamais partir deux fois le même e-mail
+    function envoyerEmails() {
+      var l = emailsPrets(), k = ML.k, etat = ML; if (!l.length || mlEnvoyer.disabled) return;
+      if (l.length > 1 && !confirm('Envoyer « ' + MAILS[k].nom + ' » à ' + l.length + ' familles ?')) return;
+      l.forEach(function(r) { r.id = etat.ids[r.eleve] = etat.ids[r.eleve] || MAIL.id(); r.element = MAILS[k].nom; });
+      var zone = encart.firstChild; zone.inert = true; mlEtat.textContent = 'Envoi…';
+      MAIL.envoyer(l, function(n) { if (zone.isConnected && l.length > 8) mlEtat.textContent = 'Envoi… ' + n + ' / ' + l.length; }).then(function(res) {
+        zone.inert = false;
+        var ok = l.filter(function(r) { var x = res.resultats[r.id]; return x && x.ok; }), rates = l.filter(function(r) { return ok.indexOf(r) === -1; });
+        ok.forEach(function(r) { delete etat.ids[r.eleve]; etat.exclus[r.eleve] = l.length > 1; EMAILS = (EMAILS || []).concat({ date: new Date().toISOString(), eleve: r.eleve, element: r.element, objet: r.objet }); });
+        if (res.manque) mailAncien = true;
+        var bilan = (ok.length ? ok.length + ' e-mail' + (ok.length > 1 ? 's envoyés' : ' envoyé') + ' ✓' + (res.de ? '' : ' (réponses vers ' + CONFIG.CONTACT.email + ')') : '')
+          + (rates.length ? (ok.length ? ' · ' : '') + rates.length + ' non envoyé' + (rates.length > 1 ? 's' : '') + ' : ' + rates.slice(0, 5).map(function(r) { return affNom(r.eleve, ' ') + ' (' + ((res.resultats[r.id] || {}).message || res.erreur || '?') + ')'; }).join(', ') : '');
+        afficherAvis(bilan);
+        if (zone.isConnected) { majEmails(true); mlEtat.textContent = bilan; if (!rates.length) mlEnvoyer.disabled = true; }
+      });
+    }
+
     // Notification : on regarde les nouveaux messages au chargement, puis toutes les 2 minutes
     setInterval(function() { if (codeClasses() && document.visibilityState === 'visible') { chargerMessagesSuivi(); chargerDevoirs(); chargerConnexions(); } }, 120000);
 
@@ -896,7 +1082,11 @@
       });
       return groupes;
     }
-    function texteParId(id) { return textes.filter(function(x) { return String(x.id) === String(id); })[0] || {}; }
+    var _parId = null, _parIdDe = null;   // index refait quand la liste des textes change
+    function texteParId(id) {
+      if (_parIdDe !== textes || _parId.n !== textes.length) { _parId = { n: textes.length, t: new Map() }; textes.forEach(function(x) { if (!_parId.t.has(String(x.id))) _parId.t.set(String(x.id), x); }); _parIdDe = textes; }
+      return _parId.t.get(String(id)) || {};
+    }
     function classesDisponibles() {
       var l = [];
       eleves.forEach(function(e) { if (e.classe && l.indexOf(e.classe) === -1) l.push(e.classe); });
