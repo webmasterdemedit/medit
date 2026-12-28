@@ -335,7 +335,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - Administrateur : `code_classes` = son jeton (les outils enseignant marchent sans redemander le code). Bouton « Se déconnecter » (`.btn-sortie`, filet rouge, une ligne) dans le menu du haut, seul en haut à droite sur Suivi/Courriers ; dans l'espace, à côté de « Mon profil ».
 - **Un élève n'a que son espace** : session.js renvoie toute autre page vers espace.html, et aucun lien vers le site dans l'espace. connexion.html l'y envoie
   directement (un seul appel `espaceEleve`, réponse gardée dans localStorage `espace_cache` → affichage immédiat, puis mise à jour en arrière-plan).
-- Cadre **« Mon classeur »** de l'espace (`afficherMesTextes`, `.classeur` : dessiné comme un vrai classeur, dos avec son prénom, anneaux, intercalaires à la couleur du thème, demandé) : seulement les textes donnés à cet élève dans le Suivi (ses fiches), par thème, avec recherche.
+- Cadre **« Mon classeur »** de l'espace (`afficherMesTextes`, `.classeur` : dessiné comme un vrai classeur, dos avec son prénom, anneaux, intercalaires à la couleur du thème, demandé) : seulement les textes donnés à cet élève dans le Suivi (ses fiches), par thème, **jamais les chapitres de livret** (demandé), avec recherche.
   Le script ne donne à un élève que le contenu de ces textes (`textesPermis_`) ; des autres, il n'a que la liste (totaux par thème).
 - Menu du haut, administrateur seulement : boutons verts « Suivi des élèves » et « Courriers » (`.menu-admin`).
 - **Texte en popup** dans l'espace (`ouvrirTexte`, bouton Imprimer = `imprimerTexteComplet` du cadre) : texte.html dans un cadre, `KwhSession.feuille` / classe `feuille-seule` =
@@ -465,10 +465,10 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   (colonne « formation ») et la date d'inscription (colonne contenant « inscri »).
   **Cadre du jour** en haut (`afficherJour`, `situation`, toutes les 20 s) : date, état (cours à venir / en cours / terminé / pas de cours / vacances + reprise), sans compte à rebours (retiré à la demande),
   7 prochains jours, puis examens et réunion (dans les 60 jours) et prochaines vacances ; jours et heures lus dans `classe.horaires` ; caché si le script ne renvoie pas `agenda`.
-  **Ordre et noms** (demandés) : jour, cadres pleins `.a-faire`, volontairement plus voyants (**À préparer** doré, **À faire** vert, **À rattraper**, À terminer, À revoir ensemble), **Mon classeur**, **Ma progression dans les livrets** (pleine largeur ;
-  n/total, barre, numéros, 3 dernières appréciations), « Mes résultats aux questions des textes », « Mes notes aux évaluations », à droite le calendrier et le reste.
+  **Ordre et noms** (demandés) : jour, cadres pleins `.a-faire`, volontairement plus voyants (**À préparer** doré, **À faire** vert, **À rattraper**, À terminer, À revoir ensemble), **Ma progression dans les livrets** (pleine largeur, couvertures bien visibles ;
+  n/total, barre, numéros, 3 dernières appréciations), puis **Mon classeur** (après les livrets, demandé), « Mes résultats aux questions des textes », « Mes notes aux évaluations », à droite le calendrier et le reste.
   **À mettre en avant** (demandé) : livrets et textes sont imprimés et distribués, chaque élève entretient un classeur ; l'espace sert à savoir où il en est, il révise sur son livret imprimé.
-  Petite couverture (`miniCouv`, `poserCouvertures`) à gauche du livret (84 px) et de chaque ligne à lire (34 px) ; pas pour un texte à rendre (thème) : image « couverture » du dossier, sinon la couverture commune ; les cadres gardent leur taille.
+  Couverture (`miniCouv`, `poserCouvertures`) à gauche du livret (146 px, « imposante », demandé) et de chaque ligne à préparer (48 px) ; pas pour un texte à rendre (thème) : image « couverture » du dossier, sinon la couverture commune.
   **Bouton « i »** à côté du titre de chaque cadre (demandé ; `data-aide`, textes `AIDE`, `ouvrirAide`) : à quoi sert le cadre et comment faire (imprimer, envoyer…) ; à tenir à jour à chaque changement d'un cadre.
   **À préparer** (`afficherALire`, bouton « Lire / Réviser le chapitre ») : chapitre de livret en cours, jamais « À faire » ni bouton d'envoi (« À réviser » pour un chapitre `05.1`).
   **À faire** (`afficherARendre`) : fiches sans note, hors livret ; « Rendu, en attente de correction » = note `R`. Bouton « Envoyer mon devoir » (`ouvrirDevoir`) : photo (téléphone) ou fichiers
