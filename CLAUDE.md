@@ -35,7 +35,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - **`entete.js` : en-tête commun de tous les PDF** (demandé ; rosace + qiraat.fr doré, « Kitab wa Hikmah » vert, ❦ ; `ENTETE_HTML`, `ENTETE_CSS`, ou `<div class="kwh-entete"></div>` rempli tout seul) : PDF du Suivi, courriers, espace élève, présentations, fiche-suivi, page de garde, aides.
   Pas les textes imprimés (impression.js, leur propre bande) ni les livrets (leur couverture). **Plus aucune mention de Va & Vie nulle part** (demandé) ; pied de page « qiraat.fr · Kitab wa Hikmah ».
 - `cartes-textes.js` : LA carte de texte commune (thème, tag, accueil).
-- **Coordonnées du site** : `CONFIG.CONTACT` (config.js : W. Khan, kitaabwahikmah@gmail.com, 06 66 26 20 59), un seul endroit (courriers, e-mails, commandes, inscriptions, offre) ; dans Code.gs : `EMAIL_AUTEUR`, `TEL_AUTEUR`.
+- **Coordonnées du site** : `CONFIG.CONTACT` (config.js : W. Khan, kitabwahikmah@gmail.com, 06 66 26 20 59), un seul endroit (courriers, e-mails, commandes, inscriptions, offre) ; dans Code.gs : `EMAIL_AUTEUR`, `TEL_AUTEUR`.
 - **`mail.js` : tous les e-mails aux familles** (demandé : même cadre que les PDF, signature à chaque e-mail, un bouton qui mène directement à la chose) : `MAIL.html(m)`, `MAIL.envoyer`, `MAIL.fenetre` (Courriers : à relire puis envoyer), `MAIL.lien(voir)`.
   En-tête en image (`icones/entete-mail.png`, `logo-mail.png`, faits par `outils/entete-mail/generer.js`, à refaire si entete.js ou le logo change). Envoi par Code.gs V16 (`envoyerEmails`, administrateur ; adresse lue dans l'onglet Élèves, jamais donnée par le site ;
   onglet « E-mails » = journal, un même id n'est jamais envoyé deux fois ; part de l'adresse du site si elle est « Envoyer en tant que » du compte du script). Script pas à jour : secours « Ouvrir dans Gmail ». Réponses automatiques (inscription, commande) : même cadre, `mailCadre_` dans Code.gs.
@@ -504,7 +504,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - `presentation-devoirs.html` = feuille de vente **« Récitation quotidienne »** (1 page A4, absente des menus, rien d'interne : ni école,
   ni enseignant, ni WhatsApp) : programme du jour récité et enregistré à la maison, écouté, corrigé et validé ; 6 piliers (lecture d'un rukû',
   hifz ×20 + validation, révision tournante, du'as, prière avec traduction, foi-fiqh-sîra) ; encadré « Nos supports » bien visible : Coran indo-pak (tajwîd en couleur) et collection du Centre islamique de la Réunion (Tatyîb oul Fiqh 8 parties, Croyance islamique 3, Siratoun Nabi 3, Livre des Douas), journée type, « pourquoi ça marche »,
-  inscriptions (contact kitaabwahikmah@gmail.com). Généralisé à partir des devoirs quotidiens d'une enseignante.
+  inscriptions (contact kitabwahikmah@gmail.com). Généralisé à partir des devoirs quotidiens d'une enseignante.
 - `presentation.html` = feuille de présentation du programme (2 pages A4, autonome, bouton « Télécharger en PDF ») :
   verset Al-Jumu'a 62,2 (origine du nom), chiffres, tableau « supports courants / Kitab wa Hikmah »,
   compétences avec exemples tirés des leçons, parcours sur six ans, outils, l'auteur. Illustration `illustrations/palmier.jpg`.

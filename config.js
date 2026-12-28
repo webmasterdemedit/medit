@@ -10,7 +10,7 @@ var CONFIG = {
   SITE_URL: 'https://qiraat.fr/',
 
   // Coordonnées du site : courriers, e-mails, commandes, inscriptions (un seul endroit à changer)
-  CONTACT: { nom: 'W. Khan', email: 'kitaabwahikmah@gmail.com', tel: '06 66 26 20 59' },
+  CONTACT: { nom: 'W. Khan', email: 'kitabwahikmah@gmail.com', tel: '06 66 26 20 59' },
 
   // Liens pour commander les livrets (Amazon…), par nom de thème.
   // Exemple : 'Mushaf Madaniya': 'https://www.amazon.fr/dp/XXXXXXXX',
