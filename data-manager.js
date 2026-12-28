@@ -37,17 +37,26 @@ function couperFaceAFace(t) {
     if (t && t.contenu) t.contenu = t.contenu.replace(/^([^A-Za-zÀ-ÿ|\n]*(?:[\u0600-\u06FF]|\{\d)[^A-Za-zÀ-ÿ|\n]*?)[ \t]+\|[ \t]+(?!\w{1,6}\s*:)/gm, '$1\n| ');
 }
 // Ligne qui commence par un seul # (« #Adam, #Création ») → mots-clés du texte (blog : même règle dans index.html) ; « ## » = sous-titre.
-// La ligne est retirée du texte ; les n° de paragraphe d'ordreBlocs suivent.
+// Ligne « composition:non » → l'auteur du site n'a pas écrit ce texte (t.composition = false) : ni blog, ni livrets générés.
+// Ces lignes sont retirées du texte ; les n° de paragraphe d'ordreBlocs suivent.
+var LIGNE_COMPOSITION = /^[ \t]*composition\s*:\s*non[ \t.]*$/i;
+// Livrets générés : sans les textes « composition:non », à aucun niveau
+function seulementComposes(liste) {
+    var non = {};
+    liste.forEach(function(t) { if (t.composition === false) non[cleTexteNiveaux(t)] = true; });
+    return liste.filter(function(t) { return !non[cleTexteNiveaux(t)]; });
+}
 function extraireMotsCles(t) {
     if (!t) return;
     var tags = [].concat(t.tags || []), c = String(t.contenu || '').replace(/\r/g, '');
-    if (/^[ \t]*#(?!#)/m.test(c)) {
+    if (/^[ \t]*(#(?!#)|composition\s*:)/im.test(c)) {
         var n = -1, retires = [];
         var parts = c.split(' | ').map(function(part) {
             if (/^\s*(q|qs|o|r|l|tt|vf|c):/.test(part)) return part;
             return part.split(/\n\s*\n/).filter(function(p) { return p.trim(); }).map(function(p) {
                 n++;
                 var reste = p.split('\n').filter(function(l) {
+                    if (LIGNE_COMPOSITION.test(l)) { t.composition = false; return false; }
                     if (!/^[ \t]*#(?!#)/.test(l)) return true;
                     tags = tags.concat(l.split(/[#,;]/));
                     return false;
