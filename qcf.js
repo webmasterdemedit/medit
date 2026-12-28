@@ -827,7 +827,9 @@ var QCF_STYLE =
   'html body .bil .bil-fr p.bil-l.bil-l.bil-l.bil-l{line-height:1.38 !important}html body .bil .bil-fr p.bil-l,html body .bil .bil-fr p.bil-l em{font-style:italic !important}html body .bil .bil-fr p.bil-l em{font-family:inherit !important;color:inherit !important}html body .bil .bil-fr p.bil-l strong{font-family:kwh-gras-italique,"EB Garamond",serif !important}html body .bil .bil-fr p.bil-l .arabe,html body .bil .bil-fr p.bil-l .ar,.bil .note-appel{font-style:normal !important}' +
   '.bil+.note-com,.paragraphe:has(>.bil:last-child)+.paragraphe>.note-com:first-child{margin-top:.5em !important}' +
   'html body .bil .bil-ar p.bil-l em{font-style:normal !important}' +
-  'html body .texte-colonnes.texte-colonnes:has(.bil){column-count:1 !important}' +   // colonne:2, « Imprimer en petit » : le face à face fait déjà deux colonnes
+  // colonne:2 et « Imprimer en petit » : face à face dans chaque colonne, plus serré ; un bloc n'est pas coupé entre deux colonnes
+  'html body .texte-colonnes .bil{break-inside:avoid !important}.texte-colonnes .bil-ar{padding-right:.6em}.texte-colonnes .bil-fr{padding-left:.6em}' +
+  'html body .texte-colonnes .bil .bil-ar p.bil-l.bil-l.bil-l.bil-l{line-height:2.05 !important}html body .texte-colonnes .bil .bil-ar p.bil-l.bil-l .arabe,html body .texte-colonnes .bil .bil-ar p.bil-l.bil-l .ar{font-size:1.3em !important}' +
   'html.lecture-sombre .bil::before{border-color:#6d6144}html.lecture-sombre .bil-source{color:#a89f8c}' +
   // Téléphone : l'arabe au-dessus du français
   '@media screen and (max-width:560px){.bil{display:block;padding:.3em 0 .3em .9em}.bil::before{left:0}.bil-ar,.bil-fr{padding:0}}' +
