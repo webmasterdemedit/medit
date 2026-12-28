@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612272343', false);
+    xhr.open('GET', '/header.html?v=202612281031', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -81,7 +81,6 @@
             <div><span class="nt-lettre nt-TB">TB</span> <span class="nt-lettre nt-B">B</span> <span class="nt-lettre nt-AB">AB</span> <span class="nt-lettre nt-P">P</span> <span class="nt-lettre nt-I">I</span> exercice (lettre)</div>
             <div><span class="nt-comp">Lu</span> <span class="nt-comp">Nl</span> non lu (lecture)</div>
             <div><span class="nt-nonfini">Nf</span> copie reprise, non terminée</div>
-            <div><span class="nt-abs">Abs</span> absent</div>
             <div><span class="nt-rendu">R</span> rendu, pas encore corrigé</div>
           </div>
         </aside>
@@ -89,11 +88,11 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202612272343"></script>
-  <script src="/data-manager.js?v=202612272343"></script>
-  <script src="/entete.js?v=202612272343"></script>
-  <script src="/qcf.js?v=202612272343"></script>
-  <script src="/impression.js?v=202612272343"></script>
+  <script src="/config.js?v=202612281031"></script>
+  <script src="/data-manager.js?v=202612281031"></script>
+  <script src="/entete.js?v=202612281031"></script>
+  <script src="/qcf.js?v=202612281031"></script>
+  <script src="/impression.js?v=202612281031"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -112,7 +111,6 @@
     //   Exercices   : mentions TB · B · AB · P · I → comptées par lettre + mention globale (lettre du milieu)
     //   Lectures    : Lu · Nl (non lu)     → comptées à part
     //   Non terminé : Nf (copie reprise sans être finie) → compté à part ; l'élève est invité à la terminer dans son espace
-    //   Absent      : Abs                     → compté à part
     //   Rendu       : R (mis tout seul quand l'élève envoie son devoir) → en attente de correction, compté nulle part
     var LETTRES = { TB: 'Très bien', B: 'Bien', AB: 'Assez bien', P: 'Passable', I: 'Insuffisant' };
     var ORDRE_LETTRES = ['TB', 'B', 'AB', 'P', 'I'];
@@ -196,8 +194,9 @@
       var alias = { 'TB': 'TB', 'T B': 'TB', 'TRES BIEN': 'TB', 'B': 'B', 'BIEN': 'B', 'AB': 'AB', 'A B': 'AB', 'ASSEZ BIEN': 'AB', 'P': 'P', 'PASSABLE': 'P', 'I': 'I', 'INSUFFISANT': 'I',
         'C': 'AB', 'AR': 'I', 'A REVOIR': 'I',   // anciens signes
         'LU': 'Lu', 'LUE': 'Lu', 'L': 'Lu',
-        'NL': 'Nl', 'NON LU': 'Nl', 'NON LUE': 'Nl', 'NF': 'Nf', 'NON FAIT': 'Nf', 'NON FAITE': 'Nf', 'NON FINI': 'Nf', 'NON FINIE': 'Nf', 'NON TERMINE': 'Nf', 'NON TERMINEE': 'Nf', 'ABS': 'ABS', 'ABSENT': 'ABS', 'ABSENTE': 'ABS', 'V': 'V', 'VALIDE': 'V', 'VALIDEE': 'V', 'R': 'R', 'RENDU': 'R', 'RENDUE': 'R' };
+        'NL': 'Nl', 'NON LU': 'Nl', 'NON LUE': 'Nl', 'NF': 'Nf', 'NON FAIT': 'Nf', 'NON FAITE': 'Nf', 'NON FINI': 'Nf', 'NON FINIE': 'Nf', 'NON TERMINE': 'Nf', 'NON TERMINEE': 'Nf', 'V': 'V', 'VALIDE': 'V', 'VALIDEE': 'V', 'R': 'R', 'RENDU': 'R', 'RENDUE': 'R' };
       if (alias[u]) return alias[u];
+      if (/^ABS(ENTE?)?$/.test(u)) return '';   // plus de note « Absent » : comme une fiche sans note
       var x = parseFloat(t.replace(',', '.'));
       if (!isNaN(x) && /^\d+([.,]\d+)?$/.test(t)) return String(Math.max(0, Math.min(20, x))).replace('.', ',');
       return t;
@@ -208,7 +207,6 @@
       if (LETTRES[n]) return 'lettre';
       if (COMPETENCES[n]) return 'comp';
       if (n === 'Nf') return 'nonfini';
-      if (n === 'ABS') return 'abs';
       if (n === 'R') return 'rendu';
       if (n === 'V') return 'valide';
       if (/^\d/.test(n)) return 'note';
@@ -218,12 +216,11 @@
     function afficherNote(e) {
       var n = normaliserNote(e.note), t = typeNote(n);
       if (t === 'vide' && enLivret(e)) return '<span class="encours">En cours</span>';   // chapitre du livret pas encore noté
-      if (t === 'vide') return '<span class="nt-abs">Absent</span>';   // fiche distribuée sans note
+      if (t === 'vide') return '<span class="nt-vide">—</span>';   // fiche pas encore notée
       if (t === 'note') return '<span class="nt-note">' + esc(n) + '</span>';
       if (t === 'lettre') return '<span class="nt-lettre nt-' + n + '">' + n + '</span>';
       if (t === 'comp') return '<span class="nt-comp">' + COMPETENCES[n] + '</span>';
       if (t === 'nonfini') return '<span class="nt-nonfini">Non terminé</span>';
-      if (t === 'abs') return '<span class="nt-abs">Absent</span>';
       if (t === 'valide') return '<span class="ok">Validé</span>';
       if (t === 'rendu') return '<span class="nt-rendu">Rendu</span>';
       return esc(n);
@@ -248,10 +245,10 @@
       var b = bilanLettres(liste);
       return b.mention ? '<span class="nt-lettre nt-' + b.mention + '">' + b.mention + '</span>' : '—';
     }
-    // Lectures, copies non terminées et absences
+    // Lectures et copies non terminées
     function resumeCompetences(liste) {
-      var c = { Lu: 0, Nl: 0, Nf: 0, ABS: 0 };
-      liste.forEach(function(e) { var n = normaliserNote(e.note); if (!n) { if (!enLivret(e)) c.ABS++; } else if (c[n] !== undefined) c[n]++; });   // vide = absent, sauf le chapitre en cours d'un livret
+      var c = { Lu: 0, Nl: 0, Nf: 0 };
+      liste.forEach(function(e) { var n = normaliserNote(e.note); if (c[n] !== undefined) c[n]++; });
       // Mention globale en toutes lettres : le résultat le plus fréquent
       // (à égalité : celle du milieu de la série, comme pour les lettres)
       var ordre = ['Lu', 'Nl'], serie = [];
@@ -259,7 +256,7 @@
       var max = Math.max(c.Lu, c.Nl), meilleures = ordre.filter(function(k) { return c[k] === max; });
       var mention = !serie.length ? '' : meilleures.length === 1 ? meilleures[0] : ordre[serie[Math.floor((serie.length - 1) / 2)]];
       var detail = ordre.filter(function(k) { return c[k]; }).map(function(k) { return c[k] + ' ' + COMPETENCES[k].toLowerCase(); }).join(' · ');
-      return { texte: mention ? COMPETENCES[mention] : '', detail: detail, nonFinis: c.Nf, absences: c.ABS };
+      return { texte: mention ? COMPETENCES[mention] : '', detail: detail, nonFinis: c.Nf };
     }
     // Synthèse en pied de document : petit tableau sobre
     // Rang de l'élève et moyenne de la classe (évaluations)
@@ -282,14 +279,14 @@
       var parEleve = function(n) { return c && n ? (n / (elevesDeClasse(c).length || 1)).toFixed(1).replace('.', ',') + ' en moyenne' : ''; };
       var nbFiches = function(n) { return n ? n + ' fiche' + (n > 1 ? 's' : '') : '—'; };
       var rangHtml = r ? '<div class="rg">Rang : <b>' + r.rang + (r.rang === 1 ? 'er' : 'e') + (r.egal ? ' ex æquo' : '') + '</b> sur ' + r.sur + '</div>' + ligneClasse(fmtMoyenne(r.classe)) : '';
-      return '<table class="synthese"><thead><tr><th>Évaluations</th><th>Exercices</th><th>Lectures</th><th>Non terminé</th><th>Absent</th></tr></thead>'
+      return '<table class="synthese"><thead><tr><th>Évaluations</th><th>Exercices</th><th>Lectures</th><th>Non terminé</th></tr></thead>'
         + '<tbody><tr><td><b>' + fmtMoyenne(moyenne(liste)) + '</b><div class="t">moyenne des notes sur 20</div>' + rangHtml + '</td>'
         + '<td>' + (b.mention ? mentionHtml(liste) : '—') + '<div class="t">' + esc(b.texte || 'aucune lettre') + '</div>' + ligneClasse(bc.mention) + '</td>'
-        + '<td>' + (rc.texte ? '<span class="nt-comp">' + esc(rc.texte) + '</span><div class="t">' + esc(rc.detail) + '</div>' : '—') + ligneClasse(esc(cc.texte)) + '</td><td>' + nbFiches(rc.nonFinis) + ligneClasse(parEleve(cc.nonFinis)) + '</td><td>' + nbFiches(rc.absences) + ligneClasse(parEleve(cc.absences)) + '</td></tr></tbody></table>';
+        + '<td>' + (rc.texte ? '<span class="nt-comp">' + esc(rc.texte) + '</span><div class="t">' + esc(rc.detail) + '</div>' : '—') + ligneClasse(esc(cc.texte)) + '</td><td>' + nbFiches(rc.nonFinis) + ligneClasse(parEleve(cc.nonFinis)) + '</td></tr></tbody></table>';
     }
     // ---------------- Type de fiche, deviné par la note ----------------
     // chiffre → Évaluation · lettre → Exercice · Lu/Nl → Lecture.
-    // Nf, Abs ou vide : on reprend le type donné aux autres élèves pour le même texte.
+    // Nf ou vide : on reprend le type donné aux autres élèves pour le même texte.
     var TYPES = { eval: 'Évaluation', exo: 'Exercice', lecture: 'Lecture' };
     var TYPES_COURT = { eval: 'Éval.', exo: 'Exo', lecture: 'Lect.' };
     function typeDeNote(n) { var t = typeNote(n); return t === 'note' ? 'eval' : t === 'lettre' ? 'exo' : t === 'comp' ? 'lecture' : ''; }
@@ -322,7 +319,7 @@
     function libType(info, court) { return info ? (court ? TYPES_COURT : TYPES)[info.type] + ' ' + info.n : '—'; }
 
     var LEGENDE_NOTES = '<p class="note-bas"><b>Évaluations</b> notées sur 20 · <b>Exercices</b> en lettres : TB très bien, B bien, AB assez bien, P passable, I insuffisant '
-      + '(la mention globale est la lettre du milieu de la série) · <b>Lectures</b> : Lu, Non lu (la mention globale est la plus fréquente) · <b>Non terminé</b> : copie reprise sans être finie, à terminer · <b>Absent</b> : fiche notée Abs, ou distribuée sans note (le chapitre en cours d\'un livret ne compte pas). '
+      + '(la mention globale est la lettre du milieu de la série) · <b>Lectures</b> : Lu, Non lu (la mention globale est la plus fréquente) · <b>Non terminé</b> : copie reprise sans être finie, à terminer. '
       + 'Les lettres et les lectures ne sont jamais converties en note.</p>';
 
     // ---------------- Code enseignant ----------------
@@ -502,10 +499,10 @@
         majBadgeDevoirs(); afficherQuandLibre(); if (document.getElementById('dvListe') && !document.activeElement.closest('#dvListe')) ouvrirDevoirs(true);
       }).catch(function() {});
     }
-    // Copie notée Nf (ou texte noté Abs), terminée puis envoyée par l'élève (id « dev_fin_… », espace.html) : à corriger tant qu'elle n'est pas vue
+    // Copie notée Nf, terminée puis envoyée par l'élève (id « dev_fin_… », espace.html) : à corriger tant qu'elle n'est pas vue
     function copieTerminee(v) { return !v.vu && /^dev_fin_/.test(v.id); }
     function devoirsACorriger() {
-      return DEVOIRS.filter(function(v) { var e = v.ficheId && trouver(v.ficheId), t = e && typeNote(e.note); return e ? t === 'vide' || t === 'rendu' || ((t === 'nonfini' || t === 'abs') && copieTerminee(v)) : !v.vu; })
+      return DEVOIRS.filter(function(v) { var e = v.ficheId && trouver(v.ficheId), t = e && typeNote(e.note); return e ? t === 'vide' || t === 'rendu' || (t === 'nonfini' && copieTerminee(v)) : !v.vu; })
         .sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
     }
     function majBadgeDevoirs() { var n = devoirsACorriger().length; dvBadge.hidden = !n; dvBadge.textContent = n; }
@@ -520,7 +517,7 @@
         + (l.length ? l.map(function(v) {
           var e = v.ficheId && trouver(v.ficheId);
           return '<div class="dv-ligne" data-id="' + esc(v.id) + '"><div class="dv-info"><b>' + esc(affNom(v.eleve, ' ')) + '</b> · ' + esc(libClasse(classeDe(v.eleve) || v.classe)) + ' · ' + esc(dateFr(v.date))
-            + '<div>' + esc(sansNum(v.titre)) + ' ' + liensFichiers(v) + (copieTerminee(v) ? ' <i>' + (e && typeNote(e.note) === 'abs' ? 'rattrapé' : 'copie terminée') + '</i>' : '') + '</div>' + (v.message ? '<p>« ' + esc(v.message) + ' »</p>' : '') + '</div>'
+            + '<div>' + esc(sansNum(v.titre)) + ' ' + liensFichiers(v) + (copieTerminee(v) ? ' <i>copie terminée</i>' : '') + '</div>' + (v.message ? '<p>« ' + esc(v.message) + ' »</p>' : '') + '</div>'
             + (e ? (enLivret(e) ? '<input type="hidden" class="dv-note" value="V">' : '<input class="dv-note" placeholder="Note" aria-label="Note">') + '<input class="dv-appr" placeholder="Appréciation" aria-label="Appréciation" value="' + esc(e.appreciation || '') + '"><label class="dv-revoir"><input type="checkbox"' + (e.revoir === 'a' ? ' checked' : '') + '> à revoir</label><button class="k-btn" onclick="noterDevoir(this)">' + (enLivret(e) ? 'Valider' : 'Enregistrer') + '</button>'
               : '<button class="k-btn" onclick="devoirVu(this)">Vu</button>') + '</div>';
         }).join('') : '<p class="suivi-vide">Aucun devoir en attente.</p>') + '</div></div>';
@@ -739,7 +736,6 @@
         + (moy !== null ? ' · évaluations ' + fmtMoyenne(moy) : '')
         + (bl.total ? ' · exercices ' + bl.texte + ' (mention ' + bl.mention + ')' : '')
         + (rc.texte ? ' · lectures ' + rc.texte : '')
-        + (rc.absences ? ' · absent : ' + rc.absences + ' fiche' + (rc.absences > 1 ? 's' : '') : '')
         + lienSeules(liste, 'nf', 'non terminé') + lienSeules(liste, 'a', 'à revoir');
     }
     // Une ligne enregistrée : on met juste à jour son type (Évaluation, Exercice…), sans toucher aux autres cases
@@ -790,7 +786,7 @@
           + '<td>' + filtreLien('fTexte', e.texteId, esc(sansNum(e.titre)))
           +   ' <a class="r-ouvrir" href="/texte.html?id=' + encodeURIComponent(e.texteId) + '" target="_blank" title="Ouvrir le texte">↗</a>' + liensDevoir(e.id) + '</td>'
           + '<td class="r-doux">' + filtreLien('fNiveau', e.niveau, esc(e.niveau)) + '</td>'
-          + '<td>' + (enLivret(e) ? choixLivret(e) : '<input class="r-note nt-' + typeNote(e.note) + ' nt-' + esc(normaliserNote(e.note)) + '" value="' + esc(e.note || '') + '" placeholder="…" onchange="enregistrerNote(this)">') + '</td>'
+          + '<td>' + (enLivret(e) ? choixLivret(e) : '<input class="r-note nt-' + typeNote(e.note) + ' nt-' + esc(normaliserNote(e.note)) + '" value="' + esc(normaliserNote(e.note)) + '" placeholder="…" onchange="enregistrerNote(this)">') + '</td>'
           + '<td><input class="r-appr" value="' + esc(e.appreciation || '') + '" placeholder="…" onchange="enregistrerNote(this)"></td>'
           + '<td class="r-revoir">' + caseRevoir(e) + '</td>'
           + '<td><button class="r-suppr" title="Supprimer" onclick="supprimer(\'' + esc(e.id) + '\')">×</button></td>'
@@ -917,7 +913,7 @@
         +   '<div id="aTrouves" class="ajout-trouves" hidden></div>'
         +   '<label class="large" id="aDepuisLab" hidden><span id="aDepuisNom"></span> <select id="aDepuis"></select></label>'
         +   '<label data-texte>Impression <select id="aMode">' + OPT_MODES + '</select></label>'
-        +   '<label data-texte>Note <input id="aNote" placeholder="15, TB, Lu, Abs…"></label>'
+        +   '<label data-texte>Note <input id="aNote" placeholder="15, TB, Lu, Nf…"></label>'
         +   '<label class="large" data-texte>Appréciation <input id="aAppr"></label>'
         +   '<label class="large coche" data-texte><input id="aRevoir" type="checkbox"> À revoir avec l\'élève (question sans réponse, ou réponse très fausse)</label>'
         + '</div>'
@@ -1294,7 +1290,7 @@
         var l = parEleve[nom], b = bilanLettres(l), rc = resumeCompetences(l);
         return '<tr><td class="c">' + (i + 1) + '</td><td><b>' + esc(affNom(nom, ' ')) + '</b></td><td class="n">' + l.length + ' / ' + tx.length + '</td>'
           + '<td class="n">' + fmtMoyenne(moyenne(l)) + '</td><td class="n">' + mentionHtml(l) + (b.texte ? '<div class="t">' + esc(b.texte) + '</div>' : '') + '</td>'
-          + '<td class="n petit">' + esc(rc.texte || '—') + '</td><td class="n">' + (rc.nonFinis || '') + '</td><td class="n">' + (rc.absences || '') + '</td>'
+          + '<td class="n petit">' + esc(rc.texte || '—') + '</td><td class="n">' + (rc.nonFinis || '') + '</td>'
           + '<td class="d">' + (l.length ? esc(dateFr(l[l.length - 1].date, true)) : '—') + '</td><td class="libre"></td></tr>';
       }).join('');
       var carte = carteTypes(), cpt = {}, grilles = '';
@@ -1318,7 +1314,7 @@
           }).join('') + '</div>';
       }
       documentPdf('Bilan de classe', libClasse(c) + ' - Bilan de classe', ficheClasse(c, periodeDe(toutesC)),
-        '<th>N°</th><th>Élève</th><th>Fiches</th><th>Évaluations</th><th>Exercices</th><th>Lectures</th><th>Non terminé</th><th>Absent</th><th>Dernière fiche</th><th>Observation</th>', corps,
+        '<th>N°</th><th>Élève</th><th>Fiches</th><th>Évaluations</th><th>Exercices</th><th>Lectures</th><th>Non terminé</th><th>Dernière fiche</th><th>Observation</th>', corps,
         blocMoyenne(toutesC) + '<h2>Notes, fiche par fiche</h2>' + grilles + LEGENDE_NOTES + SIGNATURES_CLASSE, { paysage: true });
     }
 
@@ -1374,7 +1370,7 @@
         + (lignesHtml ? lignesHtml + LEGENDE_BARRE : '<p class="suivi-vide">Aucun texte pour cet élève.</p>') + '</div>';
     }
 
-    // Fiches non reçues, élève par élève : données à d'autres de la classe, mais pas à lui (pas de fiche, ou Absent).
+    // Fiches non reçues, élève par élève : données à d'autres de la classe, mais pas à lui (pas de fiche, ou fiche sans note).
     // Fiche encore sans note chez tous ceux qui l'ont : elle vient d'être donnée, elle ne manque qu'à ceux qui n'ont pas de ligne.
     // Même texte à un autre niveau = même fiche.
     function manquantesClasse(c) {
@@ -1382,7 +1378,7 @@
       lignesHorsLivret(c).forEach(function(e) {
         var t = texteParId(e.texteId), k = t.id ? cleVersion(t) : String(e.texteId), type = typeNote(normaliserNote(e.note));
         var f = vues[k]; if (!f) { f = vues[k] = { ligne: e, recu: {}, vide: {} }; fiches.push(f); }
-        if (type === 'vide') f.vide[e.eleve] = true; else if (type !== 'abs') f.recu[e.eleve] = true;
+        if (type === 'vide') f.vide[e.eleve] = true; else f.recu[e.eleve] = true;
       });
       noms.forEach(function(n) {
         res.parEleve[n] = fiches.filter(function(f) {
@@ -1391,14 +1387,13 @@
       });
       return res;
     }
-    // Partie « Fiches non reçues » du relevé
+    // Page « Fiches non reçues » du relevé (vide : pas de page)
     function blocManquantes(el) {
       var c = classeDe(el), m = manquantesClasse(c), manq = m.parEleve[el] || [], carte = carteTypes(), n = m.noms.length;
-      if (!m.fiches.length) return '';
-      if (!manq.length) return '<h2>Fiches non reçues</h2><p class="t">Aucune : toutes les fiches données à la classe ont été reçues.</p>';
+      if (!manq.length) return '';
       var moy = m.noms.reduce(function(a, x) { return a + m.parEleve[x].length; }, 0) / (n || 1);
-      return '<h2>Fiches non reçues</h2><p class="t"><b>' + manq.length + '</b> sur ' + m.fiches.length + ' données à la classe · moyenne de la classe : ' + moy.toFixed(1).replace('.', ',')
-        + ' par élève · pas de fiche, ou élève absent</p>'
+      return '<p class="t"><b>' + manq.length + '</b> sur ' + m.fiches.length + ' données à la classe · moyenne de la classe : ' + moy.toFixed(1).replace('.', ',')
+        + ' par élève · pas de fiche, ou fiche sans note</p>'
         + '<table><thead><tr><th>Type</th><th>Date</th><th>Thème</th><th>Texte</th><th>Niv.</th><th class="n">Reçue par</th></tr></thead><tbody>' + manq.map(function(f) {
           var e = f.ligne, recu = Object.keys(f.recu).length ? f.recu : f.vide;
           return '<tr><td class="tf">' + esc(TYPES[typeFiche({ note: '', classe: c, texteId: e.texteId }, carte)] || '—') + '</td><td class="d">' + esc(dateFr(e.date, true)) + '</td>'
@@ -1477,7 +1472,7 @@
         window.ajouterBandeEtNumeros = function() { return html; };   // impression.js imprime ce document à la place du texte seul
         try { genererImpression(Object.assign({}, liste[0], { titre: affNom(el, ' ') + ' - À faire' }), liste[0].contenu, {}, '', 'complet'); }
         finally { window.ajouterBandeEtNumeros = bande; }
-        // Ajoutées chez l'élève (« À rendre » dans son espace), sauf celles dont il a déjà une ligne (Abs, sans note), même à un autre niveau
+        // Ajoutées chez l'élève (« À rendre » dans son espace), sauf celles dont il a déjà une ligne (même sans note), même à un autre niveau
         var siennes = textesRecus(el), maintenant = Date.now();
         var ajout = liste.filter(function(t) { return !siennes[t.id] && !siennes[cleVersion(t)]; }).map(function(t, i) {
           return { id: 'imp_p_' + maintenant + '_' + i, date: new Date(maintenant + i * 1000).toISOString(), compte: 'enseignant', eleve: el, classe: classeDe(el), texteId: String(t.id),
@@ -1550,10 +1545,29 @@
     document.addEventListener('keydown', function() { filtreSouris = false; }, true);
     [fClasse, fEleve, fTexte, fNiveau, fTheme, fLivret].forEach(function(f) { f.addEventListener('change', function() { if (filtreSouris) f.blur(); }); });
 
-    // Relevé de notes : chaque fiche, synthèse (rang, classe), progression par thème, fiches non reçues
+    // Livrets de l'élève, une case par chapitre comme dans son espace : fond vert = validé, filet doré = en cours
+    function blocLivrets(el, liste) {
+      var noms = elevesDeClasse(classeDe(el));
+      return livretsDe(liste).map(function(cle) {
+        var et = etatLivret(el, cle), coran = estCoran(cle), nb = et.chapitres.length, place = placeLivret(el, cle, noms);
+        var mot = coran ? 'sourate' : 'chapitre', s = et.faits > 1 ? 's' : '';
+        var cases = et.chapitres.map(function(t, i) {
+          return '<i class="' + (et.fait[t.id] ? 'ok' : et.fiches[t.id] ? 'cours' : '') + '">' + numChapitre(t, i).replace('Rév.', 'r') + '</i>';
+        }).join('');
+        var appr = et.chapitres.map(function(t) { return et.fiches[t.id]; }).filter(function(e) { return e && e.appreciation; }).sort(ordreChrono).slice(-3);
+        return '<div class="lv"><div class="lv-tete"><b>' + esc(nomLivret(cle)) + '</b><span class="lv-theme">' + esc(cle.split('//')[0]) + '</span><span class="lv-nb">' + et.faits + ' / ' + nb + '</span></div>'
+          + barreSimple(et.faits / nb)
+          + '<div class="t">' + (et.faits === nb ? 'Livret terminé' : et.faits + ' ' + mot + s + ' validé' + (coran ? 'e' : '') + s + (et.encours ? ' · en cours : ' + enCoursLivret(et, coran) : ''))
+          + (place ? ' · ' + place.rang + ' sur ' + place.sur + ' dans la classe' : '') + '</div>'
+          + '<div class="lv-cases">' + cases + '</div>'
+          + appr.map(function(e) { return '<div class="lv-appr">' + esc(sansNum(e.titre)) + ' : <i>' + esc(e.appreciation) + '</i>' + marqueRevoir(e) + '</div>'; }).join('') + '</div>';
+      }).join('');
+    }
+    // Relevé de notes : une partie par page, chacune avec son en-tête, pour n'imprimer que celle qu'on veut :
+    // notes (synthèse, rang, classe), livrets, progression par thème, fiches non reçues
     function releveDeNotes() {
-      var el = fEleve.value, toutesL = lignesEleve(), lignes = toutesL.filter(function(e) { return !enLivret(e); });   // les livrets ont leur PDF
-      var manquantes = blocManquantes(el);
+      var el = fEleve.value, toutesL = lignesEleve(), lignes = toutesL.filter(function(e) { return !enLivret(e); });   // les chapitres de livret ont leur page
+      var manquantes = blocManquantes(el), livrets = blocLivrets(el, toutesL);
       if (!toutesL.length && !manquantes) { alert('Aucune fiche pour cet élève.'); return; }
       var N = numerosFiches(), c = classeDe(el), lc = lignesClasse(c);
       var corps = lignes.slice().sort(ordreChrono).map(function(e) {
@@ -1561,16 +1575,18 @@
           + '<td class="th">' + esc(e.theme || '') + '</td><td><b>' + esc(sansNum(e.titre)) + '</b></td><td class="c">' + esc(e.niveau) + '</td>'
           + '<td class="n">' + afficherNote(e) + '</td><td class="a">' + esc(e.appreciation || '') + marqueRevoir(e) + '</td></tr>';
       }).join('') || '<tr><td colspan="7" class="c">Aucune fiche notée hors livret.</td></tr>';
-      var themesL = progressionParTheme(toutesL).map(function(p) {
+      var themesL = progressionParTheme(lignes).map(function(p) {
         return '<tr><td class="th">' + esc(p.theme) + '</td><td class="cbarre">' + barreProgression(p) + '</td><td class="n">' + p.faits + ' / ' + p.total + '</td>'
           + '<td class="n">' + fmtMoy(p.moyenne) + '</td><td class="n">' + fmtMoy(moyenne(lc.filter(function(e) { return cleFiche(e) === p.cle; }))) + '</td>'
           + '<td class="n">' + mentionHtml(p.lignes) + '</td><td class="n petit">' + esc(resumeCompetences(p.lignes).texte || '—') + '</td></tr>';
       }).join('');
       documentPdf('Relevé de notes', affNom(el, ' ') + ' - Relevé de notes', ficheEleve(el, periodeDe(lignes)),
         '<th>Type</th><th>Date</th><th>Thème</th><th>Texte</th><th>Niv.</th><th>Note</th><th>Appréciation</th>', corps,
-        blocMoyenne(lignes, el)
-        + (themesL ? '<h2>Progression par thème</h2><table class="themes"><thead><tr><th>Thème</th><th>Progression</th><th class="n">Textes</th><th class="n">Éval. /20</th><th class="n">Classe</th><th class="n">Exercices</th><th class="n">Lectures</th></tr></thead><tbody>' + themesL + '</tbody></table>' + LEGENDE_BARRE : '')
-        + manquantes + LEGENDE_NOTES.replace('<b>Exercices</b>', 'le rang suit leur moyenne · <b>Exercices</b>') + SIGNATURES_ELEVE);
+        blocMoyenne(lignes, el) + LEGENDE_NOTES.replace('<b>Exercices</b>', 'le rang suit leur moyenne · <b>Exercices</b>') + SIGNATURES_ELEVE, { suite: [
+          ['Suivi des livrets', livrets && livrets + '<div class="legende-barre"><span><i class="lv-ok"></i> validé</span><span><i class="lv-cours"></i> en cours</span><span><i class="b-piste"></i> à venir</span></div>' + SIGNATURES_ELEVE],
+          ['Progression par thème', themesL && '<table class="themes"><thead><tr><th>Thème</th><th>Progression</th><th class="n">Textes</th><th class="n">Éval. /20</th><th class="n">Classe</th><th class="n">Exercices</th><th class="n">Lectures</th></tr></thead><tbody>' + themesL + '</tbody></table>' + LEGENDE_BARRE],
+          ['Fiches non reçues', manquantes]
+        ] });
     }
 
     // ---------------- PDF d'un livret ----------------
@@ -1680,6 +1696,9 @@
     // ouvert dans la fenêtre d'impression → « Enregistrer au format PDF »
     function documentPdf(titre, nomFichier, ficheHtml, enteteHtml, corpsHtml, piedHtml, opts) {
       opts = opts || {};
+      var tete = function(t) {
+        return '<div class="ent">' + ENTETE_HTML + '<h1>' + esc(t) + '</h1><div class="ent-annee">Année scolaire ' + anneeScolaire() + '</div></div><div class="fiche">' + ficheHtml + '</div>';
+      };
       var css = ''
         + '@page{size:A4' + (opts.paysage ? ' landscape' : '') + ';margin:1.4cm 1.6cm 1.6cm;'
         +   '@bottom-left{content:"qiraat.fr · Kitab wa Hikmah";font-family:"Cormorant SC",serif;font-size:8.5pt;letter-spacing:1px;color:#7a705f}'
@@ -1712,11 +1731,11 @@
         // Notes
         + '.nt-note{font-weight:700}.nt-lettre{font-family:"Cormorant SC",serif;font-weight:700;letter-spacing:.5px}'
         + '.nt-TB,.nt-B{color:#2d6a4f}.nt-AB,.nt-P{color:#9a7b3c}.nt-I{color:#8a2a1a}'
-        + '.nt-comp{font-family:"Cormorant SC",serif;color:#5a5244}.nt-abs{color:#9a917f;font-style:italic}.nt-nonfini{color:#a4502f;font-style:italic}'
+        + '.nt-comp{font-family:"Cormorant SC",serif;color:#5a5244}.nt-vide{color:#9a917f}.nt-nonfini{color:#a4502f;font-style:italic}'
         + 'h2{font-family:"Cormorant SC",serif;font-weight:600;font-size:13pt;letter-spacing:1.5px;margin:7mm 0 2mm;break-after:avoid}h2+.t{margin:0 0 2mm;break-after:avoid}'
         + '.rev{font-size:7.5pt;font-style:normal;color:#a89f8c;white-space:nowrap}.grille{margin-top:4mm}.themes .cbarre{width:30%}'
         // Synthèse : petit tableau
-        + '.synthese{margin-top:6mm;break-inside:avoid}.synthese th,.synthese td{text-align:center;width:20%}'
+        + '.synthese{margin-top:6mm;break-inside:avoid}.synthese th,.synthese td{text-align:center;width:25%}'
         // Divers
         + '.legende{display:flex;flex-wrap:wrap;gap:1mm 6mm;margin-top:4mm;font-size:9pt}.legende i{color:#7a705f}'
         + '.note-bas{font-size:8.5pt;font-style:italic;color:#7a705f;margin-top:3mm}'
@@ -1727,7 +1746,12 @@
         // Livret de plus de 16 chapitres : lignes serrées, pour rester sur une page
         + '.deux tbody td{padding:.45mm 1.6mm;font-size:9.6pt;line-height:1.25}.deux .ar{font-size:9pt;line-height:1;white-space:nowrap}.deux .t{font-size:8pt}.deux .synthese td{padding:1mm 2mm}.deux .encadre{margin-top:3mm;height:21mm}.deux .sign{margin-top:3mm}.deux .sign div{padding-bottom:14mm}.deux .histo{margin-top:3mm}'
         + '.cinq th,.cinq td{width:20%}.cinq th{font-size:9pt;letter-spacing:.3px;padding:1.8mm 1mm;white-space:nowrap}'
-        + '.histo{margin-top:4mm;break-inside:avoid}'
+        + '.histo{margin-top:4mm;break-inside:avoid}.partie{break-before:page}'
+        // Livrets du relevé : une case par chapitre
+        + '.lv{margin-bottom:7mm;break-inside:avoid}.lv-tete{display:flex;align-items:baseline;gap:3mm;margin-bottom:1mm;font-family:"Cormorant SC",serif}.lv-tete b{font-size:13pt;letter-spacing:.8px}'
+        + '.lv-theme{color:#7a705f;font-size:9.5pt}.lv-nb{margin-left:auto;font-weight:700;font-size:12pt;color:#2d6a4f}.lv .barre{height:1.6mm;margin-bottom:1mm}'
+        + '.lv-cases{display:flex;flex-wrap:wrap;gap:1mm;margin:2mm 0 1.5mm}.lv-cases i{width:7.4mm;height:6.4mm;line-height:6.2mm;text-align:center;font-style:normal;font-size:8.5pt;color:#a89f8c;border:.15mm solid #e4ded2}'
+        + '.lv-cases .ok,.legende-barre .lv-ok{background:#d8eadf;border:.15mm solid #b9d6c5;color:#2d6a4f}.lv-cases .cours,.legende-barre .lv-cours{border:.3mm solid #9a7b3c;color:#9a7b3c}.lv-appr{font-size:9.5pt}'
         + '.b-clair{background:#d8eadf;border-right:.6mm solid #2d6a4f;box-sizing:border-box}'
         + '.rg{font-size:9.5pt;margin-top:.6mm;white-space:nowrap}'
         + '.encadre{margin-top:5mm;height:26mm;border:.25mm solid #1a1712;padding:2mm 3mm;break-inside:avoid}'
@@ -1737,10 +1761,11 @@
       var html = '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>' + esc(nomFichier) + '</title>'
         + '<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">'
         + '<style>' + css + '</style></head><body class="' + (opts.paysage ? 'paysage' : '') + (opts.compact ? ' compact' : '') + (opts.classe || '') + '">'
-        + '<div class="ent">' + ENTETE_HTML + '<h1>' + esc(titre) + '</h1><div class="ent-annee">Année scolaire ' + anneeScolaire() + '</div></div>'
-        + '<div class="fiche">' + ficheHtml + '</div>'
+        + tete(titre)
         + '<table><thead><tr>' + enteteHtml + '</tr></thead><tbody>' + corpsHtml + '</tbody></table>'
-        + piedHtml + '</body></html>';
+        + piedHtml
+        + (opts.suite || []).filter(function(p) { return p[1]; }).map(function(p) { return '<section class="partie">' + tete(p[0]) + p[1] + '</section>'; }).join('')   // [titre, contenu] : chacune sur sa page
+        + '</body></html>';
       var f = document.createElement('iframe');
       f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
       document.body.appendChild(f);
