@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — qiraat.fr</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/config.js?v=202612281115"></script>
-  <script src="/session.js?v=202612281115"></script>
-  <script src="/data-manager.js?v=202612281115"></script>
-  <script src="/entete.js?v=202612281115"></script>
+  <script src="/config.js?v=202612281125"></script>
+  <script src="/session.js?v=202612281125"></script>
+  <script src="/data-manager.js?v=202612281125"></script>
+  <script src="/entete.js?v=202612281125"></script>
   <style>
     :root { --vert: #2d6a4f; --vert-f: #1f4d39; --or: #9a7b3c; --or-c: #e0c27a; --encre: #1a1712; --doux: #7a705f; --filet: #d9d2c3;
       --rouge-p: #f2d3cb; --rouge: #b5503c; --gris-p: #f0ebe0; }
@@ -347,12 +347,12 @@
           <div class="defile" id="evals"></div>
         </section>
         <section class="cadre releve">
-          <div class="cadre-titre">Mes quiz <span class="compte" id="nbFiches"></span></div>
+          <div class="cadre-titre">Mes textes <span class="compte" id="nbFiches"></span></div>
           <div id="synthese"></div>
           <div class="defile" id="fiches"><p class="vide">Chargement…</p></div>
         </section>
         <section class="cadre" id="cadreMesTextes">
-            <div class="cadre-titre">Mes textes <span class="compte" id="nbMesTextes"></span></div>
+            <div class="cadre-titre">Relire mes textes <span class="compte" id="nbMesTextes"></span></div>
             <input class="cherche" id="cherche" type="search" placeholder="Chercher un texte ou un thème…" oninput="afficherMesTextes()">
             <div class="mes-textes" id="mesTextes"><p class="vide">Chargement…</p></div>
         </section>
@@ -925,14 +925,14 @@
       $('cadreLivrets').hidden = !livrets.length;
       $('mesLivrets').innerHTML = livrets.map(blocLivret).join('');
       poserCouvertures();
-      // Notes sur 20 = évaluations, dans leur cadre ; tout le reste (lettres, Lu, à rendre…) = quiz
-      var evals = fiches.filter(function(e) { return typeNote(e.note) === 'Évaluation'; }), quiz = fiches.filter(function(e) { return typeNote(e.note) !== 'Évaluation'; });
+      // Notes sur 20 = évaluations, dans leur cadre ; tout le reste (lettres, Lu, à rendre…) = textes
+      var evals = fiches.filter(function(e) { return typeNote(e.note) === 'Évaluation'; }), textes = fiches.filter(function(e) { return typeNote(e.note) !== 'Évaluation'; });
       $('cadreEvals').hidden = !evals.length;
       $('moyEvals').innerHTML = moy == null ? '' : 'moyenne <b>' + fmtMoy(moy) + ' / 20</b> · ' + evals.length + ' note' + (evals.length > 1 ? 's' : '');
       $('evals').innerHTML = tableauFiches(evals);
-      $('nbFiches').textContent = quiz.length ? quiz.length + ' fiche' + (quiz.length > 1 ? 's' : '') : '';
-      $('synthese').innerHTML = quiz.length ? htmlSynthese(quiz) : '';
-      $('fiches').innerHTML = quiz.length ? tableauFiches(quiz) : '<p class="vide">Pas encore de quiz.</p>';
+      $('nbFiches').textContent = textes.length ? textes.length + ' texte' + (textes.length > 1 ? 's' : '') : '';
+      $('synthese').innerHTML = textes.length ? htmlSynthese(textes) : '';
+      $('fiches').innerHTML = textes.length ? tableauFiches(textes) : '<p class="vide">Pas encore de texte.</p>';
     }
     function fmtMoy(m) { return String(Math.round(m * 10) / 10).replace('.', ','); }
     function tableauFiches(liste) {   // la plus récente d'abord, numérotée dans l'ordre des dates
@@ -944,13 +944,13 @@
       }).reverse().join('') + '</tbody></table>';
     }
 
-    // Type deviné par la note (comme le Suivi) : chiffre = Évaluation ; lettre, Lu, Nl = Quiz
+    // Type deviné par la note (comme le Suivi) : chiffre = Évaluation ; lettre, Lu, Nl = Texte
     function typeNote(note) {
       var n = norm(note);
-      if (LETTRES[n] || COMP[n]) return 'Quiz';
+      if (LETTRES[n] || COMP[n]) return 'Texte';
       return /^\d/.test(n) ? 'Évaluation' : n === 'NF' ? 'Non terminé' : '';
     }
-    // Synthèse des quiz en 3 encadrés (comme le relevé PDF)
+    // Synthèse des textes en 3 encadrés (comme le relevé PDF)
     function htmlSynthese(fiches) {
       var ex = [], le = { LU: 0, NL: 0 }, nf = 0;
       fiches.forEach(function(e) {
@@ -970,7 +970,7 @@
 
     // Graphique : une barre par mois, découpée selon les résultats
     function graphique(fiches) {
-      if (!fiches.length) return '<p class="vide">Le graphique apparaîtra avec tes premières fiches.</p>';
+      if (!fiches.length) return '<p class="vide">Le graphique apparaîtra avec tes premiers textes.</p>';
       var mois = {}, ordre = [];
       fiches.forEach(function(e) {
         var d = new Date(e.date); if (isNaN(d)) return;
@@ -1082,8 +1082,8 @@
       var prix = enLigne ? PRIX_EN_LIGNE : PRIX_PARTENAIRE[an - 1];
       var nomF = enLigne ? '100 % en ligne' : 'Élève d\'une école partenaire · ' + ecole;
       var compris = enLigne
-        ? ['Toutes les leçons, exercices et quiz', 'Un enseignant attitré qui corrige les fiches', 'Deux séances en présentiel chaque mois', 'Relevé, bulletin et progression chaque trimestre']
-        : ['Toutes les leçons, exercices et quiz en ligne', 'Les fiches distribuées, corrigées et notées en classe par l\'enseignant', 'Les notes et appréciations reportées dans cet espace',
+        ? ['Toutes les leçons, exercices et quiz', 'Un enseignant attitré qui corrige les textes', 'Deux séances en présentiel chaque mois', 'Relevé, bulletin et progression chaque trimestre']
+        : ['Toutes les leçons, exercices et quiz en ligne', 'Les textes distribués, corrigés et notés en classe par l\'enseignant', 'Les notes et appréciations reportées dans cet espace',
            'Les livrets suivis chapitre par chapitre', 'Relevé, bulletin et progression chaque trimestre'];
       return '<div class="profil-tete"><div class="avatar">' + esc((el.prenom || '?').charAt(0).toUpperCase()) + '</div>'
         + '<div><h2>' + esc((el.prenom || '') + ' ' + (el.nom || '')) + '</h2><div>' + esc(cl.nom || el.classe || '') + '</div></div></div>'
