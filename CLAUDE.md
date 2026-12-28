@@ -40,6 +40,9 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   En-tête en image (`icones/entete-mail.png`, `logo-mail.png`, faits par `outils/entete-mail/generer.js`, à refaire si entete.js ou le logo change). Envoi par Code.gs V16 (`envoyerEmails`, administrateur ; adresse lue dans l'onglet Élèves, jamais donnée par le site ;
   onglet « E-mails » = journal, un même id n'est jamais envoyé deux fois ; part de l'adresse du site si elle est « Envoyer en tant que » du compte du script). Script pas à jour : secours « Ouvrir dans Gmail ». Réponses automatiques (inscription, commande) : même cadre, `mailCadre_` dans Code.gs.
   Adresses `qiraat.fr/espace?voir=rendre` (+ `&t=post_…` ouvre le texte) : `CADRES`, `allerVers` dans espace.html ; gardées pendant la connexion. Cadre renommé ou ajouté dans l'espace = le mettre à jour ici et dans `MAILS` du Suivi.
+- **`pdf-auto.js` : imprimer pour toute une classe = un PDF par élève, enregistré sans question** (demandé) : texte (`imprimerCopiesEleves`), courriers (`telecharger`), page de garde (`imprimer`). Un site ne peut pas éviter la fenêtre d'impression :
+  marche seulement dans le Chrome à part ouvert par le raccourci « Kitab wa Hikmah PDF » (`outils/pdf-auto/installer-pdf-auto.cmd`, une fois par PC : `--kiosk-printing`, PDF choisi d'avance, dossier Téléchargements\PDF Kitab wa Hikmah), qui ouvre `accueil.html?pdf-auto=1` (retenu, localStorage `kwh_pdf_auto` ; `=0` annule).
+  Fichiers « Prénom NOM - Titre.pdf », bandeau « PDF 3 / 25 · … Arrêter ». Dans cette fenêtre tout s'enregistre en PDF, rien ne sort sur papier. Ailleurs (`PdfAuto.actif` faux) : un seul document, une seule fenêtre, comme avant. Nouvelle impression de classe = passer par `PdfAuto.serie`.
 - `texte.html` : page d'un texte (mode lecture permanent).
 - `aide.html` : **aide-mémoire des codes** à écrire dans les fichiers (texte, exercices, Coran, nom de fichier, raccourcis),
   imprimable (adresse directe, plus de lien dans le menu ⎙). À tenir à jour à chaque nouveau code.
@@ -169,7 +172,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   boutique (couverture, prix à l'exemplaire, leçons/pages, format), quantité, retrait à un point de `CONFIG.COMMANDE.retraits` ou envoi (+5 €), nom, tél., e-mail,
   adresse, message → `SCRIPT_URL?action=commande&d=JSON` (Code.gs `actionCommande` : onglet « Commandes » créé tout seul, n° C-AAMMJJ-HHMMSS,
   statut « À payer », e-mail à l'auteur + confirmation au client). Puis « Payer maintenant » vers paypal.me/<CONFIG.COMMANDE.paypal>/<total>EUR
-  (vide = paiement à la réception). Si le script ne répond pas : secours mailto vers `CONFIG.COMMANDE.email`. Impression et envoi faits par l'auteur.
+  (vide = paiement à la réception). Si le script ne répond pas : secours mailto vers `CONFIG.CONTACT.email`. Impression et envoi faits par l'auteur.
   Prix = base + parPage × pages, arrondi à x,90 € (`CONFIG.COMMANDE`).
 
 - **Fond de la feuille** : blanc pur (#ffffff), plus de teinte beige.
@@ -416,7 +419,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - `page-de-garde.html` = **page de garde du classeur** (A4, absente des menus) : Kitab wa Hikmah, verset 62,2, « Classeur de fiches », nom de l'élève (tapé, suggestions getEleves en mode enseignant, vide = à remplir), classe, niveau (colonne T du Sheet Élèves, champ `niveau` de getEleves, vide = 1 ; modifiable), année scolaire, thèmes du site ; « Toute une classe » = une page par élève.
 - `courriers.html` = **Courriers aux parents** (absente des menus, lien depuis le Suivi) :
   Lien « ? rappel des raisons » (étape 1) → `aide-courriers.html` : feuille imprimable, chaque courrier (code data-m) et ses raisons possibles, en tirets.
-  formulaire → lettre A4 au nom de Kitab wa Hikmah (`entete.js` ; pied de page `PIED` : qiraat.fr, e-mail de `CONFIG.COMMANDE`, tél. de l'enseignant ; « à nos cours », jamais le nom d'une école), aperçu en direct,
+  formulaire → lettre A4 au nom de Kitab wa Hikmah (`entete.js` ; pied de page `PIED` : qiraat.fr, e-mail de `CONFIG.CONTACT`, tél. de l'enseignant ; « à nos cours », jamais le nom d'une école), aperçu en direct,
   PDF avec une lettre par élève (prénom NOM, code requis), pour **un seul élève** (liste « Élève ») ou une lettre sans nom.
   Vocabulaire soutenu (fiches, séance, consignes de réalisation) ; « la séance actuelle de 1 h 30 » (durée lue dans les horaires) ; fiches « que l'école a mises en place cette année » ; participation (10 €, cotisation 60 €) = **uniquement l'allongement de la séance**, tout le reste (rédaction, impression, correction, suivi) reste compris dans le forfait comme jusqu'à présent ; supports conçus par l'enseignant, leur auteur ; avantages : suivi personnalisé (relevés, bulletins, progression remis à la fin de chaque trimestre), diplôme au bout de 6 ans pour enseigner avec ces supports, après la fin du cursus accompagnement pour s'installer dans l'enseignement et accès gratuit et à vie aux nouveaux contenus ; leçons rédigées selon les difficultés des élèves.
   Modèles : classe pilote (prolongation + participation), nouvelle classe, relance du coupon,
