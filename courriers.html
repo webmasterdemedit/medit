@@ -7,7 +7,7 @@
   <title>Courriers aux parents</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612281822', false);
+    xhr.open('GET', '/header.html?v=202612281838', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -85,6 +85,7 @@
         <label data-pour="pilote nouvelle confirmation modification changement inscrprog annonce">À compter du <input id="dateDebut" type="date"></label>
         <label data-pour="convocation">Rendez-vous le <input id="rdvDate" type="date"></label>
         <label data-pour="convocation">à <input id="rdvHeure" type="time" value="17:00"></label>
+        <label class="crr-coche large" data-pour="compte"><span><input type="checkbox" id="avecGuide" checked> avec le mode d'emploi après la lettre (15 pages) · <a href="/guide-espace.html" target="_blank">le voir seul</a></span></label>
         <label class="large" data-pour="compte">Mot de passe <span class="ajout-niv">(pris dans le Sheet ; à remplir ici seulement s'il manque)</span><input id="mdpManuel"></label>
         <label class="large" data-pour="convocation absences felicitations">Précision (facultatif) <textarea id="motif" rows="3" placeholder="ex. : au sujet de ses devoirs / ses très bons résultats en lecture…"></textarea></label>
         <label data-pour="tous">Date de la lettre <input id="dateLettre" type="date"></label>
@@ -106,10 +107,12 @@
     <div id="messages" class="crr-messages"></div>
   </div>
 
-  <script src="/config.js?v=202612281822"></script>
-  <script src="/data-manager.js?v=202612281822"></script>
-  <script src="/mail.js?v=202612281822"></script>
-  <script src="/entete.js?v=202612281822"></script>
+  <script src="/config.js?v=202612281838"></script>
+  <script src="/data-manager.js?v=202612281838"></script>
+  <script src="/mail.js?v=202612281838"></script>
+  <script src="/entete.js?v=202612281838"></script>
+  <script src="/espace-aide.js?v=202612281838"></script>
+  <script src="/guide-espace.js?v=202612281838"></script>
 
   <script>
     var TEL = CONFIG.CONTACT.tel, PIED = 'qiraat.fr · Kitab wa Hikmah · ' + CONFIG.CONTACT.email + ' · ' + TEL;
@@ -232,7 +235,7 @@
         rdv: $('rdvDate').value ? dateLongue($('rdvDate').value) : '', rdvHeure: ($('rdvHeure').value || '').replace(':', 'h'),
         nouvClasse: eleves.length ? (($('nouvClasseSel').value && classes[$('nouvClasseSel').value] && classes[$('nouvClasseSel').value].nom) || $('nouvClasseSel').value || '…') : (($('nouvClasseTxt').value || '').trim() || '…'),
         nouvHor: ($('nouvHor').value || '').trim(), raison: ($('raisonChgt').value || '').trim(),
-        tarif: $('avecTarif').checked, motif: ($('motif').value || '').trim(), mdpManuel: ($('mdpManuel').value || '').trim()
+        tarif: $('avecTarif').checked, guide: $('avecGuide').checked, motif: ($('motif').value || '').trim(), mdpManuel: ($('mdpManuel').value || '').trim()
       };
     }
     function euros(n) { return String(Math.round(n * 100) / 100).replace('.', ',') + '\u00a0€'; }
@@ -297,7 +300,7 @@
 
     // ---------- Espace élève : adresse, identifiants, mode d'emploi ----------
     var ADRESSE_ESPACE = 'qiraat.fr/espace';
-    var MODE_EMPLOI = [   // cadres de espace.html, texte de l'auteur (l'élève parle) ; plus détaillé dans AIDE d'espace.html
+    var MODE_EMPLOI = [   // cadres de espace.html, texte de l'auteur (l'élève parle) ; plus détaillé dans AIDE (espace-aide.js) et guide-espace.js
       ['À préparer', 'C\'est la page en cours du livret d\'apprentissage. Je serai écouté par le maître à la prochaine séance.'],
       ['À faire', 'C\'est le texte à faire pour la prochaine séance. Le devoir s\'envoie en photo ou en fichier, en cliquant sur « Envoyer mon devoir ». Si je n\'ai pas la feuille, je peux l\'imprimer en cliquant sur le titre du texte.'],
       ['À rattraper', 'Ce sont les textes que je n\'ai pas reçus, ou que je n\'ai pas rendus aux précédentes séances. Je peux les imprimer d\'ici, et les rendre à la prochaine séance.'],
@@ -326,12 +329,14 @@
         +   ligne('Adresse', esc(ADRESSE_ESPACE), 'e-adr') + ligne('Prénom', esc(idt.prenom || '……………………')) + ligne('Mot de passe', esc(idt.mdp || '……………………'), 'e-mdp') + '</div>'
         +   '<div class="e-qr"><img src="/illustrations/qr-espace.svg" alt=""><i>à scanner avec le téléphone</i></div></section>'
         + '<h2>Ce que l\'on y trouve</h2><div class="e-cadres">'
-        + MODE_EMPLOI.map(function(m) { return '<div><b>' + m[0] + '</b>' + m[1] + '</div>'; }).join('') + '</div><p class="e-i">Dans l\'espace, le bouton <b>i</b> à côté de chaque titre rappelle tout cela et explique comment faire.</p>'
+        + MODE_EMPLOI.map(function(m) { return '<div><b>' + m[0] + '</b>' + m[1] + '</div>'; }).join('') + '</div><p class="e-i">' + (v.guide ? 'Le <b>mode d\'emploi</b> complet suit cette feuille. Dans l\'espace, le bouton <b>i</b> à côté de chaque titre le rappelle.' : 'Dans l\'espace, le bouton <b>i</b> à côté de chaque titre rappelle tout cela et explique comment faire.') + '</p>'
         + '<section class="e-mess"><p><b>Une question, une absence ?</b> Écrivez à l\'enseignant par la <b>messagerie</b> de l\'espace : c\'est désormais le moyen de communiquer avec nous.</p></section>'
         + '<p class="e-fin">Qu\'Allah facilite et bénisse l\'apprentissage de votre enfant.</p>'
         + '<div class="e-sign">Le ' + esc(v.dateLettre) + '<br><b>' + esc(v.signataire) + '</b></div>'
-        + '<footer class="pied">' + PIED_ESPACE + '</footer></div>';
+        + '<footer class="pied">' + PIED_ESPACE + '</footer></div>' + (v.guide && GUIDE ? GUIDE.html : '');
     }
+    var GUIDE = null;   // mode d'emploi de l'espace (guide-espace.js), joint après la lettre de chaque élève
+    guideEspace().then(function(g) { GUIDE = g; majApercu(); }, function() { afficherAvis('Le mode d\'emploi n\'a pas pu être chargé : rechargez la page.'); });
     var PIED_ESPACE = 'qiraat.fr · Kitab wa Hikmah · identifiants à garder précieusement';
 
     function lignesProposition(v) {
@@ -519,8 +524,8 @@
 
     function documentHtml(feuilles, titre, modele) {
       return '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>' + esc(titre) + '</title>'
-        + '<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&display=swap" rel="stylesheet">'
-        + '<style>' + CSS + (modele === 'compte' ? '@page{margin:1.5cm 1.9cm 1.6cm;@bottom-center{content:"' + PIED_ESPACE + '"}}' : '') + '</style></head><body>' + feuilles + '</body></html>';
+        + '<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Cormorant+SC:wght@400;500;600;700&display=swap" rel="stylesheet">'
+        + '<style>' + CSS + (modele === 'compte' ? '@page{margin:1.5cm 1.9cm 1.6cm;@bottom-center{content:"' + PIED_ESPACE + '"}}' + (GUIDE ? GUIDE.css : '') : '') + '</style></head><body>' + feuilles + '</body></html>';
     }
 
     function destinataires() {
@@ -551,6 +556,7 @@
     }
 
     function telecharger() {
+      if ($('modele').value === 'compte' && $('avecGuide').checked && !GUIDE) { afficherAvis('Le mode d\'emploi se charge, réessayez dans un instant.'); return; }
       var v = valeurs(), noms = destinataires();
       var titre = (noms.length === 1 && noms[0] ? noms[0] : v.classe.charAt(0).toUpperCase() + v.classe.slice(1)) + ' - Courrier ' + LIB_MODELES[v.modele];
       var f = document.createElement('iframe');
@@ -627,7 +633,7 @@
           + 'Votre enfant dispose désormais de son espace personnel en ligne : ses textes, ses devoirs, ses notes et ses progrès y sont réunis.\n\n'
           + 'Cet espace lui est ouvert dans le cadre de sa souscription au programme Kitab wa Hikmah.\n\nLe travail se fait d\'abord sur papier : les livrets et les textes sont imprimés et distribués en séance, et chaque élève entretient son classeur. L\'espace en ligne les complète.\n\n'
           + 'Se connecter :\n- Adresse : https://' + ADRESSE_ESPACE + '\n- Prénom : ' + (idt.prenom || '…') + '\n- Mot de passe : ' + (idt.mdp || '…') + '\n\n'
-          + 'Ce que l\'on y trouve :\n' + MODE_EMPLOI.map(function(m) { return '- ' + m[0] + ' : ' + m[1]; }).join('\n') + '\n\nDans l\'espace, le bouton « i » à côté de chaque titre rappelle tout cela et explique comment faire.'
+          + 'Ce que l\'on y trouve :\n' + MODE_EMPLOI.map(function(m) { return '- ' + m[0] + ' : ' + m[1]; }).join('\n') + '\n\nDans l\'espace, le bouton « i » à côté de chaque titre rappelle tout cela et explique comment faire.\nLe mode d\'emploi complet, en images : https://qiraat.fr/guide-espace'
           + '\n\nPour une question ou une absence, écrivez à l\'enseignant par la messagerie de l\'espace : c\'est désormais le moyen de communiquer avec nous.'
           + '\n\nBarakallahou fikoum.\n' + v.signataire]);
       }

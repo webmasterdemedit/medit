@@ -22,7 +22,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 
 - `site.css` : **la seule feuille de style du site**. Les styles propres à une
   page sont limités par `html[data-page="…"]` (chaque page a `data-page` sur `<html>`).
-  Exception : `page-livret.css` (mise en page d'impression du livret).
+  Exceptions : `page-livret.css` (mise en page d'impression du livret), `espace.css` (espace élève ; lue aussi par le mode d'emploi).
 - Pied de page du site (header.html, `.pied-site`) : ❧, verset 62:2 « يُعَلِّمُهُمُ ٱلْكِتَٰبَ وَٱلْحِكْمَةَ » (arabe doré + traduction), © Kitab wa Hikmah.
 - **Logo** `icones/logo.svg` (rosace redessinée d'après l'image de l'auteur) : toujours juste avant « qiraat.fr », en petit (blog, connexion, inscription, accueil, lettre de l'espace) ; dans toutes les bandes (accueil, texte, espace élève), au bas des couvertures ; à l'impression, en vert très clair (`styleLogo` dans impression.js : si le logo change, refaire aussi cette copie).
 - `header.html` : chargé par toutes les pages (dans `<head>`). Contient le
@@ -447,8 +447,11 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   Famille **Espace en ligne** → « Ouverture de l'espace élève » (`feuilleEspace`) : feuille à part, courte, **au nom de Kitab wa Hikmah seul, aucune
   mention de l'association** (ni en-tête, ni pied de page, ni e-mail) : titre, espace ouvert « dans le cadre de sa souscription au programme » (aucun prix),
   encadré de connexion (adresse courte `qiraat.fr/espace`, prénom, mot de passe = champ `mdp` de getEleves, ou case « Mot de passe » si absent, QR code
-  `illustrations/qr-espace.svg`), 8 cadres (`MODE_EMPLOI`, texte de l'auteur où l'élève parle, à tenir à jour avec `AIDE` d'espace.html), messagerie = moyen de communiquer ; une seule page ; e-mail équivalent.
+  `illustrations/qr-espace.svg`), 8 cadres (`MODE_EMPLOI`, texte de l'auteur où l'élève parle, à tenir à jour avec `AIDE` d'espace-aide.js), messagerie = moyen de communiquer ; une seule page ; e-mail équivalent.
   Réglages retenus (localStorage `courrier_*` : cotisation, participation, période, signature, minutes, dernier modèle).
+- **Mode d'emploi de l'espace élève** (demandé : les parents découvrent tout par lui) : `guide-espace.js` (`guideEspace()` → {css, html}), 15 feuilles A4 ; seul = `guide-espace.html` (`qiraat.fr/guide-espace`, public, « Télécharger en PDF », rien de privé) ;
+  joint après la lettre « Ouverture de l'espace élève » de chaque élève (Courriers, case `avecGuide`, cochée par défaut ; lettre + guide = 16 pages, recto verso : garder un nombre impair de feuilles au guide).
+  Images et explications = celles des boutons « i » : `AIDE` dans **`espace-aide.js`** (commun à l'espace et au guide, avec les règles des notes et le graphique). Un cadre de l'espace ajouté, déplacé ou renommé = aussi le plan, le mémo et les pages du guide ; vérifier qu'aucune feuille ne déborde (`.g-page` coupe ce qui dépasse).
 - `offre.html` = **vitrine de l'offre payante « Suivi en ligne »** (aucun paiement réel) : 2 formules
   (100 % en ligne 39 €/mois ; élève d'une école partenaire dès 8 €/mois), tableau des tarifs par année
   (`TARIFS` dans la page : partenaire 8 / 14 / 14 / 39 / 39 / 39 ; en ligne 39), « Qui fait quoi ? »
@@ -476,7 +479,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   n/total, barre, numéros, 3 dernières appréciations), puis **Mon classeur** (après les livrets, demandé), « Mes résultats aux questions des textes », « Mes notes aux évaluations », à droite le calendrier et le reste.
   **À mettre en avant** (demandé) : livrets et textes sont imprimés et distribués, chaque élève entretient un classeur ; l'espace sert à savoir où il en est, il révise sur son livret imprimé.
   Couverture (`miniCouv`, `poserCouvertures`) à gauche du livret (146 px, « imposante », demandé) et de chaque ligne à préparer (48 px) ; pas pour un texte à rendre (thème) : image « couverture » du dossier, sinon la couverture commune.
-  **Bouton « i »** à côté du titre de chaque cadre (demandé ; `data-aide`, textes `AIDE`, `ouvrirAide`) : explique **toutes** les indications du cadre (« 3 TB » = 3 fois très bien, couleurs, barres…) et où appuyer, sur de petites images numérotées (`.mini`, `ici(n, …)` : copies du vrai cadre avec les mêmes styles, exemple inventé) ; à tenir à jour à chaque changement d'un cadre.
+  **Bouton « i »** à côté du titre de chaque cadre (demandé ; `data-aide`, textes `AIDE` dans espace-aide.js, `ouvrirAide`) : explique **toutes** les indications du cadre (« 3 TB » = 3 fois très bien, couleurs, barres…) et où appuyer, sur de petites images numérotées (`.mini`, `ici(n, …)` : copies du vrai cadre avec les mêmes styles, exemple inventé) ; à tenir à jour à chaque changement d'un cadre.
   **À préparer** (`afficherALire`, bouton « Lire / Réviser le chapitre ») : chapitre de livret en cours, jamais « À faire » ni bouton d'envoi (« À réviser » pour un chapitre `05.1`).
   **À faire** (`afficherARendre`) : fiches sans note, hors livret ; « Rendu, en attente de correction » = note `R`. Bouton « Envoyer mon devoir » (`ouvrirDevoir`) : photo (téléphone) ou fichiers
   (photo, PDF, Word ; 6 max, 20 Mo ; photos réduites à 1800 px), message facultatif → POST `action=envoyerDevoir` (Code.gs `doPost`) : fichiers privés dans Mon Drive > « Devoirs rendus - Kitab wa Hikmah » > classe > élève

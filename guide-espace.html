@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr" data-page="guide-espace">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mode d'emploi de l'espace élève — qiraat.fr</title>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Cormorant+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  body { margin: 0; background: #e8e4da; font-family: "EB Garamond", Georgia, serif; }
+  .outils { padding: 16px; text-align: center; }
+  .outils button { font: 600 16px "Cormorant SC", serif; letter-spacing: .08em; padding: 8px 20px; background: #2d6a4f; color: #fff; border: 0; cursor: pointer; }
+  @media print { body { background: #fff; } .outils { display: none; } }
+</style>
+<script src="/data-manager.js?v=202612281838"></script>
+<script src="/entete.js?v=202612281838"></script>
+<script src="/espace-aide.js?v=202612281838"></script>
+<script src="/guide-espace.js?v=202612281838"></script>
+</head>
+<body>
+<div class="outils"><button onclick="window.print()">Télécharger en PDF</button></div>
+<div id="guide"></div>
+<script>
+  guideEspace().then(function(g) {
+    document.head.insertAdjacentHTML('beforeend', '<style>' + ENTETE_CSS + g.css + '</style>');
+    document.getElementById('guide').outerHTML = g.html;
+    // Feuille A4 réduite à la largeur d'un téléphone
+    function ajuster() { document.querySelector('.guide').style.zoom = matchMedia('print').matches ? '' : Math.min(1, document.documentElement.clientWidth / 794); }
+    ajuster(); addEventListener('resize', ajuster);
+    addEventListener('beforeprint', function() { document.querySelector('.guide').style.zoom = ''; }); addEventListener('afterprint', ajuster);
+  });
+</script>
+</body>
+</html>
