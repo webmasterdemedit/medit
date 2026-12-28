@@ -440,7 +440,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   Famille **Espace en ligne** → « Ouverture de l'espace élève » (`feuilleEspace`) : feuille à part, courte, **au nom de Kitab wa Hikmah seul, aucune
   mention de l'association** (ni en-tête, ni pied de page, ni e-mail) : titre, espace ouvert « dans le cadre de sa souscription au programme » (aucun prix),
   encadré de connexion (adresse courte `qiraat.fr/espace`, prénom, mot de passe = champ `mdp` de getEleves, ou case « Mot de passe » si absent, QR code
-  `illustrations/qr-espace.svg`), 6 cadres (`MODE_EMPLOI`, à tenir à jour avec espace.html), messagerie = moyen de communiquer ; une seule page ; e-mail équivalent.
+  `illustrations/qr-espace.svg`), 7 cadres (`MODE_EMPLOI`, texte de l'auteur où l'élève parle, à tenir à jour avec `AIDE` d'espace.html), messagerie = moyen de communiquer ; une seule page ; e-mail équivalent.
   Réglages retenus (localStorage `courrier_*` : cotisation, participation, période, signature, minutes, dernier modèle).
 - `offre.html` = **vitrine de l'offre payante « Suivi en ligne »** (aucun paiement réel) : 2 formules
   (100 % en ligne 39 €/mois ; élève d'une école partenaire dès 8 €/mois), tableau des tarifs par année
@@ -468,6 +468,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   **Ordre** : jour, **à faire** (`.a-faire` : cadres pleins, « À rendre » vert et « À lire, à réviser » doré, volontairement plus voyants que le reste), **Mes livrets** en pleine largeur
   (n/total, barre, numéros, 3 dernières appréciations), puis « Mes évaluations », « Mes textes » avec « Relire mes textes » juste dessous (même colonne).
   Petite couverture (`miniCouv`, `poserCouvertures`) à gauche du livret (84 px) et de chaque ligne à lire (34 px) ; pas pour un texte à rendre (thème) : image « couverture » du dossier, sinon la couverture commune ; les cadres gardent leur taille.
+  **Bouton « i »** à côté du titre de chaque cadre (demandé ; `data-aide`, textes `AIDE`, `ouvrirAide`) : à quoi sert le cadre et comment faire (imprimer, envoyer…) ; à tenir à jour à chaque changement d'un cadre.
   **À lire, à réviser** (`afficherALire`, bouton « Lire / Réviser le chapitre ») : chapitre de livret en cours, jamais « À rendre » ni bouton d'envoi (« À réviser » pour un chapitre `05.1`).
   **À rendre** (`afficherARendre`) : fiches sans note, hors livret ; « Rendu, en attente de correction » = note `R`. Bouton « Envoyer mon devoir » (`ouvrirDevoir`) : photo (téléphone) ou fichiers
   (photo, PDF, Word ; 6 max, 20 Mo ; photos réduites à 1800 px), message facultatif → POST `action=envoyerDevoir` (Code.gs `doPost`) : fichiers privés dans Mon Drive > « Devoirs rendus - Kitab wa Hikmah » > classe > élève
