@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — qiraat.fr</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/config.js?v=202612281107"></script>
-  <script src="/session.js?v=202612281107"></script>
-  <script src="/data-manager.js?v=202612281107"></script>
-  <script src="/entete.js?v=202612281107"></script>
+  <script src="/config.js?v=202612281115"></script>
+  <script src="/session.js?v=202612281115"></script>
+  <script src="/data-manager.js?v=202612281115"></script>
+  <script src="/entete.js?v=202612281115"></script>
   <style>
     :root { --vert: #2d6a4f; --vert-f: #1f4d39; --or: #9a7b3c; --or-c: #e0c27a; --encre: #1a1712; --doux: #7a705f; --filet: #d9d2c3;
       --rouge-p: #f2d3cb; --rouge: #b5503c; --gris-p: #f0ebe0; }
@@ -81,7 +81,7 @@
     /* Relevé */
     .releve { display: flex; flex-direction: column; max-height: 760px; }
     .defile { flex: 1; overflow-y: auto; margin-right: -10px; padding-right: 10px; scrollbar-width: thin; scrollbar-color: var(--filet) transparent; }
-    .synthese { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1.5px solid var(--encre); border-bottom: .5px solid var(--filet); margin-bottom: 12px; }
+    .synthese { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1.5px solid var(--encre); border-bottom: .5px solid var(--filet); margin-bottom: 12px; }
     .synthese div { text-align: center; padding: 8px 4px; border-left: .5px solid #e8e2d4; }
     .synthese div:first-child { border-left: 0; }
     .synthese span { display: block; font: 13px "Cormorant SC", serif; letter-spacing: 1.5px; color: var(--doux); }
@@ -265,7 +265,6 @@
       .liv.long .chapitres { grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); }
       .af-corps { padding: 4px 14px 14px; } .af-tete { padding: 8px 14px 10px; font-size: 23px; }
       .af .ar-ligne { flex-wrap: wrap; } .af .ar-ligne > div { flex-basis: 60%; } .af .ar-ligne .k-btn, .af .ar-pied .k-btn { width: 100%; font-size: 17px; }
-      .synthese { grid-template-columns: 1fr 1fr; }
       .jour { grid-template-columns: minmax(0, 1fr); }
       .j-date { flex-direction: row; gap: 10px; align-items: baseline; padding: 8px; } .j-date b { font-size: 26px; line-height: 1; }
       .j-etat { padding: 14px 16px; text-align: center; } .j-titre { font-size: 24px; }
@@ -343,8 +342,12 @@
 
       <div class="grille">
         <div class="colonne">
+        <section class="cadre releve" id="cadreEvals" hidden>
+          <div class="cadre-titre">Mes évaluations <span class="compte" id="moyEvals"></span></div>
+          <div class="defile" id="evals"></div>
+        </section>
         <section class="cadre releve">
-          <div class="cadre-titre">Mon relevé de notes · textes <span class="compte" id="nbFiches"></span></div>
+          <div class="cadre-titre">Mes quiz <span class="compte" id="nbFiches"></span></div>
           <div id="synthese"></div>
           <div class="defile" id="fiches"><p class="vide">Chargement…</p></div>
         </section>
@@ -909,7 +912,7 @@
       $('tuiles').innerHTML = [
         [fiches.length, 'textes travaillés'],
         [reussis, 'textes réussis'],
-        [moy == null ? '—' : String(Math.round(moy * 10) / 10).replace('.', ',') + '<small>/20</small>', 'moyenne'],
+        [moy == null ? '—' : String(Math.round(moy * 10) / 10).replace('.', ',') + '<small>/20</small>', 'moyenne des évaluations'],
         [Object.keys(themes).length, 'thèmes abordés'],
         [livrets.length, livrets.length > 1 ? 'livrets' : 'livret'],
         [fiches.filter(function(e) { return etat(e.note) === 'terminer'; }).length, 'à terminer']
@@ -922,41 +925,45 @@
       $('cadreLivrets').hidden = !livrets.length;
       $('mesLivrets').innerHTML = livrets.map(blocLivret).join('');
       poserCouvertures();
-      var num = {};
-      var lignes = fiches.map(function(e) {
-        var ty = typeNote(e.note); num[ty] = (num[ty] || 0) + 1;
-        return '<tr><td class="type">' + (!ty || ty === 'Non terminé' ? '—' : ty + ' ' + num[ty]) + '</td><td>' + esc(dateFr(e.date)) + '</td><td class="th">' + esc(e.theme || '') + '</td><td>' + lienTexte(e.texteId, sansNum(e.titre)) + '</td>'
+      // Notes sur 20 = évaluations, dans leur cadre ; tout le reste (lettres, Lu, à rendre…) = quiz
+      var evals = fiches.filter(function(e) { return typeNote(e.note) === 'Évaluation'; }), quiz = fiches.filter(function(e) { return typeNote(e.note) !== 'Évaluation'; });
+      $('cadreEvals').hidden = !evals.length;
+      $('moyEvals').innerHTML = moy == null ? '' : 'moyenne <b>' + fmtMoy(moy) + ' / 20</b> · ' + evals.length + ' note' + (evals.length > 1 ? 's' : '');
+      $('evals').innerHTML = tableauFiches(evals);
+      $('nbFiches').textContent = quiz.length ? quiz.length + ' fiche' + (quiz.length > 1 ? 's' : '') : '';
+      $('synthese').innerHTML = quiz.length ? htmlSynthese(quiz) : '';
+      $('fiches').innerHTML = quiz.length ? tableauFiches(quiz) : '<p class="vide">Pas encore de quiz.</p>';
+    }
+    function fmtMoy(m) { return String(Math.round(m * 10) / 10).replace('.', ','); }
+    function tableauFiches(liste) {   // la plus récente d'abord, numérotée dans l'ordre des dates
+      var n = 0;
+      return '<table><thead><tr><th>N°</th><th>Date</th><th class="th">Thème</th><th>Texte</th><th>Résultat</th><th class="appr">Appréciation</th></tr></thead><tbody>' + liste.map(function(e) {
+        var ty = typeNote(e.note);
+        return '<tr><td class="type">' + (!ty || ty === 'Non terminé' ? '—' : ty + ' ' + (++n)) + '</td><td>' + esc(dateFr(e.date)) + '</td><td class="th">' + esc(e.theme || '') + '</td><td>' + lienTexte(e.texteId, sansNum(e.titre)) + '</td>'
           + '<td><span class="pastille p-' + etat(e.note) + '">' + esc(libNote(e.note)) + '</span></td><td class="appr">' + esc(e.appreciation || '') + marqueRevoir(e) + '</td></tr>';
-      }).reverse();
-      $('nbFiches').textContent = fiches.length ? fiches.length + ' fiche' + (fiches.length > 1 ? 's' : '') : '';
-      $('synthese').innerHTML = fiches.length ? htmlSynthese(fiches) : '';
-      $('fiches').innerHTML = fiches.length ? '<table><thead><tr><th>Type</th><th>Date</th><th class="th">Thème</th><th>Texte</th><th>Résultat</th><th class="appr">Appréciation</th></tr></thead><tbody>'
-        + lignes.join('') + '</tbody></table>' : '<p class="vide">Pas encore de fiche.</p>';
+      }).reverse().join('') + '</tbody></table>';
     }
 
-    // Type deviné par la note (comme le Suivi) : chiffre = Évaluation, lettre = Exercice, Lu/Nl = Lecture
+    // Type deviné par la note (comme le Suivi) : chiffre = Évaluation ; lettre, Lu, Nl = Quiz
     function typeNote(note) {
       var n = norm(note);
-      if (LETTRES[n]) return 'Exercice'; if (COMP[n]) return 'Lecture';
+      if (LETTRES[n] || COMP[n]) return 'Quiz';
       return /^\d/.test(n) ? 'Évaluation' : n === 'NF' ? 'Non terminé' : '';
     }
-    // Synthèse en 4 encadrés (comme le relevé PDF)
+    // Synthèse des quiz en 3 encadrés (comme le relevé PDF)
     function htmlSynthese(fiches) {
-      var ev = [], ex = [], le = { LU: 0, NL: 0 }, nf = 0;
+      var ex = [], le = { LU: 0, NL: 0 }, nf = 0;
       fiches.forEach(function(e) {
         var n = norm(e.note), t = typeNote(e.note);
-        if (t === 'Évaluation') ev.push(parseFloat(n.replace(',', '.')));
-        else if (t === 'Exercice') ex.push(n); else if (t === 'Lecture') le[n]++; else if (t === 'Non terminé') nf++;
+        if (LETTRES[n]) ex.push(n); else if (COMP[n]) le[n]++; else if (t === 'Non terminé') nf++;
       });
-      var moy = ev.length ? String(Math.round(ev.reduce(function(a, b) { return a + b; }, 0) / ev.length * 10) / 10).replace('.', ',') + '/20' : '—';
       var ordre = ['TB', 'B', 'AB', 'P', 'I'], tri = ex.slice().sort(function(a, b) { return ordre.indexOf(a) - ordre.indexOf(b); });
       var mention = tri.length ? LETTRES[tri[Math.floor((tri.length - 1) / 2)]] : '—';
       var nbLe = le.LU + le.NL, top = ['LU', 'NL'].sort(function(a, b) { return le[b] - le[a]; })[0];
       var bloc = function(t, v, d) { return '<div><span>' + t + '</span><b>' + v + '</b><small>' + d + '</small></div>'; };
       return '<div class="synthese">'
-        + bloc('Évaluations', moy, ev.length + ' note' + (ev.length > 1 ? 's' : ''))
-        + bloc('Exercices', esc(mention), ordre.filter(function(l) { return ex.indexOf(l) !== -1; }).map(function(l) { return ex.filter(function(x) { return x === l; }).length + ' ' + l; }).join(' · ') || 'aucun')
-        + bloc('Lectures', nbLe ? COMP[top] : '—', nbLe ? ['LU', 'NL'].filter(function(k) { return le[k]; }).map(function(k) { return le[k] + ' ' + COMP[k].toLowerCase(); }).join(' · ') : 'aucune')
+        + bloc('Lettres', esc(mention), ordre.filter(function(l) { return ex.indexOf(l) !== -1; }).map(function(l) { return ex.filter(function(x) { return x === l; }).length + ' ' + l; }).join(' · ') || 'aucune')
+        + bloc('Lu · Non lu', nbLe ? COMP[top] : '—', nbLe ? ['LU', 'NL'].filter(function(k) { return le[k]; }).map(function(k) { return le[k] + ' ' + COMP[k].toLowerCase(); }).join(' · ') : 'aucun')
         + bloc('Non terminé', nf, 'copie' + (nf > 1 ? 's' : '') + ' à finir')
         + '</div>';
     }
