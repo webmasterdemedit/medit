@@ -46,8 +46,14 @@ function seulementComposes(liste) {
     liste.forEach(function(t) { if (t.composition === false) non[cleTexteNiveaux(t)] = true; });
     return liste.filter(function(t) { return !non[cleTexteNiveaux(t)]; });
 }
+// Vocabulaire : une ligne « ! » = un seul mot, le « ; » fait partie du sens. impression.js (à ne pas modifier) coupe encore au « ; » :
+// on lui donne le même signe sous son autre code (U+037E, dessin identique), qu'il ne coupe pas.
+function garderPointVirgule(t) {
+    if (Array.isArray(t.vocabulaire)) t.vocabulaire = t.vocabulaire.map(function(v) { return String(v).replace(/;/g, '\u037E'); });
+}
 function extraireMotsCles(t) {
     if (!t) return;
+    garderPointVirgule(t);
     var tags = [].concat(t.tags || []), c = String(t.contenu || '').replace(/\r/g, '');
     if (/^[ \t]*(#(?!#)|composition\s*:)/im.test(c)) {
         var n = -1, retires = [];
