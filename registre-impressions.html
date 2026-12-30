@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612301403', false);
+    xhr.open('GET', '/header.html?v=202612301425', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -101,14 +101,14 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202612301403"></script>
-  <script src="/data-manager.js?v=202612301403"></script>
-  <script src="/mail.js?v=202612301403"></script>
-  <script src="/entete.js?v=202612301403"></script>
-  <script src="/badges.js?v=202612301403"></script>
-  <script src="/qcf.js?v=202612301403"></script>
-  <script src="/impression.js?v=202612301403"></script>
-  <script src="/cartes-textes.js?v=202612301403"></script>
+  <script src="/config.js?v=202612301425"></script>
+  <script src="/data-manager.js?v=202612301425"></script>
+  <script src="/mail.js?v=202612301425"></script>
+  <script src="/entete.js?v=202612301425"></script>
+  <script src="/badges.js?v=202612301425"></script>
+  <script src="/qcf.js?v=202612301425"></script>
+  <script src="/impression.js?v=202612301425"></script>
+  <script src="/cartes-textes.js?v=202612301425"></script>
 
   <script>
     var DISTRIBUTIONS = [];   // badges distribués : une ligne par élève et par distribution (badges.js), à part des textes
@@ -544,14 +544,20 @@
       var note = normaliserNote(div.querySelector('.dv-note').value), appr = div.querySelector('.dv-appr').value.trim(), revoir = div.querySelector('.dv-revoir input').checked ? 'a' : e.revoir === 'a' ? '' : e.revoir;
       if (!note || note === 'R' || typeNote(note) === 'comp') { afficherAvis('Écrivez une note.'); div.querySelector('.dv-note').focus(); return; }
       b.disabled = true;
-      majOuCreer(Object.assign({}, e, { note: note, appreciation: appr, revoir: revoir })).then(function(d) {
-        if (!d || !d.success) throw new Error((d && d.message) || 'réessayez');
-        e.note = note; e.appreciation = appr; e.revoir = revoir;
-        DEVOIRS.forEach(function(x) { if (x.ficheId === e.id && copieTerminee(x)) { x.vu = true; appelEcole('devoirVu', { id: x.id }).catch(function() {}); } });
-        var l = lireImpressions(); l.forEach(function(x) { if (x.id === e.id) { x.note = note; x.appreciation = appr; x.revoir = revoir; } }); ecrireImpressions(l);
+      changerNote(e, { note: note, appreciation: appr, revoir: revoir }).then(function() {
         div.remove(); if (!devoirsACorriger().length) ouvrirDevoirs(true);
-        majBadgeDevoirs(); afficherQuandLibre(); afficherAvis('Enregistré.'); suiteLivret(e);
       }).catch(function(err) { b.disabled = false; afficherAvis('Note non enregistrée : ' + err.message + '.'); });
+    }
+    // Nouvelle note d'un texte déjà dans le suivi (devoir rendu, fenêtre « Ajouter »)
+    function changerNote(e, m) {
+      e = trouver(e.id) || e;   // les données ont pu être rechargées entre-temps
+      return majOuCreer(Object.assign({}, e, m)).then(function(d) {
+        if (!d || !d.success) throw new Error((d && d.message) || 'réessayez');
+        Object.assign(e, m);
+        DEVOIRS.forEach(function(x) { if (x.ficheId === e.id && copieTerminee(x)) { x.vu = true; appelEcole('devoirVu', { id: x.id }).catch(function() {}); } });
+        var l = lireImpressions(); l.forEach(function(x) { if (x.id === e.id) Object.assign(x, m); }); ecrireImpressions(l);
+        majBadgeDevoirs(); afficherQuandLibre(); afficherAvis('Enregistré.'); suiteLivret(e);
+      });
     }
     function devoirVu(b) {
       var div = b.closest('.dv-ligne'), v = DEVOIRS.filter(function(x) { return x.id === div.dataset.id; })[0];
@@ -1147,15 +1153,41 @@
     function ecrireNote() { var n = normaliserNote(aNote.value); appErreur.textContent = ''; activer(boutonsNote(), function(b) { return b.dataset.n === n; }); }
     function noteAjout() { var b = encart.querySelector('.app-note.actif'); return b ? b.dataset.n : normaliserNote(aNote.value); }
 
+    // ---- Texte déjà noté : on le dit, avec la note, et on ne l'ajoute pas une deuxième fois (demandé) ----
+    // Les notes déjà mises à cet élève pour ce texte, la plus récente en premier (un chapitre de livret « En cours » ou « Validé » n'est pas une note)
+    function notesDuTexte(el, tid) {
+      return toutes.filter(function(e) { return e.eleve === el && String(e.texteId) === String(tid) && !enLivret(e) && typeNote(e.note) !== 'vide'; }).sort(ordreChrono).reverse();
+    }
+    // Dans « Ajouter » : dejaNote = sa note actuelle (rien à enregistrer), changeNote = vrai après « Changer cette note »
+    var dejaNote = null, changeNote = false;
+    function majDeja() {
+      var l = aTexte.value ? notesDuTexte(fEleve.value, aTexte.value) : [], e = l[0] || null;
+      if (changeNote && e !== dejaNote) { aNote.value = aAppr.value = ''; aRevoir.checked = false; activer(boutonsNote(), function() { return false; }); }
+      dejaNote = e; changeNote = false; aDeja.hidden = !e; encart.firstChild.classList.toggle('app-bloque', !!e);
+      aDeja.innerHTML = !e ? '' : '<b>Déjà noté</b>' + l.map(function(x) {
+        return '<p><span class="app-deja-note">' + afficherNote(x) + '</span> le ' + dateFr(x.date, true) + (x.revoir === 'a' ? ' · à revoir' : '') + (x.appreciation ? '<br><i>' + esc(x.appreciation) + '</i>' : '') + '</p>';
+      }).join('') + '<button type="button" onclick="ouvrirChangement()">Changer cette note</button>';
+      if (e) encart.querySelectorAll('[data-texte]').forEach(function(x) { x.hidden = true; });
+    }
+    function ouvrirChangement() {
+      var n = normaliserNote(dejaNote.note), bouton = Array.from(boutonsNote()).filter(function(b) { return b.dataset.n === n; })[0];
+      changeNote = true; encart.firstChild.classList.remove('app-bloque'); aDeja.querySelector('button').hidden = true;
+      aDateJ.closest('.app-champ').hidden = true; aInfoLivret.hidden = true; aDateInfo.textContent = '';
+      encart.querySelectorAll('[data-texte]').forEach(function(x) { x.hidden = false; });
+      aNote.value = !bouton && typeNote(n) === 'note' ? n : ''; activer(boutonsNote(), function(b) { return b === bouton; });
+      aAppr.value = dejaNote.appreciation || ''; aRevoir.checked = dejaNote.revoir === 'a'; aNote.focus(); aNote.select();
+    }
+
     // ---- Ajouter un texte pour UN élève ----
     function ouvrirAjout() {
-      dateClasse = null;
+      dateClasse = null; dejaNote = null; changeNote = false;
       var bouton = function(n, contenu, titre) { return '<button type="button" class="app-note nt-' + n + '" data-n="' + n + '" aria-pressed="false" title="' + titre + '" onclick="choisirNote(this)">' + contenu + '</button>'; };
       ouvrirFenetreAjout('Ajouter pour ' + affNom(fEleve.value, ' '),
         '<div class="app-gauche">'
         +   '<div class="app-champ app-recherche"><label for="aCherche">Texte</label><input id="aCherche" type="search" autocomplete="off" placeholder="Un mot du titre ou du thème" oninput="chercherTexte()" onkeydown="toucheTexte(event)"><input id="aTexte" type="hidden"><span id="aOeil" class="oeil" data-champ="aTexte" aria-label="Voir le texte" hidden></span>'
         +     '<div id="aTrouves" class="ajout-trouves" hidden></div></div>'
         +   '<label class="app-champ" id="aDepuisLab" hidden><span id="aDepuisNom"></span><select id="aDepuis"></select><span class="oeil" data-champ="aDepuis" aria-label="Voir le chapitre"></span></label>'
+        +   '<div class="app-deja" id="aDeja" role="status" hidden></div>'
         +   '<p class="app-info" id="aInfoLivret" hidden></p>'
         +   champDate('aDate') + '<p class="app-info" id="aDateInfo"></p>'
         +   '<label class="app-champ" data-texte><span>Appréciation</span><input id="aAppr" autocomplete="off" placeholder="Facultative"></label>'
@@ -1272,7 +1304,7 @@
       trouves.sort(function(a, b) { return b.n - a.n; });
       aTrouves.innerHTML = trouves.slice(0, 60).map(function(x, i) {
         return '<button type="button" tabindex="-1" class="ajout-trouve' + (i ? '' : ' choisi') + '" data-id="' + esc(x.id) + '" onclick="choisirTexte(this)">'
-          + '<span>' + esc(x.titre) + '</span> <span class="ajout-niv">' + esc(x.infos) + '</span>' + (x.id.indexOf('livret:') ? oeil(x.id) : '') + '</button>';
+          + '<span>' + esc(x.titre) + '</span> <span class="ajout-niv">' + esc(x.infos) + '</span>' + notesDuTexte(fEleve.value, x.id).slice(0, 1).map(function(e) { return '<span class="ajout-deja">déjà noté : ' + afficherNote(e) + '</span>'; }).join('') + (x.id.indexOf('livret:') ? oeil(x.id) : '') + '</button>';
       }).join('') + (trouves.length > 60 ? '<p class="suivi-vide">… et ' + (trouves.length - 60) + ' autres : ajoutez un mot.</p>' : '')
         || '<p class="suivi-vide">Aucun texte trouvé.</p>';
       aTrouves.scrollTop = 0;
@@ -1281,7 +1313,7 @@
       aTexte.value = b.dataset.id; aCherche.value = b.firstChild.textContent;
       aTrouves.hidden = true; aTrouves.innerHTML = '';
       majAjoutLivret();
-      var suite = aNote.closest('[data-texte]').hidden ? (aDepuisLab.hidden ? aCherche : aDepuis) : aNote; suite.focus();
+      var suite = dejaNote ? aDeja.querySelector('button') : aNote.closest('[data-texte]').hidden ? (aDepuisLab.hidden ? aCherche : aDepuis) : aNote; suite.focus();
     }
     // Flèches = se déplacer, Entrée = choisir
     function toucheTexte(e) {
@@ -1372,6 +1404,7 @@
       var sourate = !cle && aTexte.value && estCoran(cleLivret(texteParId(aTexte.value))), coran = sourate || (cle && estCoran(cle));
       var seul = !cle && !sourate && aTexte.value ? texteParId(aTexte.value) : {}, chapitre = seul.livret && seul.statut !== 'archive';   // chapitre d'un livret choisi seul
       encart.querySelectorAll('[data-texte]').forEach(function(l) { l.hidden = !!cle || !!sourate; });
+      aDateJ.closest('.app-champ').hidden = false; appErreur.textContent = '';
       proposerDate(!cle && !sourate && !chapitre);
       aOeil.hidden = !aTexte.value || !!cle;
       aDepuisLab.hidden = !cle; aInfoLivret.hidden = !cle && !sourate && !chapitre;
@@ -1379,6 +1412,7 @@
       aInfoLivret.textContent = chapitre ? 'Chapitre du livret « ' + seul.livret + ' » : sans note, il va dans « À préparer » (En cours, puis Validé). Avec une note, il va dans le relevé.'
         : coran ? 'Chaque sourate est indépendante : la mettre « Validé » ne donne pas la suivante.'
         : 'L\'élève reçoit ce chapitre ; le suivant est donné tout seul dès que vous le mettez « Validé », et tous ceux d\'avant comptent comme validés.';
+      majDeja();
       if (!cle) return;
       var et = etatLivret(fEleve.value, cle), premier = coran ? null : premierChapitre(fEleve.value, cle);
       aDepuis.innerHTML = (coran ? '<option value="">—</option>' : '') + chapitresLivret(cle).map(function(t, i) {
@@ -1389,6 +1423,15 @@
     function enregistrerAjout() {
       var nom = fEleve.value, tid = aTexte.value;
       if (!tid) { erreurAjout('Choisissez un texte dans la liste.', aCherche); return; }
+      if (dejaNote) {
+        if (!changeNote) { erreurAjout('Ce texte a déjà une note.', aDeja.querySelector('button')); return; }
+        var m = { note: noteAjout(), appreciation: (aAppr.value || '').trim(), revoir: aRevoir.checked ? 'a' : dejaNote.revoir === 'a' ? '' : dejaNote.revoir };
+        if (['vide', 'comp', 'autre', 'valide'].indexOf(typeNote(m.note)) !== -1) { erreurAjout('Choisissez un bouton, ou écrivez une note sur 20.', aNote); return; }
+        var ok = encart.querySelector('.app-ok'); ok.disabled = true;
+        changerNote(dejaNote, m).then(function() { if (ok.isConnected) encart.innerHTML = ''; })
+          .catch(function(err) { ok.disabled = false; if (ok.isConnected) erreurAjout('Note non enregistrée : ' + err.message + '.', aNote); });
+        return;
+      }
       if (dateIncomplete('aDate')) return;
       var t = texteParId(tid);
       // Date reprise de la classe : même heure aussi, pour garder l'ordre des fiches
@@ -1440,7 +1483,7 @@
         + '</div><div class="app-droite app-large">'
         +   '<label class="app-champ"><span>Textes distribués</span><input id="cRecherche" type="search" autocomplete="off" placeholder="Rechercher un texte" oninput="majListeTextesClasse()"></label>'
         +   '<div id="cTextes" class="ajout-textes"></div>'
-        + '</div>', '<span id="cResume" class="ajout-resume"></span>', 'enregistrerAjoutClasse()');
+        + '<div class="app-deja" id="cDeja" role="status" hidden></div></div>', '<span id="cResume" class="ajout-resume"></span>', 'enregistrerAjoutClasse()');
       majListeTextesClasse();
     }
 
@@ -1469,9 +1512,18 @@
       if (!cb.checked && i !== -1) choixTextesClasse.splice(i, 1);
       majResumeClasse();
     }
+    // Élèves de la classe qui ont déjà une note pour ce texte : ils ne le reçoivent pas une deuxième fois
+    function dejaNotesClasse(tid) {
+      return elevesDeClasse(fClasse.value).map(function(nom) { return notesDuTexte(nom, tid)[0]; }).filter(Boolean);
+    }
     function majResumeClasse() {
-      var nbE = elevesDeClasse(fClasse.value).length, nbT = choixTextesClasse.length;
-      cResume.textContent = nbT + ' texte' + (nbT > 1 ? 's' : '') + ' × ' + nbE + ' élèves = ' + (nbT * nbE) + ' feuilles';
+      var nbE = elevesDeClasse(fClasse.value).length, nbT = choixTextesClasse.length, notes = 0;
+      cDeja.innerHTML = choixTextesClasse.map(function(tid) {
+        var l = dejaNotesClasse(tid); notes += l.length;
+        return !l.length ? '' : '<p><b>' + esc(sansNum(texteParId(tid).titre)) + '</b>' + l.map(function(e) { return esc(affNom(e.eleve, ' ')) + ' : ' + afficherNote(e); }).join(' · ') + '</p>';
+      }).join('');
+      cDeja.hidden = !notes; if (notes) cDeja.insertAdjacentHTML('afterbegin', '<b>Déjà noté : ne sera pas ajouté à ces élèves</b>');
+      cResume.textContent = nbT + ' texte' + (nbT > 1 ? 's' : '') + ' × ' + nbE + ' élèves' + (notes ? ' − ' + notes + ' déjà noté' + (notes > 1 ? 's' : '') : '') + ' = ' + (nbT * nbE - notes) + ' feuille' + (nbT * nbE - notes > 1 ? 's' : '');
     }
     function sansAccents(x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
 
@@ -1492,10 +1544,11 @@
         }
         var liv = cleLivret(t);
         if (t.livret && t.statut !== 'archive') {   // sourate ou chapitre : une fiche de livret, sauf pour ceux qui l'ont déjà
-          noms.forEach(function(nom) { if (!dejaDonnee(nom, liv, tid)) nouvelles.push(ficheChapitre(nom, t, quand)); });
+          noms.forEach(function(nom) { if (!dejaDonnee(nom, liv, tid) && !notesDuTexte(nom, tid).length) nouvelles.push(ficheChapitre(nom, t, quand)); });
           return;
         }
         noms.forEach(function(nom) {
+          if (notesDuTexte(nom, tid).length) return;
           nouvelles.push({
             id: sans ? idSansDate(quand, n++) : 'imp_d_' + base + '_' + (n++), date: dk, compte: 'enseignant', eleve: nom, classe: c,
             texteId: tid, titre: t.titre || '', theme: t.categorie || '', niveau: String(t.niveau == null ? '' : t.niveau),
