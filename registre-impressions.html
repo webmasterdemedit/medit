@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612301143', false);
+    xhr.open('GET', '/header.html?v=202612301242', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -47,7 +47,7 @@
 
         <!-- Boutons à droite, au besoin -->
         <aside class="suivi-outils">
-          <button class="k-btn" id="btnAjouter" onclick="ajouter()" title="Raccourci : touche A">＋ Ajouter</button>
+          <button class="k-btn" id="btnAjouter" onclick="ajouter()" title="Raccourci : touche A" hidden>＋ Ajouter</button>
           <div id="outilsEleve" class="suivi-outils-eleve">
             <button class="k-btn" id="btnTextesClasse" onclick="ajouterTextesClasse()" title="Tous les textes donnés à au moins un autre élève de sa classe et qu'il n'a pas, à leur date la plus ancienne, sans note" hidden></button>
             <button class="k-btn" onclick="ouvrirMessages(fEleve.value)">Message à la famille</button>
@@ -98,13 +98,13 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202612301143"></script>
-  <script src="/data-manager.js?v=202612301143"></script>
-  <script src="/mail.js?v=202612301143"></script>
-  <script src="/entete.js?v=202612301143"></script>
-  <script src="/badges.js?v=202612301143"></script>
-  <script src="/qcf.js?v=202612301143"></script>
-  <script src="/impression.js?v=202612301143"></script>
+  <script src="/config.js?v=202612301242"></script>
+  <script src="/data-manager.js?v=202612301242"></script>
+  <script src="/mail.js?v=202612301242"></script>
+  <script src="/entete.js?v=202612301242"></script>
+  <script src="/badges.js?v=202612301242"></script>
+  <script src="/qcf.js?v=202612301242"></script>
+  <script src="/impression.js?v=202612301242"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -943,7 +943,8 @@
       pdfEleve.style.display = el ? 'flex' : 'none';
       pdfClasse.style.display = clSel ? 'flex' : 'none';
       titreClasse.textContent = clSel ? nomClasse(clSel).replace(/^la c/, 'C') : '';
-      btnAjouter.textContent = '＋ Ajouter pour ' + (el ? affNom(el, ' ') : clSel ? nomClasse(clSel) : 'un élève');
+      btnAjouter.hidden = el ? !classeDe(el) : !clSel;   // rien de choisi (ou ancien élève) : pas de bouton
+      btnAjouter.textContent = '＋ Ajouter pour ' + (el ? affNom(el, ' ') : nomClasse(clSel));
       astuceEleve.style.display = (el || clSel) ? 'none' : 'block';
       // Un PDF par livret de l'élève, un par livret de la classe
       var boutons = function(liste, f) { return liste.map(function(k) { return '<button class="k-btn" data-livret="' + esc(k) + '" onclick="' + f + '(this.dataset.livret)">Livret · ' + esc(nomLivret(k)) + '</button>'; }).join(''); };
@@ -957,7 +958,7 @@
       titreEleve.textContent = el ? affNom(el, ' ') : '';
       if (!liste.length) {
         registre.innerHTML = '<div class="k-vide"><span class="icone">◈</span><h2>Aucune impression</h2>'
-          + '<p>Imprimez un texte (mode enseignant) ou ajoutez-en une avec le bouton à droite.</p></div>';
+          + '<p>Imprimez un texte (mode enseignant) ou choisissez une classe ou un élève en haut, puis « Ajouter ».</p></div>';
         return;
       }
       var N = numerosFiches();
@@ -1076,15 +1077,10 @@
       if (_parIdDe !== textes || _parId.n !== textes.length) { _parId = { n: textes.length, t: new Map() }; textes.forEach(function(x) { if (!_parId.t.has(String(x.id))) _parId.t.set(String(x.id), x); }); _parIdDe = textes; }
       return _parId.t.get(String(id)) || {};
     }
-    function classesDisponibles() {
-      var l = [];
-      eleves.forEach(function(e) { if (e.classe && l.indexOf(e.classe) === -1) l.push(e.classe); });
-      return l.sort(function(a, b) { return a.localeCompare(b, 'fr', { numeric: true }); });
-    }
     // Un seul bouton : élève choisi → pour cet élève ; classe seule → pour cette classe ; rien → un élève à choisir
     function ajouter() {
-      if (!fEleve.value && fClasse.value) ouvrirAjoutClasse(); else ouvrirAjout();
-      document.getElementById(document.getElementById('cClasse') ? 'cRecherche' : aEleve.value ? 'aCherche' : 'aEleve').focus();
+      if (btnAjouter.hidden) { afficherAvis('Choisissez d\'abord une classe ou un élève.'); return; }
+      if (fEleve.value) { ouvrirAjout(); aCherche.focus(); } else { ouvrirAjoutClasse(); cRecherche.focus(); }
     }
 
     // Fenêtre « Ajouter » (élève ou classe) : façon application, styles .app dans site.css
@@ -1144,16 +1140,9 @@
     // ---- Ajouter un texte pour UN élève ----
     function ouvrirAjout() {
       dateClasse = null;
-      var el = fEleve.value, cl = el ? classeDe(el) : fClasse.value;
-      var optEleves = eleves.filter(function(e) { return !cl || e.classe === cl; })
-        .sort(function(a, b) { return affNom(a.nomComplet).localeCompare(affNom(b.nomComplet), 'fr', { sensitivity: 'base' }); })
-        .map(function(e) {
-          return '<option value="' + esc(e.nomComplet) + '"' + (e.nomComplet === el ? ' selected' : '') + '>' + esc(affNom(e.nomComplet)) + ' · ' + esc(libClasse(e.classe)) + '</option>';
-        }).join('');
       var bouton = function(n, contenu, titre) { return '<button type="button" class="app-note nt-' + n + '" data-n="' + n + '" aria-pressed="false" title="' + titre + '" onclick="choisirNote(this)">' + contenu + '</button>'; };
-      ouvrirFenetreAjout('Ajouter un texte',
+      ouvrirFenetreAjout('Ajouter pour ' + affNom(fEleve.value, ' '),
         '<div class="app-gauche">'
-        +   '<label class="app-champ"><span>Élève</span><select id="aEleve" onchange="majAjoutLivret()"><option value="">Choisir un élève</option>' + optEleves + '</select></label>'
         +   '<div class="app-champ app-recherche"><label for="aCherche">Texte</label><input id="aCherche" type="search" autocomplete="off" placeholder="Un mot du titre ou du thème" oninput="chercherTexte()" onkeydown="toucheTexte(event)"><input id="aTexte" type="hidden">'
         +     '<div id="aTrouves" class="ajout-trouves" hidden></div></div>'
         +   '<label class="app-champ" id="aDepuisLab" hidden><span id="aDepuisNom"></span><select id="aDepuis"></select></label>'
@@ -1252,8 +1241,8 @@
     var dateClasse = null;
     function proposerDate(horsLivret) {
       if ((aDateJ.value || aDateM.value) && !dateClasse) return;
-      var c = aEleve.value ? classeDe(aEleve.value) : '', id = aTexte.value;
-      var f = c && id && horsLivret ? fichesDuTexte(c, id).filter(function(e) { return e.eleve !== aEleve.value; }) : [];
+      var c = classeDe(fEleve.value), id = aTexte.value;
+      var f = c && id && horsLivret ? fichesDuTexte(c, id).filter(function(e) { return e.eleve !== fEleve.value; }) : [];
       var e = f.filter(function(x) { return !sansDate(x); })[0] || f[0];
       dateClasse = e ? { iso: new Date(e.date).toISOString(), jour: jourLocal(e.date), sans: !!sansDate(e) } : null;
       poserDate('aDate', e ? dateClasse.jour : '');
@@ -1315,15 +1304,14 @@
         : coran ? 'Chaque sourate est indépendante : la mettre « Validé » ne donne pas la suivante.'
         : 'L\'élève reçoit ce chapitre ; le suivant est donné tout seul dès que vous le mettez « Validé », et tous ceux d\'avant comptent comme validés.';
       if (!cle) return;
-      var et = aEleve.value ? etatLivret(aEleve.value, cle) : { fiches: {}, fait: {} }, premier = aEleve.value && !coran ? premierChapitre(aEleve.value, cle) : null;
+      var et = etatLivret(fEleve.value, cle), premier = coran ? null : premierChapitre(fEleve.value, cle);
       aDepuis.innerHTML = (coran ? '<option value="">—</option>' : '') + chapitresLivret(cle).map(function(t, i) {
         return '<option value="' + esc(t.id) + '"' + (premier === t ? ' selected' : '') + '>' + esc(numChapitre(t, i)) + '. ' + esc(sansNum(t.titre)) + (et.fait[t.id] ? ' (validé)' : et.fiches[t.id] ? ' (déjà donné)' : '') + '</option>';
       }).join('');
     }
 
     function enregistrerAjout() {
-      var nom = aEleve.value, tid = aTexte.value;
-      if (!nom) { erreurAjout('Choisissez un élève.', aEleve); return; }
+      var nom = fEleve.value, tid = aTexte.value;
       if (!tid) { erreurAjout('Choisissez un texte dans la liste.', aCherche); return; }
       if (dateIncomplete('aDate')) return;
       var t = texteParId(tid);
@@ -1368,14 +1356,9 @@
     // ---- Ajouter pour UNE CLASSE : plusieurs textes d'un coup ----
     var choixTextesClasse = [];   // ids dans l'ordre où ils ont été cochés
     function ouvrirAjoutClasse() {
-      var cl = fClasse.value || (fEleve.value ? classeDe(fEleve.value) : '');
       choixTextesClasse = [];
-      var optClasses = classesDisponibles().map(function(c) {
-        return '<option value="' + esc(c) + '"' + (c === cl ? ' selected' : '') + '>' + esc(libClasse(c)) + ' (' + elevesDeClasse(c).length + ' élèves)</option>';
-      }).join('');
-      ouvrirFenetreAjout('Ajouter pour une classe',
+      ouvrirFenetreAjout('Ajouter pour ' + nomClasse(fClasse.value),
         '<div class="app-gauche">'
-        +   '<label class="app-champ"><span>Classe</span><select id="cClasse" onchange="majListeTextesClasse()"><option value="">Choisir une classe</option>' + optClasses + '</select></label>'
         +   champDate('cDate')
         + '</div><div class="app-droite app-large">'
         +   '<label class="app-champ"><span>Textes distribués</span><input id="cRecherche" type="search" autocomplete="off" placeholder="Rechercher un texte" oninput="majListeTextesClasse()"></label>'
@@ -1385,8 +1368,8 @@
     }
 
     function majListeTextesClasse() {
-      var c = cClasse.value, q = enMots(cRecherche.value), tous = textesParTheme();
-      var deja = {}; if (c) lignesClasse(c).forEach(function(e) { deja[e.texteId] = true; });
+      var c = fClasse.value, q = enMots(cRecherche.value), tous = textesParTheme();
+      var deja = {}; lignesClasse(c).forEach(function(e) { deja[e.texteId] = true; });
       var garde = function(faute) { return function(g, t) { return !q || noteRecherche(q, sansNum(t.titre), resteTexte(t, g.theme), faute) > 0; }; }, ok = garde(false);
       if (!tous.some(function(g) { return g.textes.some(function(t) { return ok(g, t); }); })) ok = garde(true);
       cTextes.innerHTML = tous.map(function(g) {
@@ -1410,14 +1393,13 @@
       majResumeClasse();
     }
     function majResumeClasse() {
-      var c = cClasse.value, nbE = c ? elevesDeClasse(c).length : 0, nbT = choixTextesClasse.length;
-      cResume.textContent = nbT + ' texte' + (nbT > 1 ? 's' : '') + (c ? ' × ' + nbE + ' élèves = ' + (nbT * nbE) + ' feuilles' : ' · choisissez une classe');
+      var nbE = elevesDeClasse(fClasse.value).length, nbT = choixTextesClasse.length;
+      cResume.textContent = nbT + ' texte' + (nbT > 1 ? 's' : '') + ' × ' + nbE + ' élèves = ' + (nbT * nbE) + ' feuilles';
     }
     function sansAccents(x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
 
     function enregistrerAjoutClasse() {
-      var c = cClasse.value;
-      if (!c) { erreurAjout('Choisissez une classe.', cClasse); return; }
+      var c = fClasse.value;
       if (!choixTextesClasse.length) { erreurAjout('Cochez au moins un texte.', cRecherche); return; }
       if (dateIncomplete('cDate')) return;
       var noms = elevesDeClasse(c);
@@ -1840,7 +1822,7 @@
       }
       // « a » tout seul, hors d'une case, sans formulaire déjà ouvert (il serait effacé)
       if (String(e.key).toLowerCase() !== 'a' || e.ctrlKey || e.altKey || e.metaKey || e.repeat || !registre.innerHTML) return;
-      if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || document.getElementById('aEleve') || document.getElementById('cClasse')) return;
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || encart.querySelector('dialog')) return;
       e.preventDefault(); ajouter();
     });
     // Filtre choisi à la souris : la liste rend la main au clavier, sinon « a » changerait le choix

@@ -378,7 +378,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
     lignes à cocher, texte modifiable (`{prénom}`, `{n}`, `{classe}`, `{horaires}`), aperçu, envoi ; une classe = un e-mail personnel par famille, ceux qui n'ont rien sont laissés. Rien ne part tout seul ;
   - `registre-impressions.html` = **Suivi des élèves** (absente des menus) :
     filtres classe/élève/texte/niveau/thème, note /20 + appréciation dans le
-    tableau (`majImpression`), bouton à droite **« ＋ Ajouter »** unique, qui s'adapte (`ajouter`) : élève choisi → formulaire pour cet élève, classe seule → formulaire de la classe, rien → élève à choisir ;
+    tableau (`majImpression`), bouton à droite **« ＋ Ajouter »** unique, qui s'adapte (`ajouter`) : élève choisi → formulaire pour cet élève, classe seule → formulaire de la classe (jamais « pour qui ? » dans la fenêtre : le nom est dans son titre), **rien de choisi → pas de bouton, et A ne fait que rappeler de choisir** (demandé) ;
     tous les documents PDF sont dans **une seule carte en bas de la page, « Générer un PDF »** (demandé ; `.suivi-pdf` : élève, classe, tableau affiché). « Ajouter pour un élève » (un texte, note,
     appréciation ; pré-rempli avec l'élève filtré) et « Ajouter pour une classe » (classe, date, plusieurs
     textes cochés par thème avec recherche, « déjà distribué » signalé ; une fiche par élève et par texte,
