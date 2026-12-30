@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612301252', false);
+    xhr.open('GET', '/header.html?v=202612301302', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -64,6 +64,7 @@
             <div><span class="nt-lettre nt-TB">TB</span> <span class="nt-lettre nt-B">B</span> <span class="nt-lettre nt-AB">AB</span> <span class="nt-lettre nt-P">P</span> <span class="nt-lettre nt-I">I</span> texte (lettre)</div>
             <div><span class="nt-nonfini">Nf</span> non fait, ou pas terminé</div>
             <div><span class="nt-rendu">R</span> rendu, pas encore corrigé</div>
+            <div><span class="nt-sansexo">Se</span> sans exercice, rien à rendre</div>
           </div>
         </aside>
       </div>
@@ -98,14 +99,14 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202612301252"></script>
-  <script src="/data-manager.js?v=202612301252"></script>
-  <script src="/mail.js?v=202612301252"></script>
-  <script src="/entete.js?v=202612301252"></script>
-  <script src="/badges.js?v=202612301252"></script>
-  <script src="/qcf.js?v=202612301252"></script>
-  <script src="/impression.js?v=202612301252"></script>
-  <script src="/cartes-textes.js?v=202612301252"></script>
+  <script src="/config.js?v=202612301302"></script>
+  <script src="/data-manager.js?v=202612301302"></script>
+  <script src="/mail.js?v=202612301302"></script>
+  <script src="/entete.js?v=202612301302"></script>
+  <script src="/badges.js?v=202612301302"></script>
+  <script src="/qcf.js?v=202612301302"></script>
+  <script src="/impression.js?v=202612301302"></script>
+  <script src="/cartes-textes.js?v=202612301302"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -123,6 +124,7 @@
     //   Textes      : tout le reste. Mentions TB · B · AB · P · I → comptées par lettre + mention globale (lettre du milieu) ;
     //   Non terminé : Nf (copie reprise sans être finie) → compté à part ; l'élève est invité à la terminer dans son espace
     //   Rendu       : R (mis tout seul quand l'élève envoie son devoir) → en attente de correction, compté nulle part
+    //   Sans exercice : Se (donné à lire, exercices pas imprimés) → reçu, rien à rendre, compté nulle part
     var LETTRES = { TB: 'Très bien', B: 'Bien', AB: 'Assez bien', P: 'Passable', I: 'Insuffisant' };
     var ORDRE_LETTRES = ['TB', 'B', 'AB', 'P', 'I'];
     var COMPETENCES = { Lu: 'Lu', Nl: 'Non lu' };   // anciennes notes : encore affichées, plus comptées, ne se mettent plus
@@ -205,7 +207,8 @@
       var alias = { 'TB': 'TB', 'T B': 'TB', 'TRES BIEN': 'TB', 'B': 'B', 'BIEN': 'B', 'AB': 'AB', 'A B': 'AB', 'ASSEZ BIEN': 'AB', 'P': 'P', 'PASSABLE': 'P', 'I': 'I', 'INSUFFISANT': 'I',
         'C': 'AB', 'AR': 'I', 'A REVOIR': 'I',   // anciens signes
         'LU': 'Lu', 'LUE': 'Lu', 'L': 'Lu',
-        'NL': 'Nl', 'NON LU': 'Nl', 'NON LUE': 'Nl', 'NF': 'Nf', 'NON FAIT': 'Nf', 'NON FAITE': 'Nf', 'NON FINI': 'Nf', 'NON FINIE': 'Nf', 'NON TERMINE': 'Nf', 'NON TERMINEE': 'Nf', 'V': 'V', 'VALIDE': 'V', 'VALIDEE': 'V', 'R': 'R', 'RENDU': 'R', 'RENDUE': 'R' };
+        'NL': 'Nl', 'NON LU': 'Nl', 'NON LUE': 'Nl', 'NF': 'Nf', 'NON FAIT': 'Nf', 'NON FAITE': 'Nf', 'NON FINI': 'Nf', 'NON FINIE': 'Nf', 'NON TERMINE': 'Nf', 'NON TERMINEE': 'Nf', 'V': 'V', 'VALIDE': 'V', 'VALIDEE': 'V', 'R': 'R', 'RENDU': 'R', 'RENDUE': 'R',
+        'SE': 'Se', 'SANS EXERCICE': 'Se', 'SANS EXERCICES': 'Se', 'SANS EXO': 'Se', 'SANS EXOS': 'Se' };
       if (alias[u]) return alias[u];
       if (/^ABS(ENTE?)?$/.test(u)) return '';   // plus de note « Absent » : comme une fiche sans note
       var x = parseFloat(t.replace(',', '.'));
@@ -220,6 +223,7 @@
       if (n === 'Nf') return 'nonfini';
       if (n === 'R') return 'rendu';
       if (n === 'V') return 'valide';
+      if (n === 'Se') return 'sansexo';
       if (/^\d/.test(n)) return 'note';
       return 'autre';
     }
@@ -234,6 +238,7 @@
       if (t === 'nonfini') return '<span class="nt-nonfini">Non terminé</span>';
       if (t === 'valide') return '<span class="ok">Validé</span>';
       if (t === 'rendu') return '<span class="nt-rendu">Rendu</span>';
+      if (t === 'sansexo') return '<span class="nt-sansexo">Sans exercice</span>';
       return esc(n);
     }
     // Évaluations : moyenne des notes chiffrées seulement
@@ -326,7 +331,7 @@
     }
     function libType(info) { return info ? (TYPES[info.type] + ' ' + info.n).trim() : '—'; }
 
-    var LEGENDE_TEXTES = '<b>Textes</b> : TB très bien, B bien, AB assez bien, P passable, I insuffisant (la mention globale est la lettre du milieu de la série) · <b>Non terminé</b> : copie reprise sans être finie, à terminer.</p>';
+    var LEGENDE_TEXTES = '<b>Textes</b> : TB très bien, B bien, AB assez bien, P passable, I insuffisant (la mention globale est la lettre du milieu de la série) · <b>Non terminé</b> : copie reprise sans être finie, à terminer · <b>Sans exercice</b> : texte donné à lire, rien à rendre.</p>';
     var LEGENDE_NOTES = '<p class="note-bas"><b>Évaluations</b> notées sur 20 · ' + LEGENDE_TEXTES;
 
     // ---------------- Code enseignant ----------------
@@ -1024,7 +1029,7 @@
     function enregistrerNote(champ) {
       var tr = champ.closest('tr'), e = trouver(tr.getAttribute('data-id')); if (!e) return;
       var champNote = tr.querySelector('.r-note'), n = normaliserNote(champNote.value);
-      if (typeNote(n) === 'comp' && n !== normaliserNote(e.note)) { champNote.value = normaliserNote(e.note); afficherAvis('« Lu » et « Non lu » ne s\'utilisent plus : une lettre, une note sur 20, Nf ou R.'); return; }
+      if (typeNote(n) === 'comp' && n !== normaliserNote(e.note)) { champNote.value = normaliserNote(e.note); afficherAvis('« Lu » et « Non lu » ne s\'utilisent plus : une lettre, une note sur 20, Nf, R ou Se.'); return; }
       e.appreciation = (tr.querySelector('.r-appr').value || '').trim();
       e.note = champNote.value = n;
       champNote.className = 'r-note ' + (enLivret(e) ? 'r-valide ' : '') + 'nt-' + typeNote(e.note) + ' nt-' + e.note;
@@ -1155,6 +1160,7 @@
         +     ORDRE_LETTRES.map(function(l) { return bouton(l, '<b>' + l + '</b><small>' + LETTRES[l] + '</small>', LETTRES[l]); }).join('')
         +     '<label class="app-sur20"><input id="aNote" autocomplete="off" aria-label="Note sur 20" placeholder="–" oninput="ecrireNote()"><small>sur 20</small></label></div></div>'
         +   '<div class="app-etats">' + bouton('Nf', 'Non fait', 'Pas fait, ou pas terminé : l\'élève le voit dans « À terminer »') + bouton('R', 'Rendu', 'Rendu, pas encore corrigé')
+        +     bouton('Se', 'Sans exercice', 'Texte donné sans ses exercices : l\'élève n\'a rien à rendre')
         +     '<label class="app-revoir" title="Question sans réponse, ou réponse très fausse : à réexpliquer. Se coche en plus du résultat."><input id="aRevoir" type="checkbox">À revoir</label></div>'
         + '</div>', '', 'enregistrerAjout()');
     }
@@ -1401,9 +1407,9 @@
       }
       var note = noteAjout();
       if (['comp', 'autre'].indexOf(typeNote(note)) !== -1) { erreurAjout('Résultat non reconnu : choisissez un bouton, ou écrivez une note sur 20.', aNote); return; }
-      if (t.livret && t.statut !== 'archive' && (!note || note === 'V')) {   // chapitre d'un livret, sans vraie note : à lire, puis à valider
+      if (t.livret && t.statut !== 'archive' && (!note || note === 'V' || note === 'Se')) {   // chapitre d'un livret, sans vraie note : à lire, puis à valider
         if (dejaDonnee(nom, liv, tid)) { alert(affNom(nom, ' ') + ' a déjà « ' + sansNum(t.titre) + ' ».'); return; }
-        var f = Object.assign(ficheChapitre(nom, t, d), { note: note, appreciation: (aAppr.value || '').trim(), revoir: aRevoir.checked ? 'a' : '' });
+        var f = Object.assign(ficheChapitre(nom, t, d), { note: note === 'Se' ? '' : note, appreciation: (aAppr.value || '').trim(), revoir: aRevoir.checked ? 'a' : '' });
         ajouterLignes([f]);
         afficherAvis('Chapitre donné à ' + affNom(nom, ' ') + ' : ' + sansNum(t.titre) + '.');
         suiteLivret(f);
@@ -1426,6 +1432,7 @@
       ouvrirFenetreAjout('Ajouter pour ' + nomClasse(fClasse.value),
         '<div class="app-gauche">'
         +   champDate('cDate')
+        +   '<div class="app-champ"><span>Exercices</span><div class="app-etats app-seul"><label class="app-revoir app-sans" title="Textes imprimés sans leurs exercices : les élèves n\'ont rien à rendre"><input id="cSans" type="checkbox">Sans exercice</label></div></div>'
         + '</div><div class="app-droite app-large">'
         +   '<label class="app-champ"><span>Textes distribués</span><input id="cRecherche" type="search" autocomplete="off" placeholder="Rechercher un texte" oninput="majListeTextesClasse()"></label>'
         +   '<div id="cTextes" class="ajout-textes"></div>'
@@ -1471,7 +1478,7 @@
       var noms = elevesDeClasse(c);
       if (!noms.length) { alert('Aucun élève dans cette classe.'); return; }
       var d = cDate.value ? new Date(cDate.value + 'T12:00:00') : new Date();
-      var sans = !cDate.value, base = Date.now(), n = 0, nouvelles = [];
+      var sans = !cDate.value, base = Date.now(), n = 0, nouvelles = [], cSansCoche = cSans.checked;
       // Une minute d'écart par texte : l'ordre des fiches suit l'ordre où les textes ont été cochés
       choixTextesClasse.forEach(function(tid, k) {
         var t = texteParId(tid), quand = new Date(d.getTime() + k * 60000), dk = quand.toISOString();
@@ -1488,7 +1495,7 @@
           nouvelles.push({
             id: sans ? idSansDate(quand, n++) : 'imp_d_' + base + '_' + (n++), date: dk, compte: 'enseignant', eleve: nom, classe: c,
             texteId: tid, titre: t.titre || '', theme: t.categorie || '', niveau: String(t.niveau == null ? '' : t.niveau),
-            mode: 'complet', note: '', appreciation: ''
+            mode: 'complet', note: cSansCoche ? 'Se' : '', appreciation: ''
           });
         });
       });
@@ -1849,19 +1856,20 @@
     // ---------------- « Ajouter les textes de la classe » : tout ce qu'au moins un autre élève a reçu et pas lui (hors livrets) ----------------
     // Date : la plus ancienne de ce texte dans la classe, une vraie date d'abord (comme proposerDate)
     function textesClasseManquants(el) {
-      var c = classeDe(el), siens = textesRecus(el), par = {}, ordre = [];
+      var c = classeDe(el), siens = textesRecus(el), par = {}, avec = {}, ordre = [];
       if (c) lignesHorsLivret(c).forEach(function(e) {
         var t = texteParId(e.texteId), k = t.id ? cleVersion(t) : e.texteId;
         if (e.eleve === el || siens[k] || siens[e.texteId] || (t.livret && t.statut !== 'archive') || isNaN(new Date(e.date))) return;
+        if (normaliserNote(e.note) !== 'Se') avec[k] = true;
         if (!par[k]) { par[k] = e; ordre.push(k); } else if (sansDate(par[k]) && !sansDate(e)) par[k] = e;
       });
-      return ordre.map(function(k) { return par[k]; });
+      return ordre.map(function(k) { return Object.assign({}, par[k], { note: avec[k] ? '' : 'Se' }); });   // donné sans exercice à toute la classe : à lui aussi
     }
     function ajouterTextesClasse() {
       var el = fEleve.value, maintenant = Date.now(), l = textesClasseManquants(el).map(function(e, i) {
         var d = new Date(e.date);
         return { id: sansDate(e) ? idSansDate(d, i) : 'imp_d_' + maintenant + '_' + i, date: d.toISOString(), compte: 'enseignant', eleve: el, classe: classeDe(el), texteId: String(e.texteId),
-          titre: e.titre || '', theme: e.theme || '', niveau: String(e.niveau == null ? '' : e.niveau), mode: e.mode || 'complet', note: '', appreciation: '' };
+          titre: e.titre || '', theme: e.theme || '', niveau: String(e.niveau == null ? '' : e.niveau), mode: e.mode || 'complet', note: e.note, appreciation: '' };
       });
       if (!l.length) return;
       var envoi = enregistrerLignes(l), n = l.length + (l.length > 1 ? ' textes ajoutés' : ' texte ajouté');
@@ -2090,7 +2098,7 @@
         // Notes
         + '.nt-note{font-weight:700}.nt-lettre{font-family:"Cormorant SC",serif;font-weight:700;letter-spacing:.5px}'
         + '.nt-TB,.nt-B{color:#2d6a4f}.nt-AB,.nt-P{color:#9a7b3c}.nt-I{color:#8a2a1a}'
-        + '.nt-comp{font-family:"Cormorant SC",serif;color:#5a5244}.nt-vide{color:#9a917f}.nt-nonfini{color:#a4502f;font-style:italic}'
+        + '.nt-comp{font-family:"Cormorant SC",serif;color:#5a5244}.nt-vide{color:#9a917f}.nt-nonfini{color:#a4502f;font-style:italic}.nt-sansexo{color:#7a705f;font-style:italic}'
         + 'h2{font-family:"Cormorant SC",serif;font-weight:600;font-size:13pt;letter-spacing:1.5px;margin:7mm 0 2mm;break-after:avoid}h2+.t{margin:0 0 2mm;break-after:avoid}'
         + '.rev{font-size:7.5pt;font-style:normal;color:#a89f8c;white-space:nowrap}.grille{margin-top:4mm}.themes .cbarre{width:30%}'
         // Synthèse : petit tableau

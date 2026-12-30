@@ -11,14 +11,14 @@ var LETTRES = { TB: 'Très bien', B: 'Bien', AB: 'Assez bien', P: 'Passable', I:
 function norm(v) {
   var t = String(v == null ? '' : v).trim(); if (!t) return '';
   var u = t.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[.\s]+/g, ' ').trim();
-  var al = { 'TRES BIEN': 'TB', 'BIEN': 'B', 'ASSEZ BIEN': 'AB', 'PASSABLE': 'P', 'INSUFFISANT': 'I', 'C': 'AB', 'AR': 'I', 'A REVOIR': 'I', 'NON LU': 'NL', 'NON FAIT': 'NF', 'NON FAITE': 'NF', 'NON FINI': 'NF', 'NON FINIE': 'NF', 'NON TERMINE': 'NF', 'NON TERMINEE': 'NF', 'RENDU': 'R', 'RENDUE': 'R', 'VALIDE': 'V', 'VALIDEE': 'V' };
+  var al = { 'TRES BIEN': 'TB', 'BIEN': 'B', 'ASSEZ BIEN': 'AB', 'PASSABLE': 'P', 'INSUFFISANT': 'I', 'C': 'AB', 'AR': 'I', 'A REVOIR': 'I', 'NON LU': 'NL', 'NON FAIT': 'NF', 'NON FAITE': 'NF', 'NON FINI': 'NF', 'NON FINIE': 'NF', 'NON TERMINE': 'NF', 'NON TERMINEE': 'NF', 'RENDU': 'R', 'RENDUE': 'R', 'VALIDE': 'V', 'VALIDEE': 'V', 'SANS EXERCICE': 'SE', 'SANS EXERCICES': 'SE', 'SANS EXO': 'SE', 'SANS EXOS': 'SE' };
   if (/^ABS(ENTE?)?$/.test(u)) return '';   // plus de note « Absent » : comme une fiche sans note
   return al[u] || u.replace('.', ',');
 }
-// Fiche sans note = à faire ; R = rendue, pas encore corrigée ; NF = copie reprise sans être finie, à terminer
-function etat(note) {   // ok · revoir · arendre · rendu · terminer
+// Fiche sans note = à faire ; R = rendue, pas encore corrigée ; NF = copie reprise sans être finie, à terminer ; SE = donnée sans exercice, rien à rendre
+function etat(note) {   // ok · revoir · arendre · rendu · terminer · sans
   var n = norm(note);
-  if (!n) return 'arendre'; if (n === 'R') return 'rendu'; if (n === 'V') return 'ok'; if (n === 'NF') return 'terminer';
+  if (!n) return 'arendre'; if (n === 'R') return 'rendu'; if (n === 'V') return 'ok'; if (n === 'NF') return 'terminer'; if (n === 'SE') return 'sans';
   if (LETTRES[n]) return n === 'I' ? 'revoir' : 'ok';
   if (COMP[n]) return n === 'LU' ? 'ok' : 'revoir';
   var x = parseFloat(n.replace(',', '.'));
@@ -34,13 +34,13 @@ function graphique(fiches) {
   fiches.forEach(function(e) {
     var d = new Date(e.date); if (isNaN(d)) return;
     var k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-    if (!mois[k]) { mois[k] = { ok: 0, revoir: 0, attente: 0 }; ordre.push(k); }
+    if (!mois[k]) { mois[k] = { ok: 0, revoir: 0, attente: 0, sans: 0 }; ordre.push(k); }
     mois[k][groupe(e.note)]++;
   });
   ordre.sort();
-  var max = Math.max.apply(null, ordre.map(function(k) { var m = mois[k]; return m.ok + m.revoir + m.attente; }));
+  var max = Math.max.apply(null, ordre.map(function(k) { var m = mois[k]; return m.ok + m.revoir + m.attente + m.sans; }));
   var W = 860, H = 260, bas = 220, haut = 20, lb = Math.min(70, (W - 60) / ordre.length - 14);
-  var couleurs = { ok: '#2d6a4f', revoir: '#f2d3cb', attente: '#e3cf9f' };
+  var couleurs = { ok: '#2d6a4f', revoir: '#f2d3cb', attente: '#e3cf9f', sans: '#cfc9bc' };
   var svg = '<svg class="graph" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">';
   for (var g = 0; g <= max; g += Math.max(1, Math.ceil(max / 4))) {
     var yg = bas - (bas - haut) * g / max;
@@ -50,12 +50,12 @@ function graphique(fiches) {
   var cumul = 0, points = [];
   ordre.forEach(function(k, i) {
     var m = mois[k], x = 50 + pas * i + (pas - lb) / 2, y = bas;
-    ['ok', 'revoir', 'attente'].forEach(function(c) {
+    ['ok', 'revoir', 'attente', 'sans'].forEach(function(c) {
       if (!m[c]) return;
       var h = (bas - haut) * m[c] / max; y -= h;
-      svg += '<rect x="' + x + '" y="' + y + '" width="' + lb + '" height="' + h + '" fill="' + couleurs[c] + '"><title>' + m[c] + ' ' + { ok: 'réussi', revoir: 'à revoir', attente: 'en attente' }[c] + '</title></rect>';
+      svg += '<rect x="' + x + '" y="' + y + '" width="' + lb + '" height="' + h + '" fill="' + couleurs[c] + '"><title>' + m[c] + ' ' + { ok: 'réussi', revoir: 'à revoir', attente: 'en attente', sans: 'sans exercice' }[c] + '</title></rect>';
     });
-    var total = m.ok + m.revoir + m.attente;
+    var total = m.ok + m.revoir + m.attente + m.sans;
     svg += '<text x="' + (x + lb / 2) + '" y="' + (y - 6) + '" text-anchor="middle" font-size="14" font-family="EB Garamond" fill="#1a1712">' + total + '</text>';
     var nom = new Date(k + '-15').toLocaleDateString('fr-FR', { month: 'short' });
     svg += '<text x="' + (x + lb / 2) + '" y="' + (bas + 20) + '" text-anchor="middle" font-size="13" fill="#7a705f">' + nom + '</text>';
@@ -145,7 +145,7 @@ var AIDE = (function() {
     calendrier: ['Mon calendrier', 'Mes textes et mes notes, jour par jour.',
       ['Ce que je vois, où appuyer', '<div class="mini-cal"><div class="cal-tete">' + ici(1, '<button>←</button>') + 'décembre 2026' + '<button>→</button></div><div class="cal"><small>l</small><small>m</small><small>m</small><small>j</small><small>v</small><small>s</small><small>d</small><span>7</span><button class="ici" data-n="2">8<i><b class="pt pt-ok"></b><b class="pt pt-revoir"></b></i></button><span>9</span><button>10<i><b class="pt pt-arendre"></b></i></button><span>11</span><span class="auj ici" data-n="3">12</span><span>13</span></div></div>',
         ['Les flèches changent de mois.', 'Chaque point est un texte, au jour où il m\'a été donné. Je clique sur le jour : les textes, les résultats et le mot du maître s\'affichent. Il y a 4 points au plus par jour, mais tous les textes s\'ouvrent.', 'Le jour entouré, c\'est aujourd\'hui.']],
-      ['Les couleurs des points', pt('ok') + 'réussi : TB, B, AB, P, chapitre validé, ou 10 et plus<br>' + pt('revoir') + 'à revoir : I, ou moins de 10<br>' + pt('arendre') + 'à faire ou à préparer<br>' + pt('rendu') + 'rendu, le maître va corriger<br>' + pt('terminer') + 'à terminer']],
+      ['Les couleurs des points', pt('ok') + 'réussi : TB, B, AB, P, chapitre validé, ou 10 et plus<br>' + pt('revoir') + 'à revoir : I, ou moins de 10<br>' + pt('arendre') + 'à faire ou à préparer<br>' + pt('rendu') + 'rendu, le maître va corriger<br>' + pt('terminer') + 'à terminer<br>' + pt('sans') + 'sans exercice : à lire, rien à rendre']],
     chiffres: ['En chiffres', 'Un résumé de mon travail depuis le début. Les chapitres de livret ne sont pas comptés dans les textes.',
       ['Ce que veut dire chaque chiffre', '<div class="tuiles">' + [['11', 'textes travaillés'], ['8', 'textes réussis'], ['13,5<small>/20</small>', 'moyenne des évaluations'], ['2', 'thèmes abordés'], ['1', 'livret'], ['1', 'à terminer']].map(function(t, i) { return '<div class="tuile"><div class="val">' + ici(i + 1, t[0]) + '</div><div class="lib">' + t[1] + '</div></div>'; }).join('') + '</div>',
         ['Tous les textes que j\'ai reçus.', 'Ceux que j\'ai réussis : TB, B, AB, P, ou 10 et plus.', 'La moyenne de mes notes sur 20 seulement. Un tiret : pas encore de note.', 'Le nombre de thèmes différents.', 'Le nombre de livrets que je suis.', 'Mes copies à finir.']]],
@@ -154,10 +154,10 @@ var AIDE = (function() {
         ['À droite, en vert : mes messages.', 'À gauche : les réponses du maître. « Nouveau » : je ne l\'avais pas encore lue.', 'J\'écris mon message ici.', 'Je clique sur <strong>Envoyer</strong>.']]],
     bulletin: ['Mon bulletin de suivi', 'Où j\'en suis dans chaque thème.',
       ['Ce que je vois', '<div class="b-theme"><div class="b-nom">Fiqh</div><div class="b-nb">' + ici(1, '<b>8</b> textes sur 12') + ' · ' + ici(2, 'moyenne <b>13,5/20</b>') + '</div>' + ici(3, '<div class="piste"><span class="c-ok" style="width:42%"></span><span class="c-revoir" style="width:8%"></span><span class="c-attente" style="width:17%"></span></div>', 1) + '<ul class="b-appr"><li>' + ici(4, 'Bon travail') + '</li></ul></div>',
-        ['J\'ai reçu 8 textes, sur les 12 qui existent dans ce thème.', 'La moyenne de mes notes sur 20 dans ce thème, si j\'en ai.', 'La barre représente tous les textes du thème : ' + carre('c-ok') + 'réussis, ' + carre('c-revoir') + 'à revoir, ' + carre('c-attente') + 'en attente (à faire, à terminer ou à corriger), ' + carre('c-reste') + 'pas encore reçus.', 'Les 3 derniers mots du maître dans ce thème.']]],
+        ['J\'ai reçu 8 textes, sur les 12 qui existent dans ce thème.', 'La moyenne de mes notes sur 20 dans ce thème, si j\'en ai.', 'La barre représente tous les textes du thème : ' + carre('c-ok') + 'réussis, ' + carre('c-revoir') + 'à revoir, ' + carre('c-attente') + 'en attente (à faire, à terminer ou à corriger), ' + carre('c-sans') + 'sans exercice, ' + carre('c-reste') + 'pas encore reçus.', 'Les 3 derniers mots du maître dans ce thème.']]],
     temps: ['Mes textes au fil du temps', 'Combien de textes et de chapitres j\'ai reçus chaque mois.',
       ['Ce que je vois', '<div class="mini-graph">' + graphique(['2026-10-05|TB', '2026-10-12|B', '2026-10-19|I', '2026-11-02|TB', '2026-11-09|TB', '2026-11-16|AB', '2026-11-23|I', '2026-11-30|'].map(function(x) { x = x.split('|'); return { date: x[0], note: x[1] }; })) + '<span class="ici" data-n="1" style="left:73.2%;top:0"></span><span class="ici" data-n="2" style="left:73.2%;top:60%"></span></div>',
-        ['Le chiffre au-dessus : ce que j\'ai reçu dans le mois. Ici, 5 en novembre.', 'La barre est découpée : ' + carre('c-ok') + 'réussis, ' + carre('c-revoir') + 'à revoir, ' + carre('c-attente') + 'en attente (à faire, à terminer ou à corriger).']],
+        ['Le chiffre au-dessus : ce que j\'ai reçu dans le mois. Ici, 5 en novembre.', 'La barre est découpée : ' + carre('c-ok') + 'réussis, ' + carre('c-revoir') + 'à revoir, ' + carre('c-attente') + 'en attente (à faire, à terminer ou à corriger), ' + carre('c-sans') + 'sans exercice.']],
       ['Tout garder', '<div class="mini-centre">' + ici(1, btn('Tout enregistrer en PDF')) + '</div>', ['Ce bouton, tout en bas de la page, enregistre mon espace en PDF.']]]
   };
 })();

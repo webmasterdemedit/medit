@@ -17,7 +17,7 @@ function mesuresBadges(lignes, depuis) {
       var t = String(x.l.note == null ? '' : x.l.note).trim(), u = t.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.\s]+/g, ' ').trim();
       if (/^vu/.test(x.l.revoir || '') || /\[\s*revu[^\]]*\]\s*$/i.test(x.l.appreciation || '')) m.revus++;
       if (/^(NF|NON (FAITE?|FINIE?|TERMINEE?))$/.test(u)) { m.nf++; suite = 0; return; }
-      if (!u || /^(ABS|ABSENTE?|NL|NON LUE?|V|VALIDEE?)$/.test(u)) return;   // sans note, ou chapitre de livret validé
+      if (!u || /^(ABS|ABSENTE?|NL|NON LUE?|V|VALIDEE?|SE|SANS EXOS?|SANS EXERCICES?)$/.test(u)) return;   // sans note, sans exercice, ou chapitre de livret validé
       m.faits++; suite++; m.serie = Math.max(m.serie, suite);
       if (/^(TB|T B|TRES BIEN)$/.test(u)) m.tb++;
       if (/^\d+([.,]\d+)?$/.test(t)) ev.push(Math.min(20, parseFloat(t.replace(',', '.'))));

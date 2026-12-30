@@ -6,13 +6,13 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — qiraat.fr</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/config.js?v=202612301252"></script>
-  <script src="/session.js?v=202612301252"></script>
-  <script src="/data-manager.js?v=202612301252"></script>
-  <script src="/badges.js?v=202612301252"></script>
-  <script src="/espace-aide.js?v=202612301252"></script>
-  <script src="/entete.js?v=202612301252"></script>
-  <link rel="stylesheet" href="/espace.css?v=202612301252">
+  <script src="/config.js?v=202612301302"></script>
+  <script src="/session.js?v=202612301302"></script>
+  <script src="/data-manager.js?v=202612301302"></script>
+  <script src="/badges.js?v=202612301302"></script>
+  <script src="/espace-aide.js?v=202612301302"></script>
+  <script src="/entete.js?v=202612301302"></script>
+  <link rel="stylesheet" href="/espace.css?v=202612301302">
 </head>
 <body>
 
@@ -109,7 +109,7 @@
           <section class="cadre">
             <div class="cadre-titre" data-aide="calendrier">Mon calendrier</div>
             <div id="calendrier"></div>
-            <div class="legende"><span><i class="pt pt-ok"></i>réussi</span><span><i class="pt pt-revoir"></i>à revoir</span><span><i class="pt pt-arendre"></i>à faire, à préparer</span><span><i class="pt pt-rendu"></i>rendu</span><span><i class="pt pt-terminer"></i>à terminer</span></div>
+            <div class="legende"><span><i class="pt pt-ok"></i>réussi</span><span><i class="pt pt-revoir"></i>à revoir</span><span><i class="pt pt-arendre"></i>à faire, à préparer</span><span><i class="pt pt-rendu"></i>rendu</span><span><i class="pt pt-terminer"></i>à terminer</span><span><i class="pt pt-sans"></i>sans exercice</span></div>
           </section>
           <section class="cadre">
             <div class="cadre-titre" data-aide="chiffres">En chiffres</div>
@@ -130,7 +130,7 @@
       <section class="cadre large">
         <div class="cadre-titre" data-aide="bulletin">Mon bulletin de suivi <span class="compte">thème par thème</span></div>
         <div class="bulletin" id="themes"></div>
-        <div class="legende"><span><i class="c-ok"></i>réussi</span><span><i class="c-revoir"></i>à revoir</span><span><i class="c-attente"></i>en attente</span></div>
+        <div class="legende"><span><i class="c-ok"></i>réussi</span><span><i class="c-revoir"></i>à revoir</span><span><i class="c-attente"></i>en attente</span><span><i class="c-sans"></i>sans exercice</span></div>
       </section>
 
       <section class="cadre large">
@@ -158,7 +158,7 @@
 
     function libNote(note) {
       var n = norm(note);
-      if (!n) return 'À faire'; if (n === 'R') return 'Rendu'; if (n === 'V') return 'Validé'; if (n === 'NF') return 'Non terminé';
+      if (!n) return 'À faire'; if (n === 'R') return 'Rendu'; if (n === 'V') return 'Validé'; if (n === 'NF') return 'Non terminé'; if (n === 'SE') return 'Sans exercice';
       if (LETTRES[n]) return LETTRES[n];
       if (COMP[n]) return COMP[n];
       return n + ' / 20';
@@ -715,8 +715,8 @@
       $('mesLivrets').innerHTML = livrets.map(blocLivret).join('');
       afficherBadges(livrets);
       poserCouvertures();
-      // Notes sur 20 = évaluations, dans leur cadre ; tout le reste (lettres, à rendre…) = textes
-      var evals = fiches.filter(function(e) { return typeNote(e.note) === 'Évaluation'; }), textes = fiches.filter(function(e) { return typeNote(e.note) !== 'Évaluation'; });
+      // Notes sur 20 = évaluations, dans leur cadre ; tout le reste (lettres, à rendre…) = textes ; donné sans exercice : aucun résultat, il est dans le classeur et le calendrier
+      var evals = fiches.filter(function(e) { return typeNote(e.note) === 'Évaluation'; }), textes = fiches.filter(function(e) { return typeNote(e.note) !== 'Évaluation' && etat(e.note) !== 'sans'; });
       $('cadreEvals').hidden = !evals.length;
       $('moyEvals').innerHTML = moy == null ? '' : 'moyenne <b>' + fmtMoy(moy) + ' / 20</b> · ' + evals.length + ' note' + (evals.length > 1 ? 's' : '');
       $('evals').innerHTML = tableauFiches(evals);
@@ -767,9 +767,9 @@
       var noms = Object.keys(parTheme).sort(trierThemes);
       if (!noms.length) return '<p class="vide">Pas encore de thème.</p>';
       return noms.map(function(k) {
-        var t = parTheme[k], ids = Object.keys(t), total = Math.max(tot[k] || 0, ids.length), c = { ok: 0, revoir: 0, attente: 0 };
+        var t = parTheme[k], ids = Object.keys(t), total = Math.max(tot[k] || 0, ids.length), c = { ok: 0, revoir: 0, attente: 0, sans: 0 };
         ids.forEach(function(id) { c[t[id]]++; });
-        var seg = ['ok', 'revoir', 'attente'].map(function(x) { return c[x] ? '<span class="c-' + x + '" style="width:' + (c[x] / total * 100) + '%"></span>' : ''; }).join('');
+        var seg = ['ok', 'revoir', 'attente', 'sans'].map(function(x) { return c[x] ? '<span class="c-' + x + '" style="width:' + (c[x] / total * 100) + '%"></span>' : ''; }).join('');
         var ev = []; fiches.forEach(function(e) { if (cle(e) === k && typeNote(e.note) === 'Évaluation') ev.push(parseFloat(norm(e.note).replace(',', '.'))); });
         var apprs = fiches.filter(function(e) { return cle(e) === k && e.appreciation; }).slice(-3).map(function(e) { return '<li>' + esc(e.appreciation) + '</li>'; }).join('');
         return '<div class="b-theme"><div class="b-nom">' + nomTheme(k) + '</div><div class="b-nb"><b>' + ids.length + '</b> texte' + (ids.length > 1 ? 's' : '') + ' sur ' + total
