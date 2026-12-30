@@ -175,5 +175,5 @@
     }
   }
 
-  window.CartesTextes = { carte: carte, remplirVignettes: remplirVignettes, compterExercices: compterExercices };
+  window.CartesTextes = { carte: carte, remplirVignettes: remplirVignettes, arabiser: arabiserDoc, compterExercices: compterExercices };
 })();

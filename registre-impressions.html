@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612301242', false);
+    xhr.open('GET', '/header.html?v=202612301252', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -98,13 +98,14 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202612301242"></script>
-  <script src="/data-manager.js?v=202612301242"></script>
-  <script src="/mail.js?v=202612301242"></script>
-  <script src="/entete.js?v=202612301242"></script>
-  <script src="/badges.js?v=202612301242"></script>
-  <script src="/qcf.js?v=202612301242"></script>
-  <script src="/impression.js?v=202612301242"></script>
+  <script src="/config.js?v=202612301252"></script>
+  <script src="/data-manager.js?v=202612301252"></script>
+  <script src="/mail.js?v=202612301252"></script>
+  <script src="/entete.js?v=202612301252"></script>
+  <script src="/badges.js?v=202612301252"></script>
+  <script src="/qcf.js?v=202612301252"></script>
+  <script src="/impression.js?v=202612301252"></script>
+  <script src="/cartes-textes.js?v=202612301252"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -1143,9 +1144,9 @@
       var bouton = function(n, contenu, titre) { return '<button type="button" class="app-note nt-' + n + '" data-n="' + n + '" aria-pressed="false" title="' + titre + '" onclick="choisirNote(this)">' + contenu + '</button>'; };
       ouvrirFenetreAjout('Ajouter pour ' + affNom(fEleve.value, ' '),
         '<div class="app-gauche">'
-        +   '<div class="app-champ app-recherche"><label for="aCherche">Texte</label><input id="aCherche" type="search" autocomplete="off" placeholder="Un mot du titre ou du thème" oninput="chercherTexte()" onkeydown="toucheTexte(event)"><input id="aTexte" type="hidden">'
+        +   '<div class="app-champ app-recherche"><label for="aCherche">Texte</label><input id="aCherche" type="search" autocomplete="off" placeholder="Un mot du titre ou du thème" oninput="chercherTexte()" onkeydown="toucheTexte(event)"><input id="aTexte" type="hidden"><span id="aOeil" class="oeil" data-champ="aTexte" aria-label="Voir le texte" hidden></span>'
         +     '<div id="aTrouves" class="ajout-trouves" hidden></div></div>'
-        +   '<label class="app-champ" id="aDepuisLab" hidden><span id="aDepuisNom"></span><select id="aDepuis"></select></label>'
+        +   '<label class="app-champ" id="aDepuisLab" hidden><span id="aDepuisNom"></span><select id="aDepuis"></select><span class="oeil" data-champ="aDepuis" aria-label="Voir le chapitre"></span></label>'
         +   '<p class="app-info" id="aInfoLivret" hidden></p>'
         +   champDate('aDate') + '<p class="app-info" id="aDateInfo"></p>'
         +   '<label class="app-champ" data-texte><span>Appréciation</span><input id="aAppr" autocomplete="off" placeholder="Facultative"></label>'
@@ -1157,6 +1158,70 @@
         +     '<label class="app-revoir" title="Question sans réponse, ou réponse très fausse : à réexpliquer. Se coche en plus du résultat."><input id="aRevoir" type="checkbox">À revoir</label></div>'
         + '</div>', '', 'enregistrerAjout()');
     }
+
+    // ---- Œil : voir un texte avant de le choisir ----
+    // Rien n'est préparé d'avance : le texte n'est mis en page (celle de l'impression) que si la souris s'arrête sur un œil, un seul à la fois.
+    var apercu = { minuteur: 0, ligne: null, id: '' };
+    function oeil(id) { return '<span class="oeil" data-oeil="' + esc(id) + '" aria-label="Voir le texte"></span>'; }
+    function fermerApercu() {
+      clearTimeout(apercu.minuteur); apercu.ligne = null;
+      var p = encart.querySelector('.apercu'); if (p && p.matches(':popover-open')) p.hidePopover();
+    }
+    function ouvrirApercu(o) {
+      var t = texteParId(o.dataset.oeil || document.getElementById(o.dataset.champ).value); if (!t.id) return;
+      var p = encart.querySelector('.apercu'), l = o.closest('.ajout-trouve, .ajout-texte, .app-champ'), r = l.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+      if (!p) { p = document.createElement('div'); p.className = 'apercu'; p.popover = 'manual'; encart.firstChild.appendChild(p); apercu.id = ''; }
+      apercu.ligne = l;
+      // À côté de la ligne, du côté le plus large ; écran étroit : dessous, ou dessus
+      var droite = W - r.right >= r.left, place = Math.max(W - r.right, r.left) - 20, large = Math.min(place, 640), dessous = H - r.bottom >= r.top;
+      if (place >= 400) Object.assign(p.style, { width: large + 'px', height: Math.min(H - 24, 860) + 'px', left: (droite ? r.right + 8 : r.left - 8 - large) + 'px', top: Math.max(12, (H - 860) / 2) + 'px' });
+      else { large = Math.min(W - 16, 640); var haut = Math.max(H - r.bottom, r.top) - 14; Object.assign(p.style, { width: large + 'px', height: haut + 'px', left: Math.max(8, r.right - large) + 'px', top: (dessous ? r.bottom + 6 : 8) + 'px' }); }
+      if (!p.matches(':popover-open')) p.showPopover();
+      if (apercu.id === String(t.id) + large) return;   // déjà dessiné
+      apercu.id = String(t.id) + large; p.innerHTML = '<p class="suivi-vide">Chargement…</p>';
+      dessinerApercu(p, t, large, apercu.id);
+    }
+    function dessinerApercu(p, t, large, id) {
+      var courant = function() { return apercu.id === id && p.isConnected; };
+      (t.contenu ? Promise.resolve(t) : DataManager.getTexteAsync(t.id).then(function(x) { return Object.assign({}, t, x); })).then(function(t) {
+        if (/^\s*pdf:/i.test(t.contenu)) { if (courant()) p.innerHTML = '<p class="suivi-vide">Ce texte est un PDF : il s\'ouvre depuis sa page.</p>'; return; }
+        var attente = /img\s*:/i.test(t.contenu) ? chargerImagesTheme(t.categorie).catch(function() { return {}; }) : Promise.resolve({}), complet = false;
+        attente.then(function() { complet = true; });
+        var dessiner = function(images) {
+          if (!courant()) return;
+          var haut = p.scrollTop, k = large / 794, f = document.createElement('iframe'), boite = document.createElement('div');
+          f.tabIndex = -1; f.title = 'Aperçu du texte'; f.style.transform = 'scale(' + k + ')'; boite.appendChild(f); p.replaceChildren(boite);
+          var d = f.contentDocument, taille = function() { if (f.isConnected && d.body) { var h = d.body.scrollHeight; f.style.height = h + 'px'; boite.style.height = h * k + 'px'; } };
+          d.open(); d.write(genererImpression(t, t.contenu || '', images || {}, '', 'complet', { retournerHtml: true })
+            .replace('</head>', '<style>html,body{height:auto !important;overflow:hidden !important}body{padding:40px 46px !important}</style></head>')); d.close();
+          CartesTextes.arabiser(d); taille(); p.scrollTop = haut;
+          f.contentWindow.addEventListener('load', taille); d.fonts.ready.then(taille); d.fonts.addEventListener('loadingdone', taille);
+        };
+        // Images lentes : le texte d'abord, les images dès qu'elles arrivent
+        return Promise.all([Promise.race([attente, new Promise(function(ok) { setTimeout(ok, 500); })]), qcfChargerVersets(JSON.stringify(t))]).then(function(r) {
+          var sans = !complet; dessiner(r[0]); if (sans) attente.then(dessiner);
+        });
+      }).catch(function(e) { console.error('Aperçu :', e); if (courant()) { apercu.id = ''; p.innerHTML = '<p class="suivi-vide">Le texte n\'a pas pu être affiché.</p>'; } });
+    }
+    encart.addEventListener('pointerover', function(e) {
+      if (e.pointerType === 'touch') return;
+      var o = e.target.closest('.oeil'), dans = apercu.ligne && (apercu.ligne.contains(e.target) || e.target.closest('.apercu'));
+      if (!o && !apercu.ligne && !apercu.minuteur) return;
+      clearTimeout(apercu.minuteur); apercu.minuteur = 0;
+      if (dans) return;
+      if (o) apercu.minuteur = setTimeout(function() { ouvrirApercu(o); }, 130);
+      else if (apercu.ligne) apercu.minuteur = setTimeout(fermerApercu, 350);
+    });
+    // Un toucher (ou un clic) sur l'œil ouvre et ferme, sans choisir le texte
+    encart.addEventListener('click', function(e) {
+      var o = e.target.closest('.oeil'), l = apercu.ligne;
+      if (e.target.closest('.apercu')) return;
+      if (o) { e.preventDefault(); e.stopPropagation(); }
+      if (o && l && l.contains(o) && matchMedia('(hover: hover)').matches) return;   // à la souris : déjà ouvert par le survol
+      fermerApercu();
+      if (o && !(l && l.contains(o))) ouvrirApercu(o);
+    }, true);
+    encart.addEventListener('input', fermerApercu);
 
     // Recherche d'un texte en écrivant : chaque mot peut être n'importe où (titre, livret, thème, mots-clés), sans accents ni apostrophes.
     // Rien trouvé : une faute par mot est acceptée. note : 0 = pas trouvé, plus grand = meilleur
@@ -1197,7 +1262,7 @@
       trouves.sort(function(a, b) { return b.n - a.n; });
       aTrouves.innerHTML = trouves.slice(0, 60).map(function(x, i) {
         return '<button type="button" tabindex="-1" class="ajout-trouve' + (i ? '' : ' choisi') + '" data-id="' + esc(x.id) + '" onclick="choisirTexte(this)">'
-          + '<span>' + esc(x.titre) + '</span> <span class="ajout-niv">' + esc(x.infos) + '</span></button>';
+          + '<span>' + esc(x.titre) + '</span> <span class="ajout-niv">' + esc(x.infos) + '</span>' + (x.id.indexOf('livret:') ? oeil(x.id) : '') + '</button>';
       }).join('') + (trouves.length > 60 ? '<p class="suivi-vide">… et ' + (trouves.length - 60) + ' autres : ajoutez un mot.</p>' : '')
         || '<p class="suivi-vide">Aucun texte trouvé.</p>';
       aTrouves.scrollTop = 0;
@@ -1298,6 +1363,7 @@
       var seul = !cle && !sourate && aTexte.value ? texteParId(aTexte.value) : {}, chapitre = seul.livret && seul.statut !== 'archive';   // chapitre d'un livret choisi seul
       encart.querySelectorAll('[data-texte]').forEach(function(l) { l.hidden = !!cle || !!sourate; });
       proposerDate(!cle && !sourate && !chapitre);
+      aOeil.hidden = !aTexte.value || !!cle;
       aDepuisLab.hidden = !cle; aInfoLivret.hidden = !cle && !sourate && !chapitre;
       aDepuisNom.textContent = coran ? 'Sourate' : 'À partir du chapitre';
       aInfoLivret.textContent = chapitre ? 'Chapitre du livret « ' + seul.livret + ' » : sans note, il va dans « À préparer » (En cours, puis Validé). Avec une note, il va dans le relevé.'
@@ -1381,7 +1447,7 @@
           var id = String(t.id), coche = choixTextesClasse.indexOf(id) !== -1;
           return '<label class="ajout-texte' + (deja[id] ? ' deja' : '') + '"><input type="checkbox" value="' + esc(id) + '"' + (coche ? ' checked' : '')
             + ' onchange="cocherTexteClasse(this)"> ' + esc(sansNum(t.titre)) + (t.niveau !== '' && t.niveau != null ? ' <span class="ajout-niv">niv. ' + esc(t.niveau) + '</span>' : '')
-            + (deja[id] ? ' <span class="ajout-deja">déjà distribué</span>' : '') + '</label>';
+            + (deja[id] ? ' <span class="ajout-deja">déjà distribué</span>' : '') + oeil(id) + '</label>';
         }).join('') + '</div>';
       }).join('') || '<p class="suivi-vide">Aucun texte trouvé.</p>';
       majResumeClasse();
