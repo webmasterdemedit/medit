@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612301109', false);
+    xhr.open('GET', '/header.html?v=202612301124', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -43,44 +43,20 @@
           <div class="registre-compte" id="compte"></div>
           <div id="registre"><div class="k-vide"><h2>Chargement…</h2></div></div>
 
-          <!-- Documents PDF, sous le tableau -->
-          <div class="suivi-pdf">
-            <div id="pdfEleve" class="suivi-pdf-groupe">
-              <div class="suivi-outils-titre" id="titreEleve"></div>
-              <button class="k-btn" onclick="releveDeNotes()" title="Toutes les pages ci-dessous, une signature à la fin">Relevé de notes</button>
-              <button class="k-btn" onclick="releveDeNotes('Évaluations')">Évaluations</button>
-              <button class="k-btn" onclick="releveDeNotes('Mes textes')">Mes textes</button>
-              <button class="k-btn" onclick="releveDeNotes('Suivi des livrets')">Suivi des livrets</button>
-              <button class="k-btn" onclick="releveDeNotes('Progression par thème')">Progression par thème</button>
-              <button class="k-btn" onclick="releveDeNotes('Textes non reçus')">Textes non reçus</button>
-              <button class="k-btn" id="btnAFaire" onclick="ouvrirAFaire()" title="Les textes reçus par sa classe et pas par lui, à imprimer à son nom"></button>
-              <span id="pdfLivretsEleve"></span>
-            </div>
-            <div id="pdfClasse" class="suivi-pdf-groupe">
-              <div class="suivi-outils-titre" id="titreClasse"></div>
-              <button class="k-btn" onclick="bilanClasse()">Bilan de classe</button>
-              <span id="pdfLivretsClasse"></span>
-            </div>
-            <div class="suivi-pdf-groupe">
-              <div class="suivi-outils-titre">Documents PDF · ce qui est affiché</div>
-              <button class="k-btn" onclick="tableauPdf()">Tableau ci-dessus</button>
-            </div>
-          </div>
         </div>
 
         <!-- Boutons à droite, au besoin -->
         <aside class="suivi-outils">
-          <button class="k-btn msg-btn" onclick="ouvrirMessages()">Messages <span class="msg-badge" id="msgBadge" hidden></span></button>
-          <button class="k-btn msg-btn" id="btnEmails" onclick="ouvrirEmails()" title="Choisir quoi envoyer à une famille ou à une classe">E-mails</button>
-          <button class="k-btn msg-btn" onclick="ouvrirDevoirs()">Devoirs rendus <span class="msg-badge" id="dvBadge" hidden></span></button>
-          <button class="k-btn msg-btn" onclick="ouvrirConnexions()">Connexions <span class="msg-badge cx-ligne" id="cxBadge" title="En ligne maintenant" hidden></span></button>
           <button class="k-btn" id="btnAjouter" onclick="ajouter()" title="Raccourci : touche A">＋ Ajouter</button>
           <div id="outilsEleve" class="suivi-outils-eleve">
             <button class="k-btn" id="btnTextesClasse" onclick="ajouterTextesClasse()" title="Tous les textes donnés à au moins un autre élève de sa classe et qu'il n'a pas, à leur date la plus ancienne, sans note" hidden></button>
             <button class="k-btn" onclick="ouvrirMessages(fEleve.value)">Message à la famille</button>
             <button class="k-btn" onclick="afficherProgression()">Progression (aperçu)</button>
           </div>
-          <div class="suivi-astuce" id="astuceEleve">Choisissez une classe ou un élève : le bouton Ajouter s'y adapte et leurs documents PDF apparaissent sous le tableau.</div>
+          <button class="k-btn msg-btn" onclick="ouvrirMessages()">Messages <span class="msg-badge" id="msgBadge" hidden></span></button>
+          <button class="k-btn msg-btn" id="btnEmails" onclick="ouvrirEmails()" title="Choisir quoi envoyer à une famille ou à une classe">E-mails</button>
+          <button class="k-btn msg-btn" onclick="ouvrirDevoirs()">Devoirs rendus <span class="msg-badge" id="dvBadge" hidden></span></button>
+          <button class="k-btn msg-btn" onclick="ouvrirConnexions()">Connexions <span class="msg-badge cx-ligne" id="cxBadge" title="En ligne maintenant" hidden></span></button>
           <a class="k-btn" href="/courriers.html">Courriers aux parents</a>
           <div class="suivi-legende">
             <div><b>15</b> évaluation (moyenne sur 20)</div>
@@ -90,19 +66,44 @@
           </div>
         </aside>
       </div>
+
+      <!-- Tous les documents PDF, en bas de la page -->
+      <section class="suivi-pdf">
+        <h2>Générer un PDF</h2>
+        <p class="suivi-astuce" id="astuceEleve">Choisissez une classe ou un élève en haut de la page : ses documents apparaissent ici.</p>
+        <div id="pdfEleve" class="suivi-pdf-groupe">
+          <div class="suivi-outils-titre" id="titreEleve"></div>
+          <button class="k-btn" onclick="releveDeNotes()" title="Toutes les pages ci-dessous, une signature à la fin">Relevé de notes</button>
+          <button class="k-btn" onclick="releveDeNotes('Évaluations')">Évaluations</button>
+          <button class="k-btn" onclick="releveDeNotes('Mes textes')">Mes textes</button>
+          <button class="k-btn" onclick="releveDeNotes('Suivi des livrets')">Suivi des livrets</button>
+          <button class="k-btn" onclick="releveDeNotes('Progression par thème')">Progression par thème</button>
+          <button class="k-btn" onclick="releveDeNotes('Textes non reçus')">Textes non reçus</button>
+          <button class="k-btn" id="btnAFaire" onclick="ouvrirAFaire()" title="Les textes reçus par sa classe et pas par lui, à imprimer à son nom"></button>
+          <span id="pdfLivretsEleve"></span>
+        </div>
+        <div id="pdfClasse" class="suivi-pdf-groupe">
+          <div class="suivi-outils-titre" id="titreClasse"></div>
+          <button class="k-btn" onclick="bilanClasse()">Bilan de classe</button>
+          <span id="pdfLivretsClasse"></span>
+        </div>
+        <div class="suivi-pdf-groupe">
+          <div class="suivi-outils-titre">Ce qui est affiché</div>
+          <button class="k-btn" onclick="tableauPdf()">Tableau ci-dessus</button>
+        </div>
+      </section>
     </div>
   </div>
 
-  <script src="/config.js?v=202612301109"></script>
-  <script src="/data-manager.js?v=202612301109"></script>
-  <script src="/mail.js?v=202612301109"></script>
-  <script src="/entete.js?v=202612301109"></script>
-  <script src="/qcf.js?v=202612301109"></script>
-  <script src="/impression.js?v=202612301109"></script>
+  <script src="/config.js?v=202612301124"></script>
+  <script src="/data-manager.js?v=202612301124"></script>
+  <script src="/mail.js?v=202612301124"></script>
+  <script src="/entete.js?v=202612301124"></script>
+  <script src="/qcf.js?v=202612301124"></script>
+  <script src="/impression.js?v=202612301124"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
-    var MODES = { complet: 'Texte et exercices', exercices: 'Exercices', rappel: 'Texte seul', autre: 'Autre' };
 
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function sansNum(t) { return String(t || '').replace(/^\s*\d+(?:\.\d+)?\s+/, '').trim(); }
@@ -514,7 +515,7 @@
     function liensDevoir(ficheId) { return DEVOIRS.filter(function(v) { return v.ficheId === ficheId; }).map(function(v) { return ' ' + liensFichiers(v); }).join(''); }
     function ouvrirDevoirs(rafraichi) {
       var l = devoirsACorriger();
-      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">devoirs à corriger<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div><div id="dvListe">'
+      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">Devoirs à corriger<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div><div id="dvListe">'
         + (l.length ? l.map(function(v) {
           var e = v.ficheId && trouver(v.ficheId);
           return '<div class="dv-ligne" data-id="' + esc(v.id) + '"><div class="dv-info"><b>' + esc(affNom(v.eleve, ' ')) + '</b> · ' + esc(libClasse(classeDe(v.eleve) || v.classe)) + ' · ' + esc(dateFr(v.date))
@@ -592,7 +593,7 @@
             + (x.l.length ? quandVisite(x.l[0]) : '<i class="cx-jamais">jamais connecté</i>') + '</td><td>' + depuis(x.l, 7) + '</td><td>' + depuis(x.l, 30) + '</td></tr>';
         }).join('') + '</table>';
       }
-      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">connexions à l\'espace élève<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
+      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">Connexions à l\'espace élève<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
         + '<div id="cxZone" data-eleve="' + esc(eleve) + '">' + corps + '</div></div>';
       if (!rafraichi) { window.scrollTo({ top: 0, behavior: 'smooth' }); chargerConnexions(); }
     }
@@ -644,7 +645,7 @@
           appelEcole('marquerLus', { eleve: eleve }).catch(function() {});
         }
       }
-      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">messages des familles<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
+      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">Messages des familles<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
         + '<div class="msg-corps"><div class="msg-liste">' + gauche + '</div><div class="msg-droite">' + droite + '</div></div></div>';
       var f = document.getElementById('msgFil'); if (f) f.scrollTop = f.scrollHeight;
       if (!rafraichi) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -739,7 +740,7 @@
       var cl = Object.keys(eleves.reduce(function(o, e) { if (e.classe) o[e.classe] = 1; return o; }, {})).sort(function(a, b) { return a.localeCompare(b, 'fr', { numeric: true }); });
       var opt = function(v, t) { return '<option value="' + esc(v) + '"' + (v === qui ? ' selected' : '') + '>' + esc(t) + '</option>'; };
       ML = { k: k || 'rendre', decoches: {}, exclus: {}, ids: {} };
-      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">e-mails aux familles<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
+      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">E-mails aux familles<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
         + '<div class="ml-corps"><div class="ml-gauche"><label class="ml-champ">À <select id="mlQui" onchange="ML.decoches={};ML.exclus={};majEmails()"><option value="">Choisir…</option>'
         + '<optgroup label="Une classe">' + cl.map(function(c) { return opt('c:' + c, libClasse(c)); }).join('') + opt('*', 'Tous les élèves') + '</optgroup>'
         + '<optgroup label="Un élève">' + eleves.slice().sort(function(a, b) { return affNom(a.nomComplet).localeCompare(affNom(b.nomComplet), 'fr'); }).map(function(e) { return opt('e:' + e.nomComplet, affNom(e.nomComplet)); }).join('') + '</optgroup></select></label>'
@@ -937,7 +938,7 @@
       outilsEleve.style.display = el ? 'flex' : 'none';
       pdfEleve.style.display = el ? 'flex' : 'none';
       pdfClasse.style.display = clSel ? 'flex' : 'none';
-      titreClasse.textContent = clSel ? 'Documents PDF · ' + nomClasse(clSel).replace(/^la c/, 'C') : '';
+      titreClasse.textContent = clSel ? nomClasse(clSel).replace(/^la c/, 'C') : '';
       btnAjouter.textContent = '＋ Ajouter pour ' + (el ? affNom(el, ' ') : clSel ? nomClasse(clSel) : 'un élève');
       astuceEleve.style.display = (el || clSel) ? 'none' : 'block';
       // Un PDF par livret de l'élève, un par livret de la classe
@@ -949,7 +950,7 @@
       btnTextesClasse.hidden = !nbClasse;
       btnTextesClasse.textContent = 'Ajouter les textes de la classe (' + nbClasse + ')';
       btnAFaire.textContent = 'À faire' + (nbAFaire ? ' (' + nbAFaire + ')' : '');
-      titreEleve.textContent = el ? 'Documents PDF · ' + affNom(el, ' ') : '';
+      titreEleve.textContent = el ? affNom(el, ' ') : '';
       if (!liste.length) {
         registre.innerHTML = '<div class="k-vide"><span class="icone">◈</span><h2>Aucune impression</h2>'
           + '<p>Imprimez un texte (mode enseignant) ou ajoutez-en une avec le bouton à droite.</p></div>';
@@ -1125,13 +1126,7 @@
       erreurAjout('Écrivez le jour et le mois, ou laissez la date vide pour aujourd\'hui.', c[1].value ? c[2] : c[1]); return true;
     }
 
-    // Ce qui a été imprimé : trois boutons, la valeur est dans le champ caché #id
-    function champMode(id) {
-      return '<div class="app-champ"' + (id === 'aMode' ? ' data-texte' : '') + '><span>Imprimé</span><div class="app-segment"><input id="' + id + '" type="hidden" value="complet">'
-        + ['complet', 'exercices', 'rappel'].map(function(m, i) { return '<button type="button" data-m="' + m + '" class="' + (i ? '' : 'actif') + '" aria-pressed="' + !i + '" onclick="choisirMode(this)">' + MODES[m] + '</button>'; }).join('') + '</div></div>';
-    }
     function activer(boutons, garder) { boutons.forEach(function(b) { var oui = garder(b); b.classList.toggle('actif', oui); b.setAttribute('aria-pressed', oui); }); }
-    function choisirMode(b) { b.parentNode.firstChild.value = b.dataset.m; activer(b.parentNode.querySelectorAll('button'), function(x) { return x === b; }); }
 
     // Résultat : un seul bouton (lettre, non fait, rendu) ou une note sur 20 ; écrire « tb » dans la case allume aussi le bouton
     function boutonsNote() { return encart.querySelectorAll('.app-note'); }
@@ -1160,7 +1155,6 @@
         +   '<label class="app-champ" id="aDepuisLab" hidden><span id="aDepuisNom"></span><select id="aDepuis"></select></label>'
         +   '<p class="app-info" id="aInfoLivret" hidden></p>'
         +   champDate('aDate') + '<p class="app-info" id="aDateInfo"></p>'
-        +   champMode('aMode')
         +   '<label class="app-champ" data-texte><span>Appréciation</span><input id="aAppr" autocomplete="off" placeholder="Facultative"></label>'
         + '</div>'
         + '<div class="app-droite" data-texte><div class="app-champ"><span>Résultat</span><div class="app-lettres">'
@@ -1361,7 +1355,7 @@
       var envoi = ajouterLignes([{
         id: sans ? idSansDate(d) : 'imp_d_' + Date.now(), date: d.toISOString(), compte: 'enseignant', eleve: nom, classe: classeDe(nom),
         texteId: tid, titre: t.titre || '', theme: t.categorie || '', niveau: String(t.niveau == null ? '' : t.niveau),
-        mode: aMode.value, note: note, appreciation: (aAppr.value || '').trim(), revoir: aRevoir.checked ? 'a' : ''
+        mode: 'complet', note: note, appreciation: (aAppr.value || '').trim(), revoir: aRevoir.checked ? 'a' : ''
       }]);
       afficherAvis('Texte ajouté pour ' + affNom(nom, ' ') + '.');
       if (!sans) daterFiches(classeDe(nom), [tid], envoi);
@@ -1378,7 +1372,7 @@
       ouvrirFenetreAjout('Ajouter pour une classe',
         '<div class="app-gauche">'
         +   '<label class="app-champ"><span>Classe</span><select id="cClasse" onchange="majListeTextesClasse()"><option value="">Choisir une classe</option>' + optClasses + '</select></label>'
-        +   champDate('cDate') + champMode('cMode')
+        +   champDate('cDate')
         + '</div><div class="app-droite app-large">'
         +   '<label class="app-champ"><span>Textes distribués</span><input id="cRecherche" type="search" autocomplete="off" placeholder="Rechercher un texte" oninput="majListeTextesClasse()"></label>'
         +   '<div id="cTextes" class="ajout-textes"></div>'
@@ -1442,7 +1436,7 @@
           nouvelles.push({
             id: sans ? idSansDate(quand, n++) : 'imp_d_' + base + '_' + (n++), date: dk, compte: 'enseignant', eleve: nom, classe: c,
             texteId: tid, titre: t.titre || '', theme: t.categorie || '', niveau: String(t.niveau == null ? '' : t.niveau),
-            mode: cMode.value, note: '', appreciation: ''
+            mode: 'complet', note: '', appreciation: ''
           });
         });
       });
@@ -1612,7 +1606,7 @@
           + '<span class="prog-chiffres">' + p.faits + ' / ' + p.total + ' texte' + (p.total > 1 ? 's' : '') + ' · éval. ' + fmtMoyenne(p.moyenne)
           + (bl.mention ? ' · mention ' + bl.mention : '') + '</span></div>';
       }).join('');
-      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">progression de ' + esc(affNom(el, ' '))
+      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">Progression de ' + esc(affNom(el, ' '))
         + '<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
         + (lignesHtml ? lignesHtml + LEGENDE_BARRE : '<p class="suivi-vide">Aucun texte pour cet élève.</p>') + '</div>';
     }
@@ -1652,7 +1646,7 @@
     // ---------------- « À faire » : les fiches non reçues d'un élève, imprimées d'un coup à son nom ----------------
     function ouvrirAFaire() {
       var el = fEleve.value, manq = manquantesClasse(classeDe(el)).parEleve[el] || [];
-      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">à faire · ' + esc(affNom(el, ' '))
+      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">À faire · ' + esc(affNom(el, ' '))
         + '<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
         + (!manq.length ? '<p class="suivi-vide">Rien à rattraper : tous les textes donnés à sa classe ont été reçus.</p>'
           : '<div id="fTextes" class="ajout-textes">' + manq.map(function(f) {

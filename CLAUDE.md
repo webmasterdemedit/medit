@@ -379,7 +379,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   - `registre-impressions.html` = **Suivi des élèves** (absente des menus) :
     filtres classe/élève/texte/niveau/thème, note /20 + appréciation dans le
     tableau (`majImpression`), bouton à droite **« ＋ Ajouter »** unique, qui s'adapte (`ajouter`) : élève choisi → formulaire pour cet élève, classe seule → formulaire de la classe, rien → élève à choisir ;
-    tous les boutons de documents PDF sont **sous le tableau** (`.suivi-pdf` : élève, classe, tableau affiché). « Ajouter pour un élève » (un texte, note,
+    tous les documents PDF sont dans **une seule carte en bas de la page, « Générer un PDF »** (demandé ; `.suivi-pdf` : élève, classe, tableau affiché). « Ajouter pour un élève » (un texte, note,
     appréciation ; pré-rempli avec l'élève filtré) et « Ajouter pour une classe » (classe, date, plusieurs
     textes cochés par thème avec recherche, « déjà distribué » signalé ; une fiche par élève et par texte,
     une minute d'écart par texte dans l'ordre coché), tableau en PDF ;
@@ -391,7 +391,8 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
     **« À revoir »** (demandé : question sans réponse ou réponse très fausse) : case dans l'ajout pour un élève, dans les devoirs rendus et dans le tableau (`caseRevoir`) ; bouton « Revu ? » une fois expliqué à l'élève → « revu ✓ » (clic = annuler) ;
     « à revoir : n » au-dessus du tableau = ne montrer qu'elles (`voirSeules`). Très discret dans les PDF (`marqueRevoir`, `.rev`). Rangé à la fin de l'appréciation dans le Sheet, `[à revoir]` / `[revu le JJ/MM/AAAA]` (`lireRevoir`, `versSheet` ; Code.gs inchangé). Espace élève (demandé) : cadre « À revoir ensemble » (`afficherARevoir`, disparaît une fois « revu »), petite mention dans le relevé et le calendrier.
     `manquantesClasse` : fiche donnée à d'autres de la classe mais pas à lui (pas de ligne, ou sans note) ; fiche encore sans note chez tous = vient d'être donnée, ne manque qu'à ceux sans ligne ; même texte à un autre niveau = même fiche ; livrets exclus. Raccourci **A** (hors d'une case ; aussi Ctrl+Maj++ ou Alt++) = bouton « Ajouter », curseur sur le texte à choisir ; **Ctrl+Entrée** = enregistrer (ou envoyer le message), **Échap** = fermer le cadre ouvert. Formulaires d'ajout :
-    **Fenêtre « Ajouter »** (demandé ; élève ou classe, `ouvrirFenetreAjout`, `<dialog class="app">`, styles `.app` à la fin de site.css) : façon application (grands boutons, angles ronds, ombre), dans les couleurs de la charte ; le reste de la page garde le style Pléiade.
+    **Fenêtre « Ajouter »** (demandé ; élève ou classe, `ouvrirFenetreAjout`, `<dialog class="app">`, styles `.app` à la fin de site.css) : façon application (grands boutons, angles ronds, ombre), dans les couleurs de la charte. Plus de choix « Imprimé » (retiré, demandé : la colonne Mode reste à `complet`).
+    **Toute la page Suivi est dans ce style** (demandé ; fin de site.css, tout limité par `html[data-page="registre"]`) : fond crème, cartes blanches arrondies (filtres, tableau, boutons, PDF), couleurs `--app-…` ; Messages, E-mails, Devoirs, Connexions, Progression, À faire (`.suivi-encart`) s'ouvrent aussi en fenêtre. Les autres pages du site gardent le style Pléiade.
     À droite, le résultat en un clic : TB B AB P I, note sur 20, **Non fait** (`Nf`), **Rendu** (`R`), et **À revoir** qui se coche en plus ; écrire « tb » dans la case de la note allume le bouton (`noteAjout`). Date = **jour et mois seulement** (`champDate`), année en cours toute seule (l'année d'avant si la date tombe plus de deux mois plus tard), date entière écrite à côté.
     date vide par défaut (vide = aujourd'hui) ; pour un élève, si le texte (hors livret) a déjà été donné dans sa classe, la date la plus ancienne
     (et son heure) est proposée toute seule (`proposerDate`), modifiable, jamais à la place d'une date tapée.
@@ -406,7 +407,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
     Noms d'élèves ramenés au nom exact du Sheet « Élèves » au chargement (`cleNom` : espaces, majuscules,
     accents). Après l'enregistrement d'une note, la ligne seule est mise à jour (pas de redessin du tableau,
     qui effaçait une note en cours de saisie) ; une note gardée dans le navigateur mais absente du Sheet est
-    réaffichée et renvoyée au chargement. Fenêtre < 1180 px : boutons en ligne au-dessus du tableau ;
+    réaffichée et renvoyée au chargement. Fenêtre < 1400 px : boutons en ligne au-dessus du tableau ;
     le tableau défile au lieu de passer sous les boutons.
     **Adresse** : les filtres sont dans l'URL (`?classe=…&eleve=…&texte=…&niveau=…&theme=…`) → F5 ou favori
     redonne la même vue. **Copie gardée** (localStorage `suivi_cache_v1`) : affichage immédiat puis mise à
