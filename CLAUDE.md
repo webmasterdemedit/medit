@@ -452,7 +452,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   cotisation » (`avecTarif`) : décochée, aucune case d'argent ni mention ; cochée, les cases s'ouvrent et la lettre dit
   « nouvelle cotisation de 60 € par mois et par enfant, programme compris ».
   Famille **Espace en ligne** → « Ouverture de l'espace élève » (`feuilleEspace`) : feuille à part, courte, **au nom de Kitab wa Hikmah seul, aucune
-  mention de l'association** (ni en-tête, ni pied de page, ni e-mail) : titre, espace ouvert « dans le cadre de sa souscription au programme », puis une phrase de tarif (`tarifEspace` : 10 €, ou 39 € pour la classe « En ligne », demandé),
+  mention de l'association** (ni en-tête, ni pied de page, ni e-mail) : titre, espace ouvert « dans le cadre de sa souscription au programme », puis une phrase de tarif (`tarifEspace` : 10 €, « déjà compris dans la cotisation de 60 € » = cases Cotisation + Participation ; ou 39 € pour la classe « En ligne », demandé),
   encadré de connexion (adresse courte `qiraat.fr/espace`, prénom, mot de passe = champ `mdp` de getEleves, ou case « Mot de passe » si absent, QR code
   `illustrations/qr-espace.svg`), 10 cadres (`MODE_EMPLOI`, texte de l'auteur où l'élève parle, à tenir à jour avec `AIDE` d'espace-aide.js), messagerie = moyen de communiquer ; une seule page ; e-mail équivalent.
   Réglages retenus (localStorage `courrier_*` : cotisation, participation, période, signature, minutes, dernier modèle).
