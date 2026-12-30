@@ -4,7 +4,7 @@
 
 var CONFIG = {
   // L'URL de ton script Google Apps (À METTRE À JOUR APRÈS DÉPLOIEMENT)
-  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbyBUmNSvBRUGL1R8ZmVoq9nQdBXeyUMPXbHBMfc46m3SD6zWXSaiL5WusQURw_LXX7S/exec',
+  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbzCJ5r-ErdUXwEJ34H3l73lsNKtnOJBS5mkN9r6fgF8ZGHXFnL0TJd9mS8atOkAWUqc/exec',
   
   SITE_NAME: 'Méditations islamiques',
   SITE_URL: 'https://qiraat.fr/',
