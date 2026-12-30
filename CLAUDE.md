@@ -384,13 +384,15 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
     textes cochés par thème avec recherche, « déjà distribué » signalé ; une fiche par élève et par texte,
     une minute d'écart par texte dans l'ordre coché), tableau en PDF ;
     classe choisie : **Bilan de classe** (PDF paysage : une ligne par élève, puis les notes fiche par fiche, 16 par tableau ; l'ancien « Tableau des notes » y est fusionné, demandé) ;
-    élève choisi : **Relevé de notes** : **une partie par page, chacune avec son en-tête** (demandé ; `opts.suite` de `documentPdf`, partie vide = pas de page), **un bouton par partie en plus du bouton général** (`releveDeNotes(titre)`, demandé), **une seule signature, à la fin** (demandé) : **Évaluations** (notes sur 20 : moyenne, moyenne de la classe, **rang**) et **Mes textes** (tout le reste : lettres, Lu, Nl, non terminé, sans note), séparés, demandé,
+    élève choisi : **Relevé de notes** : **une partie par page, chacune avec son en-tête** (demandé ; `opts.suite` de `documentPdf`, partie vide = pas de page), **un bouton par partie en plus du bouton général** (`releveDeNotes(titre)`, demandé), **une seule signature, à la fin** (demandé) : **Évaluations** (notes sur 20 : moyenne, moyenne de la classe, **rang**) et **Mes textes** (tout le reste : lettres, non terminé, sans note), séparés, demandé,
     **suivi des livrets** (`blocLivrets` : une case par chapitre comme dans l'espace, en discret, vert pâle = validé, filet doré = en cours ; à garder, demandé), progression par thème hors livrets, **Textes non reçus** (jamais le mot « fiche » dans ce qui se lit sur le Suivi, ses PDF et l'espace : dire « texte », demandé), et bouton **« À faire (n) »** (`ouvrirAFaire`, `imprimerAFaire`) : les mêmes fiches non reçues, cochées,
     imprimées d'un coup avec nom et classe (`reunirFeuilles` : chaque texte mis en page par impression.js, styles isolés par `@scope`, bande par `@page` nommée ; PDF à imprimer à part). L'impression ajoute ces fiches chez l'élève (`imp_p_`, date du jour, sans note, demandé), sauf s'il a déjà une ligne pour ce texte.
     **« Ajouter les textes de la classe (n) »** (demandé ; élève choisi, `ajouterTextesClasse`) : ajoute d'un clic tous les textes hors livret reçus par au moins un autre élève de sa classe et pas par lui, sans note, à la date la plus ancienne du texte dans la classe.
     **« À revoir »** (demandé : question sans réponse ou réponse très fausse) : case dans l'ajout pour un élève, dans les devoirs rendus et dans le tableau (`caseRevoir`) ; bouton « Revu ? » une fois expliqué à l'élève → « revu ✓ » (clic = annuler) ;
     « à revoir : n » au-dessus du tableau = ne montrer qu'elles (`voirSeules`). Très discret dans les PDF (`marqueRevoir`, `.rev`). Rangé à la fin de l'appréciation dans le Sheet, `[à revoir]` / `[revu le JJ/MM/AAAA]` (`lireRevoir`, `versSheet` ; Code.gs inchangé). Espace élève (demandé) : cadre « À revoir ensemble » (`afficherARevoir`, disparaît une fois « revu »), petite mention dans le relevé et le calendrier.
     `manquantesClasse` : fiche donnée à d'autres de la classe mais pas à lui (pas de ligne, ou sans note) ; fiche encore sans note chez tous = vient d'être donnée, ne manque qu'à ceux sans ligne ; même texte à un autre niveau = même fiche ; livrets exclus. Raccourci **A** (hors d'une case ; aussi Ctrl+Maj++ ou Alt++) = bouton « Ajouter », curseur sur le texte à choisir ; **Ctrl+Entrée** = enregistrer (ou envoyer le message), **Échap** = fermer le cadre ouvert. Formulaires d'ajout :
+    **Fenêtre « Ajouter »** (demandé ; élève ou classe, `ouvrirFenetreAjout`, `<dialog class="app">`, styles `.app` à la fin de site.css) : façon application (grands boutons, angles ronds, ombre), dans les couleurs de la charte ; le reste de la page garde le style Pléiade.
+    À droite, le résultat en un clic : TB B AB P I, note sur 20, **Non fait** (`Nf`), **Rendu** (`R`), et **À revoir** qui se coche en plus ; écrire « tb » dans la case de la note allume le bouton (`noteAjout`). Date = **jour et mois seulement** (`champDate`), année en cours toute seule (l'année d'avant si la date tombe plus de deux mois plus tard), date entière écrite à côté.
     date vide par défaut (vide = aujourd'hui) ; pour un élève, si le texte (hors livret) a déjà été donné dans sa classe, la date la plus ancienne
     (et son heure) est proposée toute seule (`proposerDate`), modifiable, jamais à la place d'une date tapée.
     Choix du texte **en écrivant** (`#aCherche`, `chercherTexte`, `noteRecherche` ; plus de liste déroulante) : mots n'importe où dans le titre, le livret, le thème ou les mots-clés, sans accents
@@ -464,10 +466,10 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   sans connexion → connexion.html ; action `espaceEleve` (Code.gs) qui ne renvoie que les fiches de cet élève.
   **Même style que l'accueil** (bande verte fixe à gauche « qiraat.fr » seul, cadres à filet fin,
   titres Cormorant SC + ❧, EB Garamond, zoom 1,05 ; plus de Nunito ni d'emoji). Cadres : **Mes notes aux évaluations** (`cadreEvals`, notes sur 20 et leur moyenne, masqué si aucune) et, avant lui, **Mes résultats aux questions des textes** (tout le reste, jamais « Quiz » ni « Exercice » ; séparés, demandé ; synthèse en
-  3 encadrés Lettres/Lu · Non lu/Non terminé ; `tableauFiches` : n° · date · thème · texte · résultat ·
+  2 encadrés Lettres/Non terminé ; `tableauFiches` : n° · date · thème · texte · résultat ·
   appréciation, défile), En chiffres, Messages, **Mon bulletin de suivi**
   (par thème : barre, textes faits / total, moyenne, 3 dernières appréciations), Mes textes au fil du temps (graphique par mois :
-  réussi vert / à revoir rose / en attente doré ; réussi = note ≥ 10, TB/B/AB/P, Lu). Connexion gardée = jeton de session.js (plus de mot de passe dans le navigateur).
+  réussi vert / à revoir rose / en attente doré ; réussi = note ≥ 10, TB/B/AB/P). Connexion gardée = jeton de session.js (plus de mot de passe dans le navigateur).
   Lien « Mon profil » (ordre : Mes informations, Ma classe, Ma formule en bas) : fiche avec Ma formule (colonnes formule/année du parcours/école si présentes, sinon
   école partenaire + ce qui est compris), Ma classe (Structure), Mes informations = toutes les colonnes
   de la ligne Élèves renvoyées dans `profil`, sauf mot de passe et argent (regex `CACHER`). La formule affiche le tarif
@@ -530,8 +532,8 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 
 - Une seule case « Note », reconnue automatiquement, **jamais de conversion** :
   Évaluations = note /20 → moyenne /20 ; **Textes** = tout ce qui n'est pas un chiffre (demandé ; plus de « Exercice », « Lecture » ni « Quiz » comme type) : mentions TB · B · AB · P (passable) · I (insuffisant) (anciens C → AB, AR → I) →
-  compte par lettre + mention globale (lettre du milieu) ; Lu · Nl
-  (comptées à part ; dans les PDF écrites en toutes lettres « Lu », « Non lu », mention globale = la plus fréquente, détail « 2 lu · 1 non lu ») ; fiche sans note = « — », comptée nulle part. **Plus de note « Abs » ni de colonne « Absent »** nulle part (demandé ; une ancienne note Abs est lue comme une case vide).
+  compte par lettre + mention globale (lettre du milieu) ; **plus de « Lu » ni « Nl »** (demandé : ne se mettent plus,
+  plus de colonne nulle part ; les anciennes restent affichées telles quelles, sans être comptées) ; fiche sans note = « — », comptée nulle part. **Plus de note « Abs » ni de colonne « Absent »** nulle part (demandé ; une ancienne note Abs est lue comme une case vide).
 - **`Nf` = copie reprise sans être terminée** (demandé ; plus une lecture : type repris des autres élèves) : colonne « Non terminé » à part dans la synthèse du relevé (avec la moyenne de la classe) et le bilan de classe ; « non terminé : n » au-dessus
   du tableau = ne montrer qu'elles (`voirSeules`). Espace élève : cadre « À terminer » (`afficherATerminer`), « Envoyer ma copie terminée » → devoir d'id `dev_fin_…` : « Rendu » chez l'élève et dans « Devoirs rendus » jusqu'à la nouvelle note (marqué `vu` ; Code.gs inchangé, la note Nf reste d'ici là).
 - Documents d'un élève : sous la moyenne des évaluations, **moyenne de la classe** et **rang** (`rangDansClasse`, sur les évaluations, remis à la demande). Tous les PDF signés : **encadré d'appréciation** juste avant les signatures
@@ -542,12 +544,12 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - PDF (relevé, bilan de classe, tableau) : en-tête
   commun (`entete.js`), année scolaire, fiche avec
   classe + enseignant et correcteur + horaires (Sheet Structure, via getEleves →
-  `classes`), synthèse en 4 colonnes, signatures, pied de page numéroté.
+  `classes`), synthèse en 3 colonnes, signatures, pied de page numéroté.
   Style académique : en-tête centré, filets fins, tableaux à filets (épais en haut/bas), sans fond ni bordure latérale ; couleur seulement pour le programme, l’ornement et les lettres.
 - Feuilles imprimées pour une classe : **prénom** de l'élève (colonne `prenom`).
 - Listes de choix d'élève : « Prénom · NOM », triées par prénom (`nomPrenomPremier`).
 - Colonne **Type** (1re colonne, page et PDF), devinée par la note : chiffre = Évaluation,
-  lettre, Lu, Nl = Texte ; Nf ou vide = type des autres élèves pour ce texte, sans numéro (« — » dans la partie « Mes textes » du relevé).
+  lettre = Texte ; Nf ou vide = type des autres élèves pour ce texte, sans numéro (« — » dans la partie « Mes textes » du relevé).
   Numéroté par élève et par type dans l'ordre chronologique (Texte 1, 2, Évaluation 1…).
   Thème avant le titre ; plus de « Texte et exercices » sous les titres ; dans les PDF, la
   classe n'apparaît que par son nom (« Classe 17 »).

@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612282205', false);
+    xhr.open('GET', '/header.html?v=202612301109', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -85,8 +85,7 @@
           <div class="suivi-legende">
             <div><b>15</b> évaluation (moyenne sur 20)</div>
             <div><span class="nt-lettre nt-TB">TB</span> <span class="nt-lettre nt-B">B</span> <span class="nt-lettre nt-AB">AB</span> <span class="nt-lettre nt-P">P</span> <span class="nt-lettre nt-I">I</span> texte (lettre)</div>
-            <div><span class="nt-comp">Lu</span> <span class="nt-comp">Nl</span> non lu (texte)</div>
-            <div><span class="nt-nonfini">Nf</span> copie reprise, non terminée</div>
+            <div><span class="nt-nonfini">Nf</span> non fait, ou pas terminé</div>
             <div><span class="nt-rendu">R</span> rendu, pas encore corrigé</div>
           </div>
         </aside>
@@ -94,12 +93,12 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202612282205"></script>
-  <script src="/data-manager.js?v=202612282205"></script>
-  <script src="/mail.js?v=202612282205"></script>
-  <script src="/entete.js?v=202612282205"></script>
-  <script src="/qcf.js?v=202612282205"></script>
-  <script src="/impression.js?v=202612282205"></script>
+  <script src="/config.js?v=202612301109"></script>
+  <script src="/data-manager.js?v=202612301109"></script>
+  <script src="/mail.js?v=202612301109"></script>
+  <script src="/entete.js?v=202612301109"></script>
+  <script src="/qcf.js?v=202612301109"></script>
+  <script src="/impression.js?v=202612301109"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -116,12 +115,11 @@
     // Une seule case « Note », reconnue automatiquement. Rien n'est converti :
     //   Évaluations : note sur 20 (15, 12,5)  → moyenne sur 20
     //   Textes      : tout le reste. Mentions TB · B · AB · P · I → comptées par lettre + mention globale (lettre du milieu) ;
-    //                 Lu · Nl (non lu)     → comptés à part
     //   Non terminé : Nf (copie reprise sans être finie) → compté à part ; l'élève est invité à la terminer dans son espace
     //   Rendu       : R (mis tout seul quand l'élève envoie son devoir) → en attente de correction, compté nulle part
     var LETTRES = { TB: 'Très bien', B: 'Bien', AB: 'Assez bien', P: 'Passable', I: 'Insuffisant' };
     var ORDRE_LETTRES = ['TB', 'B', 'AB', 'P', 'I'];
-    var COMPETENCES = { Lu: 'Lu', Nl: 'Non lu' };
+    var COMPETENCES = { Lu: 'Lu', Nl: 'Non lu' };   // anciennes notes : encore affichées, plus comptées, ne se mettent plus
 
     // ---------------- Livrets : un chapitre après l'autre ----------------
     // Livret = dossier rangé dans un thème, jamais le thème lui-même. Le donner = donner son premier chapitre
@@ -252,19 +250,7 @@
       var b = bilanLettres(liste);
       return b.mention ? '<span class="nt-lettre nt-' + b.mention + '">' + b.mention + '</span>' : '—';
     }
-    // Lu, non lu et copies non terminées
-    function resumeCompetences(liste) {
-      var c = { Lu: 0, Nl: 0, Nf: 0 };
-      liste.forEach(function(e) { var n = normaliserNote(e.note); if (c[n] !== undefined) c[n]++; });
-      // Mention globale en toutes lettres : le résultat le plus fréquent
-      // (à égalité : celle du milieu de la série, comme pour les lettres)
-      var ordre = ['Lu', 'Nl'], serie = [];
-      ordre.forEach(function(k, i) { for (var x = 0; x < c[k]; x++) serie.push(i); });
-      var max = Math.max(c.Lu, c.Nl), meilleures = ordre.filter(function(k) { return c[k] === max; });
-      var mention = !serie.length ? '' : meilleures.length === 1 ? meilleures[0] : ordre[serie[Math.floor((serie.length - 1) / 2)]];
-      var detail = ordre.filter(function(k) { return c[k]; }).map(function(k) { return c[k] + ' ' + COMPETENCES[k].toLowerCase(); }).join(' · ');
-      return { texte: mention ? COMPETENCES[mention] : '', detail: detail, nonFinis: c.Nf };
-    }
+    function nonFinis(liste) { return liste.filter(function(e) { return normaliserNote(e.note) === 'Nf'; }).length; }
     // Synthèse en pied de document : petit tableau sobre
     // Rang de l'élève et moyenne de la classe (évaluations)
     function rangDansClasse(el) {
@@ -290,19 +276,18 @@
         ['Moyenne de la classe', r ? fmtMoyenne(r.classe) : '—'],
         ['Rang', r ? '<b>' + r.rang + (r.rang === 1 ? 'er' : 'e') + (r.egal ? ' ex æquo' : '') + '</b> sur ' + r.sur : '—']]);
     }
-    // Textes (avec un élève : le résultat de la classe dessous) : lettres, lu / non lu, non terminé
+    // Textes (avec un élève : le résultat de la classe dessous) : lettres, non terminé
     function colonnesTextes(liste, el) {
-      var b = bilanLettres(liste), rc = resumeCompetences(liste), c = el ? classeDe(el) : '', lc = c ? lignesHorsLivret(c) : [], cc = resumeCompetences(lc);
+      var b = bilanLettres(liste), nf = nonFinis(liste), c = el ? classeDe(el) : '', lc = c ? lignesHorsLivret(c) : [], nfc = nonFinis(lc);
       return [['Textes', (b.mention ? mentionHtml(liste) : '—') + '<div class="t">' + esc(b.texte || 'aucune lettre') + '</div>' + ligneClasse(bilanLettres(lc).mention)],
-        ['Lu · Non lu', (rc.texte ? '<span class="nt-comp">' + esc(rc.texte) + '</span><div class="t">' + esc(rc.detail) + '</div>' : '—') + ligneClasse(esc(cc.texte))],
-        ['Non terminé', nbFiches(rc.nonFinis) + ligneClasse(cc.nonFinis ? (cc.nonFinis / (elevesDeClasse(c).length || 1)).toFixed(1).replace('.', ',') + ' en moyenne' : '')]];
+        ['Non terminé', nbFiches(nf) + ligneClasse(nfc ? (nfc / (elevesDeClasse(c).length || 1)).toFixed(1).replace('.', ',') + ' en moyenne' : '')]];
     }
     // Classe ou tableau affiché : évaluations et textes sur une ligne
     function blocMoyenne(liste) {
       return tableSynthese([['Évaluations', '<b>' + fmtMoyenne(moyenne(liste)) + '</b><div class="t">moyenne des notes sur 20</div>']].concat(colonnesTextes(liste)));
     }
     // ---------------- Type de fiche, deviné par la note ----------------
-    // chiffre → Évaluation · lettre, Lu, Nl → Texte.
+    // chiffre → Évaluation · lettre → Texte.
     // Nf ou vide : on reprend le type donné aux autres élèves pour le même texte.
     var TYPES = { eval: 'Évaluation', texte: 'Texte' };
     var TYPES_COURT = { eval: 'Éval.', texte: 'Texte' };
@@ -335,8 +320,7 @@
     }
     function libType(info) { return info ? (TYPES[info.type] + ' ' + info.n).trim() : '—'; }
 
-    var LEGENDE_TEXTES = '<b>Textes</b> : TB très bien, B bien, AB assez bien, P passable, I insuffisant (la mention globale est la lettre du milieu de la série) ; '
-      + 'Lu, Non lu (la mention globale est la plus fréquente) · <b>Non terminé</b> : copie reprise sans être finie, à terminer.</p>';
+    var LEGENDE_TEXTES = '<b>Textes</b> : TB très bien, B bien, AB assez bien, P passable, I insuffisant (la mention globale est la lettre du milieu de la série) · <b>Non terminé</b> : copie reprise sans être finie, à terminer.</p>';
     var LEGENDE_NOTES = '<p class="note-bas"><b>Évaluations</b> notées sur 20 · ' + LEGENDE_TEXTES;
 
     // ---------------- Code enseignant ----------------
@@ -543,7 +527,7 @@
     function noterDevoir(b) {
       var div = b.closest('.dv-ligne'), v = DEVOIRS.filter(function(x) { return x.id === div.dataset.id; })[0], e = trouver(v.ficheId);
       var note = normaliserNote(div.querySelector('.dv-note').value), appr = div.querySelector('.dv-appr').value.trim(), revoir = div.querySelector('.dv-revoir input').checked ? 'a' : e.revoir === 'a' ? '' : e.revoir;
-      if (!note || note === 'R') { afficherAvis('Écrivez une note.'); div.querySelector('.dv-note').focus(); return; }
+      if (!note || note === 'R' || typeNote(note) === 'comp') { afficherAvis('Écrivez une note.'); div.querySelector('.dv-note').focus(); return; }
       b.disabled = true;
       majOuCreer(Object.assign({}, e, { note: note, appreciation: appr, revoir: revoir })).then(function(d) {
         if (!d || !d.success) throw new Error((d && d.message) || 'réessayez');
@@ -932,11 +916,10 @@
     // ---------------- Tableau ----------------
     function majCompte() {
       var liste = filtrees();
-      var moy = moyenne(liste), bl = bilanLettres(liste), rc = resumeCompetences(liste);
+      var moy = moyenne(liste), bl = bilanLettres(liste);
       compte.innerHTML = liste.length + ' impression' + (liste.length > 1 ? 's' : '')
         + (moy !== null ? ' · évaluations ' + fmtMoyenne(moy) : '')
         + (bl.total ? ' · textes ' + bl.texte + ' (mention ' + bl.mention + ')' : '')
-        + (rc.texte ? ' · ' + rc.texte.toLowerCase() + ' (' + rc.detail + ')' : '')
         + lienSeules(liste, 'nf', 'non terminé') + lienSeules(liste, 'a', 'à revoir');
     }
     // Une ligne enregistrée : on met juste à jour son type (Évaluation, Texte), sans toucher aux autres cases
@@ -1033,9 +1016,10 @@
 
     function enregistrerNote(champ) {
       var tr = champ.closest('tr'), e = trouver(tr.getAttribute('data-id')); if (!e) return;
+      var champNote = tr.querySelector('.r-note'), n = normaliserNote(champNote.value);
+      if (typeNote(n) === 'comp' && n !== normaliserNote(e.note)) { champNote.value = normaliserNote(e.note); afficherAvis('« Lu » et « Non lu » ne s\'utilisent plus : une lettre, une note sur 20, Nf ou R.'); return; }
       e.appreciation = (tr.querySelector('.r-appr').value || '').trim();
-      var champNote = tr.querySelector('.r-note');
-      e.note = champNote.value = normaliserNote(champNote.value);
+      e.note = champNote.value = n;
       champNote.className = 'r-note ' + (enLivret(e) ? 'r-valide ' : '') + 'nt-' + typeNote(e.note) + ' nt-' + e.note;
       tr.classList.add('r-envoi');
       // Copie de ce navigateur à jour aussi (si la fiche n'est pas encore arrivée dans le Sheet)
@@ -1092,15 +1076,73 @@
       eleves.forEach(function(e) { if (e.classe && l.indexOf(e.classe) === -1) l.push(e.classe); });
       return l.sort(function(a, b) { return a.localeCompare(b, 'fr', { numeric: true }); });
     }
-    var OPT_MODES = '<option value="complet">Texte et exercices</option><option value="exercices">Exercices</option><option value="rappel">Texte seul</option>';
-
     // Un seul bouton : élève choisi → pour cet élève ; classe seule → pour cette classe ; rien → un élève à choisir
     function ajouter() {
       if (!fEleve.value && fClasse.value) ouvrirAjoutClasse(); else ouvrirAjout();
-      encart.scrollIntoView({ block: 'nearest' });
+      document.getElementById(document.getElementById('cClasse') ? 'cRecherche' : aEleve.value ? 'aCherche' : 'aEleve').focus();
     }
 
-    // ---- Ajouter une impression pour UN élève ----
+    // Fenêtre « Ajouter » (élève ou classe) : façon application, styles .app dans site.css
+    function ouvrirFenetreAjout(titre, corps, bas, action) {
+      encart.innerHTML = '<dialog class="app" aria-label="' + esc(titre) + '"><div class="app-tete"><h2>' + esc(titre) + '</h2><button type="button" class="app-fermer" aria-label="Fermer" title="Échap" onclick="encart.innerHTML=\'\'">×</button></div>'
+        + '<div class="app-corps">' + corps + '</div><p class="app-erreur" id="appErreur" role="alert"></p>'
+        + '<div class="suivi-encart-actions app-bas">' + bas + '<button type="button" class="bi-ok app-ok" onclick="' + action + '" title="Ctrl + Entrée">Enregistrer</button></div></dialog>';
+      var d = encart.firstChild;
+      d.addEventListener('cancel', function(e) { e.preventDefault(); encart.innerHTML = ''; });
+      d.showModal();
+    }
+    function erreurAjout(texte, champ) { appErreur.textContent = texte; champ.focus(); }
+
+    // Date : jour et mois seulement, l'année en cours est mise toute seule (l'année d'avant si la date tombe plus de deux mois plus tard :
+    // en janvier, « 15 / 12 » = décembre dernier). La vraie valeur (AAAA-MM-JJ) est dans le champ caché #id ; vide = aujourd'hui.
+    function champDate(id) {
+      var c = function(k, nom) { return '<input id="' + id + k + '" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="' + nom + '" aria-label="' + nom + '" oninput="saisirDate(\'' + id + '\', this)" onkeydown="toucheDate(\'' + id + '\', event)">'; };
+      return '<div class="app-champ"><span>Date</span><div class="app-date">' + c('J', 'jour') + '<i>/</i>' + c('M', 'mois') + '<input id="' + id + '" type="hidden"><em id="' + id + 'Dit">aujourd\'hui</em></div></div>';
+    }
+    function champsDate(id) { return ['', 'J', 'M', 'Dit'].map(function(k) { return document.getElementById(id + k); }); }
+    function direDate(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+    function poserDate(id, iso) {
+      var c = champsDate(id), p = iso.split('-');
+      c[0].value = iso; c[1].value = iso ? p[2] : ''; c[2].value = iso ? p[1] : ''; c[3].textContent = iso ? direDate(iso) : 'aujourd\'hui';
+    }
+    function saisirDate(id, champ) {
+      champ.value = champ.value.replace(/\D/g, '');
+      var c = champsDate(id), j = +c[1].value, m = +c[2].value, a = new Date(), d = new Date(a.getFullYear(), m - 1, j, 12);
+      if (d - a > 60 * 86400000) d = new Date(a.getFullYear() - 1, m - 1, j, 12);
+      var bon = j && m && d.getMonth() === m - 1 && d.getDate() === j;
+      c[0].value = bon ? jourLocal(d) : '';
+      c[3].textContent = bon ? direDate(c[0].value) : !c[1].value && !c[2].value ? 'aujourd\'hui' : c[1].value && c[2].value ? 'cette date n\'existe pas' : '';
+      if (id === 'aDate') { dateClasse = null; aDateInfo.textContent = ''; }
+      if (champ === c[1] && (champ.value.length === 2 || j > 3)) { c[2].focus(); c[2].select(); }
+    }
+    function toucheDate(id, e) {
+      var c = champsDate(id);
+      if (e.target === c[1] && c[1].value && /^[\/.\- ]$/.test(e.key)) { e.preventDefault(); c[2].focus(); c[2].select(); }
+      if (e.target === c[2] && !c[2].value && e.key === 'Backspace') { e.preventDefault(); c[1].focus(); }
+    }
+    function dateIncomplete(id) {   // un jour sans mois, ou une date qui n'existe pas
+      var c = champsDate(id); if (c[0].value || (!c[1].value && !c[2].value)) return false;
+      erreurAjout('Écrivez le jour et le mois, ou laissez la date vide pour aujourd\'hui.', c[1].value ? c[2] : c[1]); return true;
+    }
+
+    // Ce qui a été imprimé : trois boutons, la valeur est dans le champ caché #id
+    function champMode(id) {
+      return '<div class="app-champ"' + (id === 'aMode' ? ' data-texte' : '') + '><span>Imprimé</span><div class="app-segment"><input id="' + id + '" type="hidden" value="complet">'
+        + ['complet', 'exercices', 'rappel'].map(function(m, i) { return '<button type="button" data-m="' + m + '" class="' + (i ? '' : 'actif') + '" aria-pressed="' + !i + '" onclick="choisirMode(this)">' + MODES[m] + '</button>'; }).join('') + '</div></div>';
+    }
+    function activer(boutons, garder) { boutons.forEach(function(b) { var oui = garder(b); b.classList.toggle('actif', oui); b.setAttribute('aria-pressed', oui); }); }
+    function choisirMode(b) { b.parentNode.firstChild.value = b.dataset.m; activer(b.parentNode.querySelectorAll('button'), function(x) { return x === b; }); }
+
+    // Résultat : un seul bouton (lettre, non fait, rendu) ou une note sur 20 ; écrire « tb » dans la case allume aussi le bouton
+    function boutonsNote() { return encart.querySelectorAll('.app-note'); }
+    function choisirNote(b) {
+      var oui = !b.classList.contains('actif');
+      aNote.value = ''; appErreur.textContent = ''; activer(boutonsNote(), function(x) { return oui && x === b; });
+    }
+    function ecrireNote() { var n = normaliserNote(aNote.value); appErreur.textContent = ''; activer(boutonsNote(), function(b) { return b.dataset.n === n; }); }
+    function noteAjout() { var b = encart.querySelector('.app-note.actif'); return b ? b.dataset.n : normaliserNote(aNote.value); }
+
+    // ---- Ajouter un texte pour UN élève ----
     function ouvrirAjout() {
       dateClasse = null;
       var el = fEleve.value, cl = el ? classeDe(el) : fClasse.value;
@@ -1109,23 +1151,24 @@
         .map(function(e) {
           return '<option value="' + esc(e.nomComplet) + '"' + (e.nomComplet === el ? ' selected' : '') + '>' + esc(affNom(e.nomComplet)) + ' · ' + esc(libClasse(e.classe)) + '</option>';
         }).join('');
-      encart.innerHTML = '<div class="suivi-encart">'
-        + '<div class="suivi-encart-titre">ajouter une impression pour un élève<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
-        + '<div class="suivi-form">'
-        +   '<label>Élève <select id="aEleve" onchange="majAjoutLivret()"><option value="">—</option>' + optEleves + '</select></label>'
-        +   '<label>Date <input id="aDate" type="date" value="" oninput="dateClasse = null; aDateInfo.textContent = \'\'"></label>'
-        +   '<label class="large">Texte <input id="aCherche" type="search" autocomplete="off" placeholder="Écrivez un ou plusieurs mots du titre ou du thème…" oninput="chercherTexte()" onkeydown="toucheTexte(event)"><input id="aTexte" type="hidden"></label>'
-        +   '<div id="aTrouves" class="ajout-trouves" hidden></div>'
-        +   '<label class="large" id="aDepuisLab" hidden><span id="aDepuisNom"></span> <select id="aDepuis"></select></label>'
-        +   '<label data-texte>Impression <select id="aMode">' + OPT_MODES + '</select></label>'
-        +   '<label data-texte>Note <input id="aNote" placeholder="15, TB, Lu, Nf…"></label>'
-        +   '<label class="large" data-texte>Appréciation <input id="aAppr"></label>'
-        +   '<label class="large coche" data-texte><input id="aRevoir" type="checkbox"> À revoir avec l\'élève (question sans réponse, ou réponse très fausse)</label>'
+      var bouton = function(n, contenu, titre) { return '<button type="button" class="app-note nt-' + n + '" data-n="' + n + '" aria-pressed="false" title="' + titre + '" onclick="choisirNote(this)">' + contenu + '</button>'; };
+      ouvrirFenetreAjout('Ajouter un texte',
+        '<div class="app-gauche">'
+        +   '<label class="app-champ"><span>Élève</span><select id="aEleve" onchange="majAjoutLivret()"><option value="">Choisir un élève</option>' + optEleves + '</select></label>'
+        +   '<div class="app-champ app-recherche"><label for="aCherche">Texte</label><input id="aCherche" type="search" autocomplete="off" placeholder="Un mot du titre ou du thème" oninput="chercherTexte()" onkeydown="toucheTexte(event)"><input id="aTexte" type="hidden">'
+        +     '<div id="aTrouves" class="ajout-trouves" hidden></div></div>'
+        +   '<label class="app-champ" id="aDepuisLab" hidden><span id="aDepuisNom"></span><select id="aDepuis"></select></label>'
+        +   '<p class="app-info" id="aInfoLivret" hidden></p>'
+        +   champDate('aDate') + '<p class="app-info" id="aDateInfo"></p>'
+        +   champMode('aMode')
+        +   '<label class="app-champ" data-texte><span>Appréciation</span><input id="aAppr" autocomplete="off" placeholder="Facultative"></label>'
         + '</div>'
-        + '<p class="suivi-option" id="aDateInfo"></p>'
-        + '<p class="suivi-option" id="aInfoLivret" hidden></p>'
-        + '<div class="suivi-encart-actions"><button class="k-btn bi-ok" onclick="enregistrerAjout()" title="Ctrl + Entrée">Enregistrer</button></div>'
-        + '</div>';
+        + '<div class="app-droite" data-texte><div class="app-champ"><span>Résultat</span><div class="app-lettres">'
+        +     ORDRE_LETTRES.map(function(l) { return bouton(l, '<b>' + l + '</b><small>' + LETTRES[l] + '</small>', LETTRES[l]); }).join('')
+        +     '<label class="app-sur20"><input id="aNote" autocomplete="off" aria-label="Note sur 20" placeholder="–" oninput="ecrireNote()"><small>sur 20</small></label></div></div>'
+        +   '<div class="app-etats">' + bouton('Nf', 'Non fait', 'Pas fait, ou pas terminé : l\'élève le voit dans « À terminer »') + bouton('R', 'Rendu', 'Rendu, pas encore corrigé')
+        +     '<label class="app-revoir" title="Question sans réponse, ou réponse très fausse : à réexpliquer. Se coche en plus du résultat."><input id="aRevoir" type="checkbox">À revoir</label></div>'
+        + '</div>', '', 'enregistrerAjout()');
     }
 
     // Recherche d'un texte en écrivant : chaque mot peut être n'importe où (titre, livret, thème, mots-clés), sans accents ni apostrophes.
@@ -1176,7 +1219,7 @@
       aTexte.value = b.dataset.id; aCherche.value = b.firstChild.textContent;
       aTrouves.hidden = true; aTrouves.innerHTML = '';
       majAjoutLivret();
-      var suite = aNote.closest('label').hidden ? (aDepuisLab.hidden ? aCherche : aDepuis) : aNote; suite.focus();
+      var suite = aNote.closest('[data-texte]').hidden ? (aDepuisLab.hidden ? aCherche : aDepuis) : aNote; suite.focus();
     }
     // Flèches = se déplacer, Entrée = choisir
     function toucheTexte(e) {
@@ -1210,12 +1253,12 @@
     // Une date tapée à la main n'est jamais remplacée. dateClasse = { iso, jour, sans } tant que la date proposée est dans la case.
     var dateClasse = null;
     function proposerDate(horsLivret) {
-      if (aDate.value && !dateClasse) return;
+      if ((aDateJ.value || aDateM.value) && !dateClasse) return;
       var c = aEleve.value ? classeDe(aEleve.value) : '', id = aTexte.value;
       var f = c && id && horsLivret ? fichesDuTexte(c, id).filter(function(e) { return e.eleve !== aEleve.value; }) : [];
       var e = f.filter(function(x) { return !sansDate(x); })[0] || f[0];
       dateClasse = e ? { iso: new Date(e.date).toISOString(), jour: jourLocal(e.date), sans: !!sansDate(e) } : null;
-      aDate.value = e ? dateClasse.jour : '';
+      poserDate('aDate', e ? dateClasse.jour : '');
       aDateInfo.textContent = !e ? '' : dateClasse.sans ? 'Entré sans date dans la classe, le ' + dateFr(e.date, true) + '. Si vous mettez la vraie date, ces textes la prendront aussi.'
         : 'Date reprise de la classe : ce texte y a été donné la première fois le ' + dateFr(e.date, true) + '. Vous pouvez la changer.';
     }
@@ -1282,8 +1325,9 @@
 
     function enregistrerAjout() {
       var nom = aEleve.value, tid = aTexte.value;
-      if (!nom) { aEleve.focus(); return; }
-      if (!tid) { aCherche.focus(); return; }
+      if (!nom) { erreurAjout('Choisissez un élève.', aEleve); return; }
+      if (!tid) { erreurAjout('Choisissez un texte dans la liste.', aCherche); return; }
+      if (dateIncomplete('aDate')) return;
       var t = texteParId(tid);
       // Date reprise de la classe : même heure aussi, pour garder l'ordre des fiches
       var d = dateClasse && aDate.value === dateClasse.jour ? new Date(dateClasse.iso) : aDate.value ? new Date(aDate.value + 'T12:00:00') : new Date();
@@ -1303,7 +1347,8 @@
         afficherAvis('Livret donné à ' + affNom(nom, ' ') + ' : ' + sansNum(ch.titre) + '.');
         return;
       }
-      var note = normaliserNote(aNote.value);
+      var note = noteAjout();
+      if (['comp', 'autre'].indexOf(typeNote(note)) !== -1) { erreurAjout('Résultat non reconnu : choisissez un bouton, ou écrivez une note sur 20.', aNote); return; }
       if (t.livret && t.statut !== 'archive' && (!note || note === 'V')) {   // chapitre d'un livret, sans vraie note : à lire, puis à valider
         if (dejaDonnee(nom, liv, tid)) { alert(affNom(nom, ' ') + ' a déjà « ' + sansNum(t.titre) + ' ».'); return; }
         var f = Object.assign(ficheChapitre(nom, t, d), { note: note, appreciation: (aAppr.value || '').trim(), revoir: aRevoir.checked ? 'a' : '' });
@@ -1318,7 +1363,7 @@
         texteId: tid, titre: t.titre || '', theme: t.categorie || '', niveau: String(t.niveau == null ? '' : t.niveau),
         mode: aMode.value, note: note, appreciation: (aAppr.value || '').trim(), revoir: aRevoir.checked ? 'a' : ''
       }]);
-      afficherAvis('Impression ajoutée pour ' + affNom(nom, ' ') + '.');
+      afficherAvis('Texte ajouté pour ' + affNom(nom, ' ') + '.');
       if (!sans) daterFiches(classeDe(nom), [tid], envoi);
     }
 
@@ -1330,18 +1375,14 @@
       var optClasses = classesDisponibles().map(function(c) {
         return '<option value="' + esc(c) + '"' + (c === cl ? ' selected' : '') + '>' + esc(libClasse(c)) + ' (' + elevesDeClasse(c).length + ' élèves)</option>';
       }).join('');
-      encart.innerHTML = '<div class="suivi-encart">'
-        + '<div class="suivi-encart-titre">ajouter pour une classe<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
-        + '<div class="suivi-form">'
-        +   '<label>Classe <select id="cClasse" onchange="majListeTextesClasse()"><option value="">—</option>' + optClasses + '</select></label>'
-        +   '<label>Date <input id="cDate" type="date" value=""></label>'
-        +   '<label>Impression <select id="cMode">' + OPT_MODES + '</select></label>'
-        +   '<label class="large">Textes distribués <input id="cRecherche" type="search" placeholder="Rechercher un texte…" oninput="majListeTextesClasse()"></label>'
-        + '</div>'
-        + '<div id="cTextes" class="ajout-textes"></div>'
-        + '<div class="suivi-encart-actions ajout-actions"><span id="cResume" class="ajout-resume"></span>'
-        +   '<button class="k-btn bi-ok" onclick="enregistrerAjoutClasse()" title="Ctrl + Entrée">Enregistrer</button></div>'
-        + '</div>';
+      ouvrirFenetreAjout('Ajouter pour une classe',
+        '<div class="app-gauche">'
+        +   '<label class="app-champ"><span>Classe</span><select id="cClasse" onchange="majListeTextesClasse()"><option value="">Choisir une classe</option>' + optClasses + '</select></label>'
+        +   champDate('cDate') + champMode('cMode')
+        + '</div><div class="app-droite app-large">'
+        +   '<label class="app-champ"><span>Textes distribués</span><input id="cRecherche" type="search" autocomplete="off" placeholder="Rechercher un texte" oninput="majListeTextesClasse()"></label>'
+        +   '<div id="cTextes" class="ajout-textes"></div>'
+        + '</div>', '<span id="cResume" class="ajout-resume"></span>', 'enregistrerAjoutClasse()');
       majListeTextesClasse();
     }
 
@@ -1378,8 +1419,9 @@
 
     function enregistrerAjoutClasse() {
       var c = cClasse.value;
-      if (!c) { cClasse.focus(); return; }
-      if (!choixTextesClasse.length) { cRecherche.focus(); return; }
+      if (!c) { erreurAjout('Choisissez une classe.', cClasse); return; }
+      if (!choixTextesClasse.length) { erreurAjout('Cochez au moins un texte.', cRecherche); return; }
+      if (dateIncomplete('cDate')) return;
       var noms = elevesDeClasse(c);
       if (!noms.length) { alert('Aucun élève dans cette classe.'); return; }
       var d = cDate.value ? new Date(cDate.value + 'T12:00:00') : new Date();
@@ -1492,10 +1534,10 @@
       var parEleve = {};
       noms.forEach(function(nom) { parEleve[nom] = toutesC.filter(function(e) { return e.eleve === nom; }); });
       var corps = noms.map(function(nom, i) {
-        var l = parEleve[nom], b = bilanLettres(l), rc = resumeCompetences(l);
+        var l = parEleve[nom], b = bilanLettres(l);
         return '<tr><td class="c">' + (i + 1) + '</td><td><b>' + esc(affNom(nom, ' ')) + '</b></td><td class="n">' + l.length + ' / ' + tx.length + '</td>'
           + '<td class="n">' + fmtMoyenne(moyenne(l)) + '</td><td class="n">' + mentionHtml(l) + (b.texte ? '<div class="t">' + esc(b.texte) + '</div>' : '') + '</td>'
-          + '<td class="n petit">' + esc(rc.texte || '—') + '</td><td class="n">' + (rc.nonFinis || '') + '</td>'
+          + '<td class="n">' + (nonFinis(l) || '') + '</td>'
           + '<td class="d">' + (l.length ? esc(dateFr(l[l.length - 1].date, true)) : '—') + '</td><td class="libre"></td></tr>';
       }).join('');
       var carte = carteTypes(), cpt = {}, grilles = '';
@@ -1519,7 +1561,7 @@
           }).join('') + '</div>';
       }
       documentPdf('Bilan de classe', libClasse(c) + ' - Bilan de classe', ficheClasse(c, periodeDe(toutesC)),
-        '<th>N°</th><th>Élève</th><th>Reçus</th><th>Évaluations</th><th>Textes</th><th>Lu · Non lu</th><th>Non terminé</th><th>Dernier texte</th><th>Observation</th>', corps,
+        '<th>N°</th><th>Élève</th><th>Reçus</th><th>Évaluations</th><th>Textes</th><th>Non terminé</th><th>Dernier texte</th><th>Observation</th>', corps,
         blocMoyenne(toutesC) + '<h2>Notes, texte par texte</h2>' + grilles + LEGENDE_NOTES + SIGNATURES_CLASSE, { paysage: true });
     }
 
@@ -1564,11 +1606,11 @@
     function afficherProgression() {
       var el = fEleve.value, prog = progressionParTheme(lignesEleve());
       var lignesHtml = prog.map(function(p) {
-        var bl = bilanLettres(p.lignes), rc = resumeCompetences(p.lignes).texte;
+        var bl = bilanLettres(p.lignes);
         return '<div class="prog-ligne"><span class="k-theme">' + dieseTheme(themes, p.theme) + esc(p.theme) + '</span>'
           + barreProgression(p)
           + '<span class="prog-chiffres">' + p.faits + ' / ' + p.total + ' texte' + (p.total > 1 ? 's' : '') + ' · éval. ' + fmtMoyenne(p.moyenne)
-          + (bl.mention ? ' · mention ' + bl.mention : '') + (rc ? ' · ' + rc.toLowerCase() : '') + '</span></div>';
+          + (bl.mention ? ' · mention ' + bl.mention : '') + '</span></div>';
       }).join('');
       encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">progression de ' + esc(affNom(el, ' '))
         + '<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
@@ -1741,8 +1783,6 @@
       if (String(e.key).toLowerCase() !== 'a' || e.ctrlKey || e.altKey || e.metaKey || e.repeat || !registre.innerHTML) return;
       if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || document.getElementById('aEleve') || document.getElementById('cClasse')) return;
       e.preventDefault(); ajouter();
-      var suite = document.getElementById(document.getElementById('cClasse') ? 'cRecherche' : aEleve.value ? 'aCherche' : 'aEleve');
-      suite.focus({ preventScroll: true });
     });
     // Filtre choisi à la souris : la liste rend la main au clavier, sinon « a » changerait le choix
     var filtreSouris = false;
@@ -1787,13 +1827,13 @@
       var themesL = progressionParTheme(lignes).map(function(p) {
         return '<tr><td class="th">' + esc(p.theme) + '</td><td class="cbarre">' + barreProgression(p) + '</td><td class="n">' + p.faits + ' / ' + p.total + '</td>'
           + '<td class="n">' + fmtMoy(p.moyenne) + '</td><td class="n">' + fmtMoy(moyenne(lc.filter(function(e) { return cleFiche(e) === p.cle; }))) + '</td>'
-          + '<td class="n">' + mentionHtml(p.lignes) + '</td><td class="n petit">' + esc(resumeCompetences(p.lignes).texte || '—') + '</td></tr>';
+          + '<td class="n">' + mentionHtml(p.lignes) + '</td></tr>';
       }).join('');
       var parties = [
         ['Évaluations', evals.length && tableau(evals) + syntheseEvals(evals, el)],
         ['Mes textes', autres.length && tableau(autres) + tableSynthese(colonnesTextes(autres, el)) + '<p class="note-bas">' + LEGENDE_TEXTES],
         ['Suivi des livrets', livrets && livrets + '<div class="legende-barre"><span><i class="lv-ok"></i> validé</span><span><i class="lv-cours"></i> en cours</span><span><i class="b-piste"></i> à venir</span></div>'],
-        ['Progression par thème', themesL && '<table class="themes"><thead><tr><th>Thème</th><th>Progression</th><th class="n">Reçus</th><th class="n">Éval. /20</th><th class="n">Classe</th><th class="n">Textes</th><th class="n">Lu · Non lu</th></tr></thead><tbody>' + themesL + '</tbody></table>' + LEGENDE_BARRE],
+        ['Progression par thème', themesL && '<table class="themes"><thead><tr><th>Thème</th><th>Progression</th><th class="n">Reçus</th><th class="n">Éval. /20</th><th class="n">Classe</th><th class="n">Textes</th></tr></thead><tbody>' + themesL + '</tbody></table>' + LEGENDE_BARRE],
         ['Textes non reçus', manquantes]
       ].filter(function(p) { return p[1] && (!seule || p[0] === seule); });
       if (!parties.length) { alert(seule ? seule + ' : rien à imprimer pour cet élève.' : 'Aucun texte pour cet élève.'); return; }

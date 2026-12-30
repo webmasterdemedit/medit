@@ -6,12 +6,12 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — qiraat.fr</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/config.js?v=202612282205"></script>
-  <script src="/session.js?v=202612282205"></script>
-  <script src="/data-manager.js?v=202612282205"></script>
-  <script src="/espace-aide.js?v=202612282205"></script>
-  <script src="/entete.js?v=202612282205"></script>
-  <link rel="stylesheet" href="/espace.css?v=202612282205">
+  <script src="/config.js?v=202612301109"></script>
+  <script src="/session.js?v=202612301109"></script>
+  <script src="/data-manager.js?v=202612301109"></script>
+  <script src="/espace-aide.js?v=202612301109"></script>
+  <script src="/entete.js?v=202612301109"></script>
+  <link rel="stylesheet" href="/espace.css?v=202612301109">
 </head>
 <body>
 
@@ -681,7 +681,7 @@
       $('cadreLivrets').hidden = !livrets.length;
       $('mesLivrets').innerHTML = livrets.map(blocLivret).join('');
       poserCouvertures();
-      // Notes sur 20 = évaluations, dans leur cadre ; tout le reste (lettres, Lu, à rendre…) = textes
+      // Notes sur 20 = évaluations, dans leur cadre ; tout le reste (lettres, à rendre…) = textes
       var evals = fiches.filter(function(e) { return typeNote(e.note) === 'Évaluation'; }), textes = fiches.filter(function(e) { return typeNote(e.note) !== 'Évaluation'; });
       $('cadreEvals').hidden = !evals.length;
       $('moyEvals').innerHTML = moy == null ? '' : 'moyenne <b>' + fmtMoy(moy) + ' / 20</b> · ' + evals.length + ' note' + (evals.length > 1 ? 's' : '');
@@ -701,26 +701,24 @@
       }).reverse().join('') + '</tbody></table>';
     }
 
-    // Type deviné par la note (comme le Suivi) : chiffre = Évaluation ; lettre, Lu, Nl = Texte
+    // Type deviné par la note (comme le Suivi) : chiffre = Évaluation ; lettre = Texte
     function typeNote(note) {
       var n = norm(note);
       if (LETTRES[n] || COMP[n]) return 'Texte';
       return /^\d/.test(n) ? 'Évaluation' : n === 'NF' ? 'Non terminé' : '';
     }
-    // Synthèse des textes en 3 encadrés (comme le relevé PDF)
+    // Synthèse des textes en 2 encadrés (comme le relevé PDF)
     function htmlSynthese(fiches) {
-      var ex = [], le = { LU: 0, NL: 0 }, nf = 0;
+      var ex = [], nf = 0;
       fiches.forEach(function(e) {
         var n = norm(e.note), t = typeNote(e.note);
-        if (LETTRES[n]) ex.push(n); else if (COMP[n]) le[n]++; else if (t === 'Non terminé') nf++;
+        if (LETTRES[n]) ex.push(n); else if (t === 'Non terminé') nf++;
       });
       var ordre = ['TB', 'B', 'AB', 'P', 'I'], tri = ex.slice().sort(function(a, b) { return ordre.indexOf(a) - ordre.indexOf(b); });
       var mention = tri.length ? LETTRES[tri[Math.floor((tri.length - 1) / 2)]] : '—';
-      var nbLe = le.LU + le.NL, top = ['LU', 'NL'].sort(function(a, b) { return le[b] - le[a]; })[0];
       var bloc = function(t, v, d) { return '<div><span>' + t + '</span><b>' + v + '</b><small>' + d + '</small></div>'; };
       return '<div class="synthese">'
         + bloc('Lettres', esc(mention), ordre.filter(function(l) { return ex.indexOf(l) !== -1; }).map(function(l) { return ex.filter(function(x) { return x === l; }).length + ' ' + l; }).join(' · ') || 'aucune')
-        + bloc('Lu · Non lu', nbLe ? COMP[top] : '—', nbLe ? ['LU', 'NL'].filter(function(k) { return le[k]; }).map(function(k) { return le[k] + ' ' + COMP[k].toLowerCase(); }).join(' · ') : 'aucun')
         + bloc('Non terminé', nf, 'copie' + (nf > 1 ? 's' : '') + ' à finir')
         + '</div>';
     }
