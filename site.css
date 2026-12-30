@@ -3453,8 +3453,6 @@ textarea:focus { box-shadow: none !important; border-color: var(--or) !important
   .colonne-principale { margin-bottom: 24px; }
 }
 .barre-action-texte { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-width: 0; }
-.partage-social { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; min-width: 0; }
-.partage-social .partage-btn { padding: 6px 8px !important; margin: 0 !important; }
 /* ============================================================
    CARTES.CSS (commun à tout le site)
    ============================================================ */
@@ -4385,10 +4383,6 @@ html[data-page="texte"] .btn-nav-texte {
 html[data-page="texte"] .btn-nav-texte.desactive {
       opacity: .35; pointer-events: none; cursor: default;
     }
-html[data-page="texte"] .partage-social {
-      display: flex; align-items: stretch; gap: 4px;
-      margin-left: auto; flex: 0 1 auto; min-width: 0; max-width: 100%;
-    }
 html[data-page="texte"] .partage-btn {
       display: inline-flex; align-items: center; justify-content: center;
       aspect-ratio: 1 / 1; padding: 0 4px; box-sizing: border-box;
@@ -4399,22 +4393,18 @@ html[data-page="texte"] .partage-btn:hover { opacity: .6; }
 @media (max-width: 900px) {
   html[data-page="texte"] .partage-btn { padding: 0 3px; }
   html[data-page="texte"] .partage-btn svg { width: 15px; height: 15px; }
-  html[data-page="texte"] .partage-social { gap: 3px; }
 }
 @media (max-width: 700px) {
   html[data-page="texte"] .partage-btn { padding: 0 2px; }
   html[data-page="texte"] .partage-btn svg { width: 14px; height: 14px; }
-  html[data-page="texte"] .partage-social { gap: 2px; }
   html[data-page="texte"] .barre-action-texte { gap: 8px; }
 }
 @media (max-width: 560px) {
   html[data-page="texte"] .partage-btn { padding: 0 1px; }
   html[data-page="texte"] .partage-btn svg { width: 13px; height: 13px; }
-  html[data-page="texte"] .partage-social { gap: 1px; }
 }
 @media (max-width: 460px) {
   html[data-page="texte"] .barre-action-texte { flex-wrap: wrap; }
-  html[data-page="texte"] .partage-social { flex-basis: 100%; justify-content: flex-end; }
 }
 /* ============================================================
        EXERCICES SUR LA PAGE (même mise en page que l'impression)
@@ -6464,3 +6454,47 @@ html[data-page="registre"] .prog-chiffres, html[data-page="registre"] .legende-b
 @media (prefers-reduced-motion: reduce) { #encart::before { animation: none !important; } }
 html[data-page="registre"] .btn-sortie { padding: 8px 18px; border: 0; border-radius: 14px !important; background: var(--lect-bg, #fff); color: var(--app-brique); font: 600 17px 'EB Garamond', serif; letter-spacing: 0; box-shadow: 0 3px 14px rgba(26, 23, 18, .08); }
 html[data-page="registre"] .btn-sortie:hover { background: var(--app-brique); color: var(--app-sur); }
+
+/* ---- Fenêtre simple (dialog) : partage.js ; vocabulaire et questions du visiteur ---- */
+.k-popup { margin: auto; width: min(820px, calc(100vw - 24px)); max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); box-sizing: border-box; overflow: auto; overscroll-behavior: contain;
+  padding: 0 34px 30px; border: 1px solid var(--lect-trait, #ddd); background: var(--lect-bg, #fff); color: var(--lect-txt, #1a1712); font-family: 'EB Garamond', serif; box-shadow: 0 20px 70px rgba(26, 23, 18, .28); }
+.k-popup::backdrop { background: rgba(26, 23, 18, .45); }
+.k-popup-tete { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: center; margin: 0 -34px 18px; padding: 16px 60px 12px; background: var(--lect-bg, #fff); border-bottom: .5px solid var(--lect-trait, #ddd); }
+.k-popup-tete h2 { margin: 0; font: 600 25px 'Cormorant SC', serif; letter-spacing: 2px; color: var(--vert-theme, #2d6a4f); }
+.k-popup-x { position: absolute; right: 14px; top: 8px; width: 40px; height: 40px; border: 0; background: none; color: var(--lect-doux, #7a705f); font-size: 30px; line-height: 1; cursor: pointer; }
+.zone-btn-popup { text-align: center; margin: 18px 0; }
+.zone-btn-popup .k-popup { text-align: left; }
+.zone-btn-popup .btn-popup { font-size: 18px; padding: 8px 26px; cursor: pointer; }
+/* Le bouton et la fenêtre portent déjà le nom */
+html[data-page="texte"] .k-popup .vocab-haut .titre-memo, html[data-page="texte"] .k-popup .titre-exercices-site { display: none; }
+html.mode-simple[data-page="texte"] .k-popup .zone-exercices-feuille { margin: 0 !important; padding: 0; }
+.partage { width: min(640px, calc(100vw - 24px)); }
+.pa-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.pa-btns .k-btn { cursor: pointer; }
+.pa-image { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 24px; }
+.pa-image[hidden] { display: none; }
+.pa-image canvas { width: 100%; border: 1px solid var(--lect-trait, #ddd); }
+.pa-image p { margin: 0 0 10px; font-style: italic; }
+.pa-image textarea { width: 100%; height: 170px; box-sizing: border-box; margin-bottom: 12px; padding: 10px; border: 1px solid var(--lect-trait, #ddd); background: transparent; color: inherit; font: 17px/1.45 'EB Garamond', serif; resize: vertical; }
+.pa-dit { min-height: 1.4em; margin-top: 12px; text-align: center; font-style: italic; color: var(--vert-theme, #2d6a4f); }
+
+/* ---- Visiteur : cadre « Faire ces textes avec l'auteur », en bas de chaque page ---- */
+.cadre-inscription { position: relative; z-index: 1; max-width: 640px; margin: 50px auto 10px; padding: 24px 30px 28px; box-sizing: border-box; text-align: center; font-family: 'EB Garamond', serif;
+  border: 1px solid #c9a95c; outline: .5px solid #c9a95c; outline-offset: 4px; color: var(--lect-txt, #1a1712); }
+.ci-orn { color: #9a7b3c; font-size: 22px; line-height: 1; }
+.cadre-inscription h2 { margin: 8px 0 8px; font: 600 28px/1.2 'Cormorant SC', serif; letter-spacing: 1px; color: var(--vert-theme, #2d6a4f); }
+.cadre-inscription p { margin: 0 auto 10px; max-width: 480px; font-size: 18px; line-height: 1.5; }
+.ci-prix { margin-bottom: 16px; font-style: italic; color: #9a7b3c; font-size: 17px; }
+.ci-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.ci-btns a { padding: 7px 24px; border: 1px solid #2d6a4f; color: var(--vert-theme, #2d6a4f); text-decoration: none; font: 600 18px 'Cormorant SC', serif; letter-spacing: 1px; }
+.ci-btns .ci-oui { background: #2d6a4f; color: #fff; }
+.ci-btns .ci-oui:hover { background: #1f4d39; }
+@media print { .cadre-inscription, .zone-btn-popup { display: none; } }
+@media (max-width: 899px) { .cadre-inscription { margin-left: 18px; margin-right: 18px; } }
+@media (max-width: 600px) {
+  .k-popup { padding: 0 16px 24px; } .k-popup-tete { margin: 0 -16px 14px; }
+  .pa-image { grid-template-columns: 1fr; } .pa-image canvas { max-width: 220px; margin: 0 auto; }
+}
+/* Téléphone : la loupe et ⎙ à côté du bouton ⋯, jamais dessus ; le calendrier d'écriture défile dans son cadre */
+@media (hover: none) { .btn-loupe, .btn-imp-dest { right: 64px; } .btn-loupe.avec-imp { right: 104px; } }
+.acc-activite > div:first-child { max-width: 100%; overflow-x: auto; }

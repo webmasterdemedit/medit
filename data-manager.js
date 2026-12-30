@@ -8,7 +8,8 @@
 //   (« Mes tentatives », voir MesTentatives plus bas)
 // ============================================================
 
-var CLE_CACHE      = 'kwh_donnees_v6';
+var VISITEUR = !!(window.KwhSession && KwhSession.visiteur);   // sans connexion : seulement les rappels
+var CLE_CACHE      = VISITEUR ? 'kwh_donnees_visiteur' : 'kwh_donnees_v6';
 var CLE_IMAGES     = 'qiraat_images_v2_';
 var CLE_TENTATIVES = 'mes_tentatives';
 
@@ -142,6 +143,7 @@ function dieseTheme(themes, cat) {
 var COULEURS_THEMES = ['#2d6a4f', '#1f4e79', '#7a3b2e', '#5b3f6b', '#8a5a1f', '#1f5c63', '#6b2d3c', '#4a5d23', '#3d4f5c', '#6a4a32'];
 function couleurDuTheme(themes, cat) {
     var i = (themes || []).map(function(x) { return x.titre; }).indexOf(cat), c = i < 0 ? '' : themes[i].couleur;
+    if (i >= 0 && themes[i].place != null) i = themes[i].place;   // visiteur : place du thème dans la feuille complète
     return c && c.toLowerCase() !== '#2d6a4f' ? c : COULEURS_THEMES[Math.max(i, 0) % COULEURS_THEMES.length];
 }
 function couleurDuLivret(themes, cat, livret) { return infosLivret(themes, cat, livret).couleur || couleurDuTheme(themes, cat); }
@@ -243,7 +245,11 @@ var DataManager = {
         if (this._enCours) return this._enCours;
         if (!EST_RELOAD && !forceRefresh) {
             var cache = this._lireCache();
-            if (cache) { this._dernierChargement = appliquerUnSeulNiveau(cache); return Promise.resolve(cache); }
+            if (cache) {
+                this._dernierChargement = appliquerUnSeulNiveau(cache);
+                if (VISITEUR && !(Date.now() - cache.quand < 300000)) this._rafraichirVisiteur();
+                return Promise.resolve(cache);
+            }
         }
         var self = this;
         this._enCours = this._fetch().then(function(d) { self._enCours = null; return d; },
@@ -263,13 +269,44 @@ var DataManager = {
         });
     },
 
+    // Visiteur : la copie gardée s'affiche tout de suite ; s'il y a du nouveau, la page se redessine (pas sous les yeux de quelqu'un qui lit un texte)
+    _rafraichirVisiteur: function() {
+        var avant = JSON.stringify(this._dernierChargement.textesComplets), self = this;
+        this._fetchUneFois().then(function(d) {
+            if (JSON.stringify(d.textesComplets) !== avant && window.scrollY < 200 && !/\/texte(\.html)?$/.test(location.pathname)) location.replace(location.href.split('#')[0]);
+        }).catch(function() {});
+    },
+
+    // Rappels et notes du carnet ouverts à tous → mêmes données que getTextesTous + getThemes.
+    // Code.gs V19 envoie les textes entiers (niveau, vocabulaire, questions) et les thèmes ; avant V19 : seulement le texte.
+    _fetchRappels: function() {
+        return fetch(CONFIG.SCRIPT_URL + '?action=rappels').then(function(r) { return r.json(); }).then(function(d) {
+            if (!d || !d.success) throw new Error((d && d.message) || 'Textes indisponibles');
+            var themes = {}, liste = (d.themes || []).slice();
+            liste.forEach(function(t) { themes[t.titre] = t; t.ecrits = []; });
+            function theme(nom) { if (nom && !themes[nom]) liste.push(themes[nom] = { titre: nom, genre: 'rappel', livrets: [], ecrits: [] }); return themes[nom]; }
+            var textes = (d.textes || []).map(function(t) {
+                if (t.contenu === undefined) t = Object.assign({ categorie: t.theme, contenu: t.texte, genre: 'rappel', livret: '', statut: 'publie', niveau: '', vocabulaire: [], ordreBlocs: [] }, t);
+                t.contenu = t.contenu.replace(/^\s*date\s*:\s*[\d\/. -]+$/gim, '').trim();
+                theme(t.categorie);
+                return t;
+            });
+            (d.notes || []).forEach(function(n) {
+                var th = theme(n.theme);
+                if (th) th.ecrits.push({ fichierId: n.id, titre: n.titre, dateCreation: n.date,
+                    contenu: (n.chapeau ? 'chapeau: ' + n.chapeau + '\n' : '') + (n.tags && n.tags.length ? '# ' + n.tags.join(', ') + '\n' : '') + '\n' + n.texte });
+            });
+            return [{ success: true, textes: textes }, { themes: liste }, d.images || {}];
+        });
+    },
+
     _fetchUneFois: function() {
         var self = this;
-        return Promise.all([
+        return (VISITEUR ? this._fetchRappels() : Promise.all([
             // complet=1 : tous les textes avec leur contenu, en un seul appel (navigation instantanée)
             fetch(CONFIG.SCRIPT_URL + '?action=getTextesTous&complet=1').then(function(r) { return r.json(); }),
             fetch(CONFIG.SCRIPT_URL + '?action=getThemes').then(function(r) { return r.json(); })
-        ]).then(function(res) {
+        ])).then(function(res) {
             if (!res[0] || !res[0].success) throw new Error((res[0] && res[0].message) || 'Textes indisponibles');
             ecrireSalam(res[0].textes); ecrireSalam(res[1] && res[1].themes);
             var complets = res[0].textes || [];
@@ -297,6 +334,7 @@ var DataManager = {
                 textesSuivi: suivi,
                 textesComplets: parId
             };
+            if (VISITEUR) { data.images = res[2]; data.quand = Date.now(); }
             self._ecrireCache(data);
             self._dernierChargement = appliquerUnSeulNiveau(data);
             return data;
@@ -338,6 +376,7 @@ var DataManager = {
     getTexteAsync: function(texteId, essai) {
         var d = this._dernierChargement;
         if (d && d.textesComplets && d.textesComplets[texteId]) return Promise.resolve(d.textesComplets[texteId]);
+        if (VISITEUR) return Promise.reject(new Error('reserve'));
         var self = this;
         essai = essai || 1;
         return fetch(CONFIG.SCRIPT_URL + '?action=getTexte&id=' + encodeURIComponent(texteId))
@@ -390,6 +429,7 @@ var DataManager = {
     // ---- Images d'un thème ----
     chargerImagesTheme: function(nomTheme) {
         var self = this;
+        if (VISITEUR) return this.charger().then(function(d) { return d.images || {}; });
         if (this._cacheImages[nomTheme]) return Promise.resolve(this._cacheImages[nomTheme]);
         try {
             var c = localStorage.getItem(CLE_IMAGES + nomTheme);

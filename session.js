@@ -11,6 +11,8 @@ var KwhSession = (function() {
   // Un élève n'a que son espace, et ses textes ouverts dans la fenêtre de l'espace (texte.html dans un cadre)
   var ESPACE = /\/espace(\.html)?$/.test(location.pathname);
   var FEUILLE = /\/texte(\.html)?$/.test(location.pathname) && window.parent !== window;
+  // Pages ouvertes à tous : les mêmes que pour l'administrateur, avec les seuls rappels (action publique « rappels », voir data-manager.js)
+  var PUBLIQUE = /\/(accueil|texte|thème|thèmes|tag|mots-cles|carnet|offre)(\.html)?$/.test(decodeURIComponent(location.pathname).normalize('NFC'));
 
   function lire() {
     try {
@@ -57,14 +59,18 @@ var KwhSession = (function() {
     if (s && !/[?&](jeton|mdp)=/.test(adresse)) adresse += (adresse.indexOf('?') === -1 ? '?' : '&') + 'jeton=' + encodeURIComponent(s.jeton);
     return fetchNavigateur(adresse, options).then(function(rep) {
       return rep.clone().json().catch(function() { return null; }).then(function(d) {
-        if (!d || d.connexion !== true) return rep;
+        if (!d || d.connexion !== true || visiteur || (!s && lire())) return rep;   // connecté entre-temps : ce refus ne compte plus
         refuse();
         return LIBRE ? rep : new Promise(function() {});   // la page va changer : pas de message d'erreur
       });
     });
   };
 
-  if (!LIBRE && !lire()) {
+  // Visiteur : personne n'est connecté, ou un élève lit un rappel partagé (son « Accueil » reste son espace)
+  var moi = lire(), eleve = !!moi && moi.role === 'etudiant', feuille = eleve && FEUILLE;
+  var visiteur = PUBLIQUE && !feuille && (!moi || (eleve && !/\/accueil(\.html)?$/.test(location.pathname)));
+
+  if (!LIBRE && !visiteur && !moi) {
     var verrouille = false;
     try { verrouille = localStorage.getItem(VERROU) === '1'; } catch (e) {}
     if (verrouille) versConnexion();
@@ -74,8 +80,7 @@ var KwhSession = (function() {
     });
   }
 
-  var moi = lire(), eleve = !!moi && moi.role === 'etudiant', feuille = eleve && FEUILLE;
-  if (eleve && !ESPACE && !FEUILLE && !LIBRE) aller('/espace.html');
+  if (eleve && !visiteur && !ESPACE && !FEUILLE && !LIBRE) aller('/espace.html');
   if (feuille) {
     document.documentElement.classList.add('feuille-seule');
     // Rien ne sort de la feuille : liens du site sans effet, Échap ferme la fenêtre
@@ -86,5 +91,5 @@ var KwhSession = (function() {
     document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && parent.fermerTexte) parent.fermerTexte(); });
   }
 
-  return { feuille: feuille, lire: lire, ouvrir: ouvrir, deconnecter: deconnecter };
+  return { feuille: feuille, visiteur: visiteur, lire: lire, ouvrir: ouvrir, deconnecter: deconnecter };
 })();

@@ -87,9 +87,14 @@
 
   function cleEcrit(e) { return e.fichierId || ((e.titre || '') + '|' + String(e.contenu || '').length); }
 
+  // « Le programme » est une page à part (texte.html?id=programme)
+  function estNote(e) { return e && (e.titre || e.contenu) && !/^\s*le programme\s*$/i.test(e.titre || ''); }
+  // Adresse d'une note : carnet.html?note=note_… (pas pour une note « x », privée)
+  function idNote(e) { return e.fichierId && !/^x\s/i.test(e.titre || '') ? 'note_' + String(e.fichierId).replace(/^note_/, '').slice(-12) : ''; }
+
   /* Numéro de chaque note parmi toutes les notes du site, par date */
   function numeroter(tous) {
-    var liste = (tous || []).map(function(e) {
+    var liste = (tous || []).filter(estNote).map(function(e) {
       return { cle: cleEcrit(e), titre: e.titre || '', t: valeurDate(analyser(e).date) };
     });
     liste.sort(function(a, b) { return (a.t - b.t) || a.titre.localeCompare(b.titre, 'fr'); });
@@ -257,7 +262,7 @@
       +   '<hr class="a-filet">'
       +   (a.chapeauEcrit ? '<p class="a-chapeau">' + enrichir(a.chapeauEcrit) + '</p>' : '')
       +   '<div class="a-corps">' + corpsHtml(a.corps) + '</div>'
-      +   '<div class="a-fin">❧</div>'
+      +   '<div class="a-fin">❧</div>' + (a.note && window.ouvrirPartage ? '<div style="text-align:center;margin-top:14px"><button type="button" class="k-btn a-partager">Partager cette note</button></div>' : '')
       +   (a.tags.length ? '<div class="a-tags">' + a.tags.map(function(t) { return '<a class="k-tag" href="/tag.html?tag=' + encodeURIComponent(t) + '">#' + esc(t) + '</a>'; }).join('') + '</div>' : '')
       +   ((prec || suiv) ? '<nav class="carnet-nav">'
             + (prec ? '<button class="prec" data-i="' + (i - 1) + '"><small>← Précédent</small>' + esc(prec.titre) + '</button>' : '')
@@ -266,6 +271,9 @@
       + '</article>';
     panneau.innerHTML = html;
     panneau.querySelector('.carnet-fermer').addEventListener('click', fermer);
+    if (/\{|(^|\n)\s*img:/i.test(a.corps)) remplirCorps(a, panneau.querySelector('.a-corps'));
+    var part = panneau.querySelector('.a-partager');
+    if (part) part.onclick = function() { ouvrirPartage({ titre: a.titre, theme: a.theme || o.theme, texte: a.corps, adresse: location.origin + '/carnet.html?note=' + a.note }); };
     panneau.querySelectorAll('.carnet-nav button').forEach(function(b) {
       b.addEventListener('click', function() { ouvrir(parseInt(b.getAttribute('data-i'), 10)); });
     });
@@ -290,11 +298,20 @@
     voile.style.transition = '';
   }
 
+  // Versets {2:32}, cadres du Mushaf… (qcf.js) et images « img:nom »
+  function remplirCorps(a, zone) {
+    if (!window.qcfChargerVersets) return;
+    Promise.all([qcfChargerVersets(a.corps), /(^|\n)\s*img:/i.test(a.corps) ? chargerImagesTheme(a.theme || optionsCourantes.theme) : {}]).then(function(r) {
+      var h = qcfConvertir(corpsHtml(a.corps)).replace(/img:([^:\s<]+)[:a-z]*/gi, function(m, n) { return r[1][n] ? '<img src="' + esc(r[1][n]) + '" alt="" style="display:block;max-width:60%;margin:12px auto">' : ''; });
+      qcfInjecter(document, h); zone.innerHTML = h;
+    });
+  }
+
   /* ---------------- VOLET ---------------- */
   function afficher(conteneur, ecrits, options) {
     if (!conteneur) return false;
     options = options || {};
-    ecrits = (ecrits || []).filter(function(e) { return e && (e.titre || e.contenu); });
+    ecrits = (ecrits || []).filter(estNote);
     if (!ecrits.length) { conteneur.innerHTML = ''; return false; }
     injecterStyles();
 
@@ -302,6 +319,7 @@
     articlesCourants = ecrits.map(function(e) {
       var a = analyser(e);
       a.numero = numeros[cleEcrit(e)] || 0;
+      a.note = idNote(e);
       a.theme = e._theme || '';
       /* le chapeau n'est affiché dans l'article que s'il a été écrit */
       a.chapeauEcrit = /(^|\n)\s*chapeau\s*:/i.test(String(e.contenu || '')) ? a.chapeau : '';
@@ -341,13 +359,14 @@
   function afficherPage(conteneur, tous) {
     if (!conteneur) return;
     injecterStyles();
-    tous = (tous || []).filter(function(e) { return e && (e.titre || e.contenu); });
+    tous = (tous || []).filter(estNote);
     if (!tous.length) { conteneur.innerHTML = '<p class="cp-vide">Aucune note pour le moment.</p>'; return; }
 
     var numeros = numeroter(tous);
     var notes = tous.map(function(e) {
       var a = analyser(e);
       a.numero = numeros[cleEcrit(e)] || 0;
+      a.note = idNote(e);
       a.theme = e._theme || '';
       a.chapeauEcrit = /(^|\n)\s*chapeau\s*:/i.test(String(e.contenu || '')) ? a.chapeau : '';
       a.t = valeurDate(a.date);
@@ -414,6 +433,9 @@
       var bouton = conteneur.querySelector('.cp-filtre[data-t="' + demande.replace(/"/g, '') + '"]');
       if (bouton) bouton.click(); else rendre();
     } else rendre();
+    /* Lien direct vers une note : carnet.html?note=note_… */
+    var note = new URLSearchParams(window.location.search).get('note');
+    if (note) notes.forEach(function(n, i) { if (n.note === note) ouvrir(i); });
   }
 
   window.Carnet = { afficher: afficher, afficherPage: afficherPage, ouvrir: ouvrir, fermer: fermer };

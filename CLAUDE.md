@@ -24,7 +24,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   page sont limités par `html[data-page="…"]` (chaque page a `data-page` sur `<html>`).
   Exceptions : `page-livret.css` (mise en page d'impression du livret), `espace.css` (espace élève ; lue aussi par le mode d'emploi).
 - Pied de page du site (header.html, `.pied-site`) : ❧, verset 62:2 « يُعَلِّمُهُمُ ٱلْكِتَٰبَ وَٱلْحِكْمَةَ » (arabe doré + traduction), © Kitab wa Hikmah.
-- **Logo** `icones/logo.svg` (rosace redessinée d'après l'image de l'auteur) : toujours juste avant « qiraat.fr », en petit (blog, connexion, inscription, accueil, lettre de l'espace) ; dans toutes les bandes (accueil, texte, espace élève), au bas des couvertures ; à l'impression, en vert très clair (`styleLogo` dans impression.js : si le logo change, refaire aussi cette copie).
+- **Logo** `icones/logo.svg` (rosace redessinée d'après l'image de l'auteur) : toujours juste avant « qiraat.fr », en petit (connexion, inscription, accueil, lettre de l'espace) ; dans toutes les bandes (accueil, texte, espace élève), au bas des couvertures ; à l'impression, en vert très clair (`styleLogo` dans impression.js : si le logo change, refaire aussi cette copie).
 - `header.html` : chargé par toutes les pages (dans `<head>`). Contient le
   « site simple » : menus au survol des bords, bande, pied de page, navigation.
 - **Application installable** (Chrome/Edge « Installer Kitab wa Hikmah », le site reste consultable dans tout navigateur) :
@@ -54,7 +54,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - Couleurs reprises d'`impression.js` : encre `#1a1712`, vert thème `#2d6a4f`,
   doré `#9a7b3c`, gris-brun `#7a705f`. Mêmes couleurs pour les mêmes éléments.
 - Classes communes : `k-titre`, `k-sous-titre`, `k-theme` (Thème, petites
-  capitales vertes ; **# doré devant un thème sans livret seulement** (`dieseTheme`), jamais devant un thème divisé en livrets ni un livret, demandé ; blog : toujours #), `k-tag` (#mot, italique, pastille fine), `k-grand`,
+  capitales vertes ; **# doré devant un thème sans livret seulement** (`dieseTheme`), jamais devant un thème divisé en livrets ni un livret, demandé), `k-tag` (#mot, italique, pastille fine), `k-grand`,
   `k-section`, `k-ligne`, `k-btn`, `k-onglet`, `k-vide`, `k-page`.
 - Fonds : blanc / sépia / sombre (bouton ☾, `localStorage.lecture_fond`).
   En sépia et sombre : marge gauche du texte en vert, bande en doré ;
@@ -90,12 +90,12 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - Partie arabe à la fin d'un titre (« Le Petit Alif الألف الصغير ») : retirée du h1 et affichée dessous en sous-titre
   (`.titre-arabe`, doré #9a7b3c, plus petit ; police KFGQPC si le texte cite le Coran). Pareil à l'impression (impression.js).
 - « Chapitre N » au-dessus du titre ; exercices toujours affichés sous le texte, préparation orale (`m:`) comprise, même seule (sans les cases de l'enseignant ; classe `oral-seul`).
-- Formules : `sws` ﷺ, `jjl` ﷻ, `ra` ؓ (`embellirFormulesReligieuses`) ; **`a.s` → « alayhi salam »** en toutes lettres (`ecrireSalam`, data-manager.js, au chargement ; blog : `formules`) :
+- Formules : `sws` ﷺ, `jjl` ﷻ, `ra` ؓ (`embellirFormulesReligieuses`) ; **`a.s` → « alayhi salam »** en toutes lettres (`ecrireSalam`, data-manager.js, au chargement) :
   pas en arabe (mots arabes sortis des `i:` et des titres), ni le signe ؑ (illisible).
-- Vocabulaire (lignes `!` ; **une ligne = un mot, le « ; » ne sépare pas**, demandé, `garderPointVirgule` dans data-manager.js) affiché à l'écran au-dessus du texte, 2 colonnes (1 sur téléphone), comme à l'impression ; jamais sur le blog.
+- Vocabulaire (lignes `!` ; **une ligne = un mot, le « ; » ne sépare pas**, demandé, `garderPointVirgule` dans data-manager.js) affiché à l'écran au-dessus du texte, 2 colonnes (1 sur téléphone), comme à l'impression (visiteur : dans une fenêtre).
 - `## Sous-titre` (avec ou sans espace) dans le texte = sous-titre (`.titre-texte-2`, site et impression ; `# Titre` seulement dans « Le programme ») ; mots-clés = `tag:` (texte GS) ou ligne commençant par un seul `#` (`#Adam, #Création`, demandé : jamais un titre), retirée du texte au chargement
-  (`extraireMotsCles` dans data-manager.js, `motsCles` dans index.html). **Mots-clés (site, demandé)** : à droite du titre, à partir de « Chapitre N », un par ligne avec son #, trait très épais, couleur très claire, exactement comme à l'impression (`.cote-titre`, à garder identique à `.tags-titre` d'impression.js) ; téléphone : sous le titre ; jamais dans la bande. Blog : à la fin de l'article (`.l-tags`, sans cadre, à gauche, gras clair).
-- **`composition:non`** (demandé ; ligne seule, n'importe où dans le fichier) = l'auteur du site n'a pas écrit ce texte : jamais sur le blog (rappels, notes du carnet ; index.html, et Code.gs V15 ne l'envoie plus), ni dans les livrets générés (livret.html, creer-livret.html : `seulementComposes`, tous ses niveaux). Reste partout ailleurs (thème, accueil, Suivi, espace élève). Ligne retirée au chargement, `t.composition = false` (`extraireMotsCles`).
+  (`extraireMotsCles` dans data-manager.js). **Mots-clés (site, demandé)** : à droite du titre, à partir de « Chapitre N », un par ligne avec son #, trait très épais, couleur très claire, exactement comme à l'impression (`.cote-titre`, à garder identique à `.tags-titre` d'impression.js) ; téléphone : sous le titre ; jamais dans la bande.
+- **`composition:non`** (demandé ; ligne seule, n'importe où dans le fichier) = l'auteur du site n'a pas écrit ce texte : jamais montré aux visiteurs (rappels, notes du carnet ; Code.gs V15 ne l'envoie plus), ni dans les livrets générés (livret.html, creer-livret.html : `seulementComposes`, tous ses niveaux). Reste partout ailleurs (thème, accueil, Suivi, espace élève). Ligne retirée au chargement, `t.composition = false` (`extraireMotsCles`).
 - Fichier numéroté `05.1 Titre` = **révision** après le chapitre 5 : rangée juste après lui (thème, menu, flèches), « Révision · après le chapitre 5 »
   au-dessus du titre (site et impression), « Révision » sur les cartes et le menu, jamais « 05.1 ».
 - Ctrl+P = « Imprimer le texte avec des exercices », directement en feuille vierge (aucune question, `_impressionDirecte`) ; Ctrl+S = idem pour PDF.
@@ -121,7 +121,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - **Accueil en deux parties** (`remplirPartie`, gabarit `<template id="accGabarit">`) : d'abord **« Rappels »** (textes `genre` = rappel : dossier RAPPELS du Drive,
   colonne AE de Textes / M de Thèmes, renvoyée par Code.gs), sans titre ni phrase (retirés à la demande), « Le dernier rappel » directement en tête comme une page de livre,
   puis tous les cadres calculés sur les rappels seuls (éphéméride et vocable seulement ici) ; ensuite **« Les cours »** (tout le reste), mêmes cadres. Sans rappel, la partie est masquée. Dans les rappels, le cadre « Les livrets » devient « Les thèmes » (nuage comme thèmes.html, liens vers thème.html) ; livrets seulement dans les cours ; plus de cadre « Les thèmes · où j'en suis » (retiré des deux parties) ; tout en bas, bouton « Commander un livret » → creer-livret.html.
-- **Accueil = `accueil.html`** (réservé aux personnes connectées ; l'ancienne adresse `textes.html` y renvoie ; `data-page="accueil"`) : bande verte fixe à gauche (seulement « Kitab wa Hikmah » ; menu Accueil · Thèmes · Textes en haut, hors bande, comme ailleurs),
+- **Accueil = `accueil.html`** (première page, pour tous ; visiteur : les rappels seulement ; l'ancienne adresse `textes.html` y renvoie ; `data-page="accueil"`) : bande verte fixe à gauche (seulement « Kitab wa Hikmah » ; menu Accueil · Thèmes · Textes en haut, hors bande, comme ailleurs),
   Deux cadres d'images en fondu (#accDiapo1 colonne droite, #accDiapo2 rangée du bas) : images tirées des lignes `img:` des textes via chargerImagesTheme, changent toutes les ~2 s ; clic = ouvre le texte ; cadres masqués s'il n'y a aucune image.
   en-tête avec date grégorienne + hégirienne ; à gauche « Les derniers textes » (filtre par thème, défile dans son cadre, cadre
   collant en grand écran) ; à droite : Ces 7 derniers jours (nombre, proportion par thème, liste), En chiffres (textes, thèmes,
@@ -136,7 +136,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   mot isolé du Mushaf (`{2:43:6}`, cases `tab:`) 4, passage suivi (verset entier 12 mots, page 150, cadre 12/ligne) 2 par mot ; les codes
   (`tab:`, `/`, `{…}`) ne comptent pas ; codes `:simple`, `:corrige` et `{grand:…}` comptés comme le vrai texte ; recopier `c:` 28 par mot (≈ 2 min), pointillés `pnt:` 14 par mot (≈ 1 min).
 - Ligne du bas : « Auteur : W. Khan. Écrit [date et heure de création du fichier], imprimé [date] à [heure]. n°post_… ».
-- **Nom : « Kitab wa Hikmah » en grand, `qiraat.fr` (le site) en petit et doré juste au-dessus** (`.nom-site`) : blog, connexion, accueil, bandes, pied de page, onglets (« … — qiraat.fr »), partage, application, lettre de l'espace élève.
+- **Nom : « Kitab wa Hikmah » en grand, `qiraat.fr` (le site) en petit et doré juste au-dessus** (`.nom-site`) : connexion, accueil, bandes, pied de page, onglets (« … — qiraat.fr »), partage, application, lettre de l'espace élève.
   « Kitab wa Hikmah » seul = nom de la collection et du programme : livrets, fiches imprimées (impression.js), PDF du Suivi, autres courriers.
 - **Site d'auteur** : aucune mention de Va & Vie, ni sur les pages, ni dans les PDF (éditeur = Kitab wa Hikmah) ; point de retrait des commandes : l'adresse seule.
 
@@ -227,17 +227,17 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   (604 pages, lignes `[type, segments [police, "sourate:verset", codes]]`, tirées de quran-qcf4 pages/), chargées avec les versets (`qcfChargerPages`).
   Au-dessus du cadre, source en italique gris gras « Sourate Ar-Rahman (55), versets 1 à 13 » (`qcfSource`, noms `QCF_NOMS`) ; en bas « Extrait de la page 531 du Mushaf, lignes 7 à 12 »
   (« Page 531 du Mushaf » si la page est entière) ; écran, impression et livret ; pas sur `{grand:…}`.
-  À l'écran seulement (texte.html, blog) : cadre réduit pour tenir dans la largeur (`qcfSuivreCadres`, `qcfAjusterCadres`) ; impression et livret inchangés.
-- **« Traduction »** (`qcfTraductions`, au début de `qcfConvertir` : écran, impression, livret, blog) : petit titre centré (petites capitales vertes, filets dorés) ajouté tout seul
+  À l'écran seulement (texte.html, carnet) : cadre réduit pour tenir dans la largeur (`qcfSuivreCadres`, `qcfAjusterCadres`) ; impression et livret inchangés.
+- **« Traduction »** (`qcfTraductions`, au début de `qcfConvertir` : écran, impression, livret, carnet) : petit titre centré (petites capitales vertes, filets dorés) ajouté tout seul
   entre un paragraphe fait seulement de codes du Mushaf (verset, cadre, page, grand) et le paragraphe suivant s'il est entièrement entre guillemets (source `[…]` permise).
 - **Source seule sur sa ligne** (`[Rapporté par …]`, `qcfSourcesSeules`) : sous le texte, italique, à droite, sans crochets (`.source-fin`). Dans un paragraphe, ou sur la ligne juste au-dessus (sans ligne vide), elle garde sa place en marge.
 - **Anciens articles WordPress → fichiers texte** : `date: JJ/MM/AAAA` en 1re ligne (= date de création), hadith arabe (guillemets « » fermés), traduction avec appels `^1`…, source seule sur sa ligne, puis commentaires `1. …`
   numérotés dans l'ordre du texte. Fautes de frappe, d'orthographe et d'accord toujours corrigées ; le style ancien (XVIe siècle) de l'auteur est gardé.
-- **Commentaires et notes** (`qcfNotes`, au début de `qcfConvertir` : écran, impression, livret, blog) : appel collé au mot, puis plus bas la ligne `2. …`, affichée là où elle est écrite.
+- **Commentaires et notes** (`qcfNotes`, au début de `qcfConvertir` : écran, impression, livret, carnet) : appel collé au mot, puis plus bas la ligne `2. …`, affichée là où elle est écrite.
   `^2` = **commentaire** dans le corps du texte (`.note-com`, taille du texte) : titre « Commentaire » (`.titre-commentaire`, même style que « Traduction ») au-dessus du premier, première phrase en gras italique (`.com-phrase`, s'il y a une suite).
   `^^2` = **note de bas de page** (`.note-pied`, `.note-corps`, filet `.note-premiere`, appel doré). Même numéro pour les deux : la ligne de la note s'écrit `^^2. …`. Sans appel, une ligne `2.` reste ordinaire ; appel sans ligne = exposant.
   Numéros réutilisables plus bas dans le même texte. Clic : appel ↔ note. **Style à changer dans `QCF_STYLE`** (qcf.js), un seul endroit.
-- **Arabe et français face à face** (`qcfBilingue`, dans `qcfConvertir` : écran, impression, livret, blog) : ligne en arabe puis ligne `| français` (ou `arabe | français` sur une ligne, `couperFaceAFace`) → arabe à gauche calé à droite, français à droite calé à gauche et **toujours en italique**,
+- **Arabe et français face à face** (`qcfBilingue`, dans `qcfConvertir` : écran, impression, livret, carnet) : ligne en arabe puis ligne `| français` (ou `arabe | français` sur une ligne, `couperFaceAFace`) → arabe à gauche calé à droite, français à droite calé à gauche et **toujours en italique**,
   trait vertical entre les deux (`.bil`, `.bil-ar`, `.bil-fr`) ; ligne vide = fin du bloc, puis commentaires, notes ou texte en pleine largeur ; un trait par bloc, **jamais continu** d'un bloc à l'autre (demandé). Lignes sans code = suite de la même colonne ; source `[…]` sous sa colonne.
   Téléphone : arabe au-dessus du français. `colonne:2` (demandé) et « Imprimer en petit » : le texte se met en colonnes, le face à face reste dans chaque colonne, un peu plus serré, jamais coupé entre deux colonnes. Style dans `QCF_STYLE` ; français un peu réduit (`zoom:.94`) et serré, arabe un peu agrandi pour équilibrer les hauteurs (demandé), arabe toujours en **Janna** avec de l'interligne (demandé), sauf les versets `{2:32}`. Après un face à face, les commentaires n'ont pas le titre « Commentaire » (demandé).
 - **Sources du Coran** : `[Sourate 15, verset 19]` (n° ou nom, `versets 4-5`, `Coran 2:255`, aussi `(source: …)`) → « , p. 263, l. 3-4 » (plusieurs pages : « p. 5, l. 3 à p. 6, l. 7 » ; sourate entière : pages seules ; `QCF_LIGNES_VERSETS`, titres et basmala comptés comme lignes) ajouté tout seul à l'affichage, l'impression, le livret et le blog
@@ -250,9 +250,9 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - **Calligraphie d'origine, signes corrigés** (3e code, les deux autres inchangés) : `:corrige` (ou `:corrigé`) à la fin d'un code (`{cadre:35:1-45:corrige}`, `{2:32:corrige}`,
   `{2:32:2-8:corrige}`, `{page:434:corrige}`). Le mot garde son dessin QCF4 ; mêmes règles que `:simple`. Les polices QCF4 ne sont **pas modifiées** (licence) : à l'affichage, les signes à changer
   sont masqués (`clip-path`) et les bons signes, pris dans la même police, posés à la place (`qcfCorriger`, `qcfMotCorrige`, `.qcf-mot` ; mot dessiné ×10 puis réduit, sinon l'arrondi au pixel décale les masques).
-  **Au survol** (souris, page texte et blog) : le mot corrigé apparaît en très grand, gris clair, en fondu à l'apparition et à la disparition (`qcfSuivreSouris`, `.qcf-geant` : une copie, le mot reste dans sa ligne) ; voulu, à garder.
+  **Au survol** (souris, page texte) : le mot corrigé apparaît en très grand, gris clair, en fondu à l'apparition et à la disparition (`qcfSuivreSouris`, `.qcf-geant` : une copie, le mot reste dans sa ligne) ; voulu, à garder.
   Données `fonts/qcf4/corrige/N.json` (16 220 mots ; rien pour les sourates 1, 102, 108), calculées une fois pour toutes à partir des contours des polices : ne pas les modifier à la main.
-- Versets chargés (`qcfChargerVersets`) avant chaque mise en page : texte.html, blog, livret.html (cadres coupés entre deux lignes, polices de chaque leçon) et vignettes (cartes-textes.js).
+- Versets chargés (`qcfChargerVersets`) avant chaque mise en page : texte.html, carnet, livret.html (cadres coupés entre deux lignes, polices de chaque leçon) et vignettes (cartes-textes.js).
 - Texte contenant du QCF : classe `avec-coran` sur `<html>` (texte.html) → l'arabe écrit du texte passe en police KFGQPC
   Uthmanic Hafs (`kwh-hafs`, site.css) au lieu de Janna. Impression aussi (`cssCoran` dans impression.js, accord donné), mêmes
   tailles qu'à l'écran : sous-titre arabe 16,4 pt (Janna) / 19,2 pt (KFGQPC), versets 16,9 pt.
@@ -323,7 +323,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 
 ## Connexion et verrouillage (projet e-learning, étape 1)
 
-- **Tout le site est fermé sans connexion, sauf le blog** (action `rappels`) ; le verrou est dans le script Google (`SITE_VERROUILLE` de Code.gs, `verrou_` au début de `doGet`) :
+- **Tout le site est fermé sans connexion, sauf les rappels** (action `rappels`, voir « Visiteur ») ; le verrou est dans le script Google (`SITE_VERROUILLE` de Code.gs, `verrou_` au début de `doGet`) :
   sans jeton valable, réponse `{ success: false, connexion: true }` pour toutes les actions sauf `connexion`, `espaceEleve`,
   `messagesFamille`, `envoyerFamille` (qui vérifient elles-mêmes). Dépôt public : ne jamais y mettre de texte, de nom d'élève ni de code.
 - `connexion.html` : identifiant + mot de passe → `action=connexion` → jeton signé 30 jours. Comptes : `admin` + code secret (administrateur) ;
@@ -349,20 +349,21 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - Pages autonomes restées ouvertes (rien de privé) : presentation*.html, aide*.html, fiche-suivi.html.
 - Étapes suivantes : 2. espace étudiant intégré ; 3. inscription + abonnement mensuel ; 4. finitions (exercices enregistrés, progression, certificat).
 
-## Blog public = première page du site (`index.html`, adresse `/`)
+## Visiteur (non connecté) = le même site que l'administrateur
 
-- Ouvert à tous, **sans connexion** : seulement les rappels (genre `rappel`, publiés), un par texte (niveau le plus haut). **Rien de l'enseignement** : ni niveau, ni n° de chapitre,
-  ni exercices, vocabulaire, livret, impression. Seul lien vers le site : bouton « Espace élève » en haut à droite (→ connexion.html ; « Mon espace » si déjà connecté).
-- Page autonome (styles dedans ; ni header.html, ni session.js, ni site.css) ; `qcf.js` pour les versets. Données : action publique `rappels` de Code.gs V9 (`actionRappels`, cache 5 min ;
-  ne renvoie que id, titre, thème, date, tags, texte et les images utilisées). Copie gardée : localStorage `kwh_blog`.
-- Adresses : `?t=post_…` (article), `?theme=…`, `?tag=…`, `?q=…` (recherche), avec `&page=2` : 12 rappels par page, **pagination** en bas (« ← 1 … 4 5 6 … 21 → », `pagination`), jamais de « Voir plus ». Liste : date à gauche, thème, titre, extrait, tags, image. Partage : WhatsApp, Telegram, Facebook, X, lien, « Créer une image » (1080 × 1350, phrase
-  au choix ou sélectionnée). Aperçu des liens partagés : le même pour tous (`icones/partage.png`), les réseaux ne lisent pas le JavaScript.
-- **Carnet public** (`?carnet=1`, rubriques « Rappels · Carnet » en haut à gauche, masquées s'il n'y a pas de note) : toutes les notes `_note` des dossiers de thème et de livret, cours compris
-  (Code.gs V10 `notesPubliques_`, champ `notes` de l'action `rappels`), sauf celles dont le nom commence par « x » (`x _note Titre.txt` : gardée dans carnet.html seulement) et les vides. En tête du fichier, facultatif :
-  `date:`, `chapeau:`, `# mot-clé, autre` ; lignes `> …` = exergue. Mêmes thèmes, mots-clés, recherche, pages et partage que les rappels ; adresse d'une note `?t=note_…`. `CARNET` / `TEXTES` dans index.html = rubrique affichée.
-- **« Le programme »** (`?programme=1`, bouton à côté de « Espace élève », `afficherProgramme`) : ce que nous croyons, la pureté, notre méthode. Texte tiré des écrits de l'auteur (ne rien inventer en doctrine) :
-  la note du Drive `_note Le programme.txt` (n'importe quel dossier de thème ; mêmes codes que les notes, retirée du carnet public) si elle existe, sinon `programme.txt` du dépôt.
-- `rappels.html` (première adresse) y renvoie. L'accueil connecté reste `accueil.html` (départ de l'application installée ; liens « Accueil » des pages connectées, jamais `index.html`).
+- **Demandé : exactement la même présentation** (menus, accueil, thèmes, page d'un texte, carnet) ; plus de style « blog » à part. Trois différences seulement :
+  1. **vocabulaire et questions pas affichés**, mais dans une fenêtre au clic (boutons « Vocabulaire » au-dessus du texte, « Questions » dessous ; `mettreEnPopup`, texte.html ; `.k-popup`) ; « Voir mon résultat », rien n'est envoyé ;
+  2. en bas de chaque page, le cadre **« Faire ces textes avec l'auteur »** (`cadreInscription`, header.html → offre.html, prix de `CONFIG.TARIFS.horsClasse`) ;
+  3. menu du haut : « Le programme » et « Espace élève » (« Mon espace » pour un élève connecté) à la place des boutons de l'administrateur ; ni ⎙, ni ✎, ni livret.
+- `KwhSession.visiteur` (session.js ; pages ouvertes = regex `PUBLIQUE` : accueil, texte, thème, thèmes, tag, mots-cles, carnet, offre) ; les autres pages renvoient vers connexion.html. Un élève connecté qui ouvre un rappel partagé voit la version visiteur ; accueil.html le renvoie à son espace.
+- **Seulement les rappels** (genre `rappel`, publiés, sans `composition:non`) : les cours restent fermés (texte de cours : « réservé aux élèves inscrits », `afficherReserve`). Seule action appelée : `rappels` (Code.gs, `actionRappels`, 5 min de cache).
+  V19 : textes entiers (niveaux, chapitres, vocabulaire, questions) + leurs thèmes (`place` = rang dans la feuille, pour la couleur) ; V18 : texte nu, donc ni boutons ni niveaux. data-manager.js lit les deux (`_fetchRappels` ; copie `kwh_donnees_visiteur`, relue après 5 min).
+- `index.html` = simple aiguillage : `/` → accueil.html ; anciennes adresses `?t=post_…`, `?t=note_…`, `?theme=`, `?tag=`, `?carnet`, `?programme` → la page voulue. Garde l'aperçu des liens partagés (`icones/partage.png`).
+- **`partage.js`** (`ouvrirPartage`, bouton ↗ et « Partager cette note », pour tout le monde) : WhatsApp, Telegram, Facebook, X, lien, « Créer une image » (1080 × 1350, phrase au choix).
+- **Carnet** : notes `_note` des dossiers de thème et de livret, cours compris (Code.gs `notesPubliques_`), sauf celles dont le nom commence par « x » (visibles seulement connecté) et les vides. En tête, facultatif :
+  `date:`, `chapeau:`, `# mot-clé, autre` ; lignes `> …` = exergue ; versets et images comme dans un texte. Adresse d'une note : `carnet.html?note=note_…`.
+- **« Le programme »** = `texte.html?id=programme` (`chargerProgramme`) : texte tiré des écrits de l'auteur (ne rien inventer en doctrine) : la note du Drive `_note Le programme.txt` (masquée du carnet) si elle existe, sinon `programme.txt` du dépôt.
+- Test : même site visiteur / administrateur côte à côte, avec et sans V19, avant toute modification de ces pages.
 
 ## Organisation
 
@@ -463,9 +464,9 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   (100 % en ligne ; élève d'une école partenaire), prix de `CONFIG.TARIFS`, « Qui fait quoi ? »
   (en ligne / enseignant de l'école partenaire / parents), formulaire « S'abonner » → e-mail (mailto) à
   l’auteur, FAQ. Style plus commercial mais sobre : bandeau vert dégradé en tête (« Je m'abonne » doré), cartes à ombre légère, formule partenaire sur fond vert pâle, coches ✓. Liens (`LIEN_OFFRE` dans header.html) en bas de chaque article et en fin du menu gauche.
-- `inscription.html` = **page publique d'inscription** (autonome, sans connexion, style du blog ; une seule offre : hors classe, 39 €/mois, **deux séances en présentiel par mois** ; mettre en avant le **travail en séance** (comprendre, mémoriser, réciter à voix haute), pas le travail à la maison (fiche imprimée : une phrase) ; l'espace en ligne n'est qu'un **complément**, ne pas le mettre en avant, l'enseignant non plus ; pas de visio ; 10 matières en arabe + français entre parenthèses ; en haut, une phrase sobre : nos livrets, notre collection, utilisée dans des instituts ; espace en ligne en 3 mots avant le prix) : ce qu'il apprend, déroulement, prix, formulaire, questions.
+- `inscription.html` = **page publique d'inscription** (autonome, sans connexion ; une seule offre : hors classe, 39 €/mois, **deux séances en présentiel par mois** ; mettre en avant le **travail en séance** (comprendre, mémoriser, réciter à voix haute), pas le travail à la maison (fiche imprimée : une phrase) ; l'espace en ligne n'est qu'un **complément**, ne pas le mettre en avant, l'enseignant non plus ; pas de visio ; 10 matières en arabe + français entre parenthèses ; en haut, une phrase sobre : nos livrets, notre collection, utilisée dans des instituts ; espace en ligne en 3 mots avant le prix) : ce qu'il apprend, déroulement, prix, formulaire, questions.
   Aucune mention de l'association. Formulaire → POST `action=inscription` (Code.gs V12 `actionInscription` : onglet « Inscriptions », statut « À contacter », e-mail à l'auteur + accusé au parent, 30 par heure) ;
-  si le script refuse : e-mail déjà écrit (mailto). **Pas encore annoncée** : `noindex`, aucun lien vers elle ; à relier depuis index.html quand les mentions légales et conditions seront en ligne.
+  si le script refuse : e-mail déjà écrit (mailto). **Pas encore annoncée** : `noindex`, aucun lien vers elle ; à relier depuis le cadre du visiteur quand les mentions légales et conditions seront en ligne.
 - `espace.html` = **espace élève** (abonnés, lien à partager par l'enseignant) : page autonome, sans header.html ;
   sans connexion → connexion.html ; action `espaceEleve` (Code.gs) qui ne renvoie que les fiches de cet élève.
   **Même style que l'accueil** (bande verte fixe à gauche « qiraat.fr » seul, cadres à filet fin,
