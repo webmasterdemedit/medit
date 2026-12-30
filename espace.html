@@ -6,13 +6,13 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — qiraat.fr</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/config.js?v=202612301345"></script>
-  <script src="/session.js?v=202612301345"></script>
-  <script src="/data-manager.js?v=202612301345"></script>
-  <script src="/badges.js?v=202612301345"></script>
-  <script src="/espace-aide.js?v=202612301345"></script>
-  <script src="/entete.js?v=202612301345"></script>
-  <link rel="stylesheet" href="/espace.css?v=202612301345">
+  <script src="/config.js?v=202612301355"></script>
+  <script src="/session.js?v=202612301355"></script>
+  <script src="/data-manager.js?v=202612301355"></script>
+  <script src="/badges.js?v=202612301355"></script>
+  <script src="/espace-aide.js?v=202612301355"></script>
+  <script src="/entete.js?v=202612301355"></script>
+  <link rel="stylesheet" href="/espace.css?v=202612301355">
 </head>
 <body>
 
@@ -171,7 +171,7 @@
       return fetch(CONFIG.SCRIPT_URL + '?' + q).then(function(r) { return r.json(); });
     }
     function montrer(d) {
-      MESURES = mesuresBadges(d.impressions || [], debutBadges());   // avant les retouches ci-dessous : mêmes chiffres que l'enseignant
+      NOTES = (d.impressions || []).map(function(e) { return Object.assign({}, e); });   // pour les badges, avant les retouches ci-dessous : mêmes chiffres que l'enseignant
       // Devoir reçu mais fiche restée sans note : rendue quand même
       // Copie non terminée, finie puis envoyée (« dev_fin_… ») : rendue, jusqu'à ce que l'enseignant l'ait corrigée
       var recus = {}, finies = {}; (d.devoirs || []).forEach(function(x) { if (x.ficheId) { recus[x.ficheId] = 1; if (/^dev_fin_/.test(x.id) && !x.vu) finies[x.ficheId] = 1; } });
@@ -186,20 +186,22 @@
       afficher();
     }
     // ---------------- Badges : seulement ceux que l'enseignant a distribués, puis ce qui reste à gagner ----------------
-    var MESURES = null, RECUS = [], BADGES = [], VUS = null;
+    var MESURES = null, NOTES = [], RECUS = [], BADGES = [], VUS = null;
     function afficherBadges(livrets) {
-      MESURES.chapitres = livrets.reduce(function(n, l) { return n + chapitresFaits(l).filter(Boolean).length; }, 0);
+      var enLivret = {}; TEXTES.forEach(function(t) { if (t.livret) enLivret[t.id] = true; });   // les chapitres de livret ne comptent pas
+      MESURES = mesuresBadges(NOTES.filter(function(e) { return !enLivret[e.texteId]; }), debutBadges());
+      MESURES.livrets = livrets.map(function(l) { return { cle: l.cat + '//' + l.nom, faits: chapitresFaits(l).filter(Boolean).length, total: l.chapitres.length }; });
       var col = collectionBadges(RECUS), cle = 'badges_vus_' + ((MOI.eleve || {}).prenom || ''), debut = debutBadges(), annee = collectionBadges(RECUS.filter(function(l) { return new Date(l.date).getTime() >= debut; }));
       if (!VUS) try { VUS = JSON.parse(localStorage.getItem(cle) || '[]'); } catch (e) { VUS = []; }
       try { localStorage.setItem(cle, JSON.stringify(RECUS.map(function(l) { return l.id; }))); } catch (e) {}
-      var suite = badgesDe(MESURES, null).perso.map(function(x) {   // atteint, mais pas encore distribué
-        var r = annee.filter(function(y) { return y.k === x.k; })[0];
-        x.atteint = x.niveau > (r ? r.niveau : 0); return x;
+      var tous = badgesDe(MESURES, null), suite = tous.livrets.concat(tous.perso).map(function(x) {   // atteint, mais pas encore distribué
+        var r = (x.genre === 'livret' ? col : annee).filter(function(y) { return y.k === x.k; })[0];
+        x.atteint = x.genre === 'livret' ? x.fini && !r : x.niveau > (r ? r.niveau : 0); return x;
       }).filter(function(x) { return x.atteint || x.reste; });
       BADGES = col.concat(suite);
       var carte = function(x) {
         var i = BADGES.indexOf(x), recu = i < col.length;
-        return '<button class="bg' + (recu ? '' : ' non') + '" onclick="ouvrirBadge(' + i + ')">' + medaille(recu ? x : { b: x.b, genre: 'perso', niveau: 0 }) + (recu && VUS.indexOf(x.id) === -1 ? '<em>Nouveau !</em>' : '') + '<b>' + (recu ? titreBadge(x) : x.b.nom + ' · ' + (x.atteint ? NIVEAUX_BADGES[x.niveau - 1] : x.prochain)) + '</b>'
+        return '<button class="bg' + (recu ? '' : ' non') + '" onclick="ouvrirBadge(' + i + ')">' + medaille(recu ? x : { b: x.b, genre: x.genre, niveau: 0 }) + (recu && VUS.indexOf(x.id) === -1 ? '<em>Nouveau !</em>' : '') + '<b>' + (recu ? titreBadge(x) : x.genre === 'livret' ? 'Livret ' + x.b.nom : x.b.nom + ' · ' + (x.atteint ? NIVEAUX_BADGES[x.niveau - 1] : x.prochain)) + '</b>'
           + '<span>' + (recu ? _bg.maj(esc(x.raison)) + (x.n > 1 ? ' · reçu ' + x.n + ' fois' : '') : x.atteint ? 'C\'est atteint ! À la prochaine distribution' : _bg.maj(x.reste)) + '</span>'
           + (recu ? '' : '<i class="bg-part"><u style="width:' + (x.atteint ? 100 : Math.round(x.part * 100)) + '%"></u></i>') + '</button>';
       };
@@ -214,7 +216,7 @@
     }
     function ouvrirBadge(i) {
       var x = BADGES[i], recu = !!x.date, fois = recu ? [].concat.apply([], RECUS.map(lireBadges)).filter(function(y) { return y.k === x.k; }) : [];
-      ouvrirFen('<div class="bg-fen">' + medaille(recu ? x : { b: x.b, genre: 'perso', niveau: 0 }) + '<h2>' + (recu ? titreBadge(x) : x.b.nom) + '</h2><p class="sous">' + x.b.quoi + '</p>'
+      ouvrirFen('<div class="bg-fen">' + medaille(recu ? x : { b: x.b, genre: x.genre, niveau: 0 }) + '<h2>' + (recu || x.genre === 'livret' ? titreBadge(x) : x.b.nom) + '</h2><p class="sous">' + x.b.quoi + '</p>'
         + (recu ? fois.map(function(y) { return '<p class="bg-dit">' + dateBadge(y.date) + (y.niveau ? ' · ' + NIVEAUX_BADGES[y.niveau - 1] : '') + '<br>' + esc(_bg.maj(y.raison)) + '</p>'; }).join('')
           : '<p class="bg-dit">' + (x.atteint ? 'C\'est atteint ! Ce badge sera remis à la prochaine distribution.' : _bg.maj(x.reste) + '.') + '</p>')
         + (x.genre === 'perso' ? cheminBadge(x, MESURES) : '') + '</div>');
