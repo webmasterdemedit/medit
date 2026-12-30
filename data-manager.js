@@ -278,7 +278,7 @@ var DataManager = {
     },
 
     // Rappels et notes du carnet ouverts à tous → mêmes données que getTextesTous + getThemes.
-    // Code.gs V19 envoie les textes entiers (niveau, vocabulaire, questions) et les thèmes ; avant V19 : seulement le texte.
+    // Code.gs V20 envoie les textes entiers (niveau, vocabulaire, questions), leurs thèmes et la liste des cours ; avant : seulement le texte.
     _fetchRappels: function() {
         return fetch(CONFIG.SCRIPT_URL + '?action=rappels').then(function(r) { return r.json(); }).then(function(d) {
             if (!d || !d.success) throw new Error((d && d.message) || 'Textes indisponibles');
@@ -296,7 +296,7 @@ var DataManager = {
                 if (th) th.ecrits.push({ fichierId: n.id, titre: n.titre, dateCreation: n.date,
                     contenu: (n.chapeau ? 'chapeau: ' + n.chapeau + '\n' : '') + (n.tags && n.tags.length ? '# ' + n.tags.join(', ') + '\n' : '') + '\n' + n.texte });
             });
-            return [{ success: true, textes: textes }, { themes: liste }, d.images || {}];
+            return [{ success: true, textes: textes }, { themes: liste }, d.images || {}, d.cours || []];
         });
     },
 
@@ -334,7 +334,7 @@ var DataManager = {
                 textesSuivi: suivi,
                 textesComplets: parId
             };
-            if (VISITEUR) { data.images = res[2]; data.quand = Date.now(); }
+            if (VISITEUR) { data.images = res[2]; data.cours = res[3]; data.quand = Date.now(); }
             self._ecrireCache(data);
             self._dernierChargement = appliquerUnSeulNiveau(data);
             return data;

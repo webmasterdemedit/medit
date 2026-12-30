@@ -354,16 +354,17 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - **Demandé : exactement la même présentation** (menus, accueil, thèmes, page d'un texte, carnet) ; plus de style « blog » à part. Trois différences seulement :
   1. **vocabulaire et questions pas affichés**, mais dans une fenêtre au clic (boutons « Vocabulaire » au-dessus du texte, « Questions » dessous ; `mettreEnPopup`, texte.html ; `.k-popup`) ; « Voir mon résultat », rien n'est envoyé ;
   2. en bas de chaque page, le cadre **« Faire ces textes avec l'auteur »** (`cadreInscription`, header.html → offre.html, prix de `CONFIG.TARIFS.horsClasse`) ;
+     et dessous **« Il y a aussi des cours »** (demandé, automatique : `listeDesCours`, header.html ; aussi sur l'offre) : chaque thème de cours, son nombre de leçons et ses livrets, sans lien ; masqué tant que Code.gs n'envoie pas `cours` (V20) ;
   3. menu du haut : « Le programme » et « Espace élève » (« Mon espace » pour un élève connecté) à la place des boutons de l'administrateur ; ni ⎙, ni ✎, ni livret.
 - `KwhSession.visiteur` (session.js ; pages ouvertes = regex `PUBLIQUE` : accueil, texte, thème, thèmes, tag, mots-cles, carnet, offre) ; les autres pages renvoient vers connexion.html. Un élève connecté qui ouvre un rappel partagé voit la version visiteur ; accueil.html le renvoie à son espace.
 - **Seulement les rappels** (genre `rappel`, publiés, sans `composition:non`) : les cours restent fermés (texte de cours : « réservé aux élèves inscrits », `afficherReserve`). Seule action appelée : `rappels` (Code.gs, `actionRappels`, 5 min de cache).
-  V19 : textes entiers (niveaux, chapitres, vocabulaire, questions) + leurs thèmes (`place` = rang dans la feuille, pour la couleur) ; V18 : texte nu, donc ni boutons ni niveaux. data-manager.js lit les deux (`_fetchRappels` ; copie `kwh_donnees_visiteur`, relue après 5 min).
+  V20 : textes entiers (niveaux, chapitres, vocabulaire, questions) + leurs thèmes (`place` = rang dans la feuille, pour la couleur) + `cours` (liste, jamais un texte ni un titre) ; V18 : texte nu, donc ni boutons ni niveaux. data-manager.js lit les deux (`_fetchRappels` ; copie `kwh_donnees_visiteur`, relue après 5 min).
 - `index.html` = simple aiguillage : `/` → accueil.html ; anciennes adresses `?t=post_…`, `?t=note_…`, `?theme=`, `?tag=`, `?carnet`, `?programme` → la page voulue. Garde l'aperçu des liens partagés (`icones/partage.png`).
 - **`partage.js`** (`ouvrirPartage`, bouton ↗ et « Partager cette note », pour tout le monde) : WhatsApp, Telegram, Facebook, X, lien, « Créer une image » (1080 × 1350, phrase au choix).
 - **Carnet** : notes `_note` des dossiers de thème et de livret, cours compris (Code.gs `notesPubliques_`), sauf celles dont le nom commence par « x » (visibles seulement connecté) et les vides. En tête, facultatif :
   `date:`, `chapeau:`, `# mot-clé, autre` ; lignes `> …` = exergue ; versets et images comme dans un texte. Adresse d'une note : `carnet.html?note=note_…`.
 - **« Le programme »** = `texte.html?id=programme` (`chargerProgramme`) : texte tiré des écrits de l'auteur (ne rien inventer en doctrine) : la note du Drive `_note Le programme.txt` (masquée du carnet) si elle existe, sinon `programme.txt` du dépôt.
-- Test : même site visiteur / administrateur côte à côte, avec et sans V19, avant toute modification de ces pages.
+- Test : même site visiteur / administrateur côte à côte, avec et sans V20, avant toute modification de ces pages.
 
 ## Organisation
 

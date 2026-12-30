@@ -5,9 +5,9 @@
 <link rel="apple-touch-icon" href="/icones/icone-192.png" />
 <script>
   // Application installable (Chrome / Edge : « Installer qiraat.fr ») + pages consultables sans internet
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js?v=202612302200', { scope: '/' }).catch(function() {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js?v=202612302207', { scope: '/' }).catch(function() {});
 </script>
-<link rel="stylesheet" href="/site.css?v=202612302200" />
+<link rel="stylesheet" href="/site.css?v=202612302207" />
 
 <script>
   // Site simplifié : tout le site est épuré (pas d'en-tête, menus au survol des bords).
@@ -31,7 +31,7 @@
     window._stockageBloque = true;
   })();
 </script>
-<script src="/session.js?v=202612302200"></script>
+<script src="/session.js?v=202612302207"></script>
 <script>
   (function() {
     try {
@@ -72,8 +72,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/config.js?v=202612302200'))
-    .then(function() { return window.DataManager ? null : chargerScript('/data-manager.js?v=202612302200'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/config.js?v=202612302207'))
+    .then(function() { return window.DataManager ? null : chargerScript('/data-manager.js?v=202612302207'); });
 }
 
 
@@ -263,6 +263,22 @@ function cadreInscription() {
     + '<div class="ci-btns"><a class="ci-oui" href="/offre.html#abonnement">S\'inscrire</a><a href="/offre.html">En savoir plus</a></div>';
   return c;
 }
+// Visiteur : sous ce cadre, la liste des cours, tirée toute seule des thèmes et de leurs livrets (Code.gs V20)
+function listeDesCours() {
+  var c = document.createElement('section');
+  c.className = 'liste-cours'; c.hidden = true;
+  assurerDataManager().then(function() { return DataManager.charger(); }).then(function(d) {
+    if (!d.cours || !d.cours.length) return;
+    c.innerHTML = '<h2>Il y a aussi des cours <small>❧</small></h2><p>Leçons, exercices et livrets, réservés aux élèves inscrits.</p><ul>'
+      + d.cours.map(function(t) {
+        return '<li><b class="couleur-theme" style="--ct:' + echapSom(couleurDuTheme([t], t.titre)) + '">' + echapSom(t.titre) + '</b>'
+          + '<i>' + t.nb + ' leçon' + (t.nb > 1 ? 's' : '') + '</i>'
+          + (t.livrets.length ? '<span>' + t.livrets.map(echapSom).join(' · ') + '</span>' : '') + '</li>';
+      }).join('') + '</ul>';
+    c.hidden = false;
+  }).catch(function() {});
+  return c;
+}
 
 function afficherSommaire() {
   var box = document.getElementById('lectureSommaire');
@@ -432,7 +448,10 @@ document.addEventListener('DOMContentLoaded', function() {
     document.body.insertBefore(mh, document.body.firstChild);
   } else if (session) document.body.insertAdjacentHTML('afterbegin', '<div class="sortie-seule">' + btnSortie + '</div>');
 
-  if (KwhSession.visiteur && h.getAttribute('data-page') !== 'offre') document.body.appendChild(cadreInscription());
+  if (KwhSession.visiteur) {
+    if (h.getAttribute('data-page') !== 'offre') document.body.appendChild(cadreInscription());
+    document.body.appendChild(listeDesCours());
+  }
 
   // Pied de page (toutes les pages)
   var pied = document.createElement('footer');
