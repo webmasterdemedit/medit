@@ -6,13 +6,13 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — qiraat.fr</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/config.js?v=202612301302"></script>
-  <script src="/session.js?v=202612301302"></script>
-  <script src="/data-manager.js?v=202612301302"></script>
-  <script src="/badges.js?v=202612301302"></script>
-  <script src="/espace-aide.js?v=202612301302"></script>
-  <script src="/entete.js?v=202612301302"></script>
-  <link rel="stylesheet" href="/espace.css?v=202612301302">
+  <script src="/config.js?v=202612301343"></script>
+  <script src="/session.js?v=202612301343"></script>
+  <script src="/data-manager.js?v=202612301343"></script>
+  <script src="/badges.js?v=202612301343"></script>
+  <script src="/espace-aide.js?v=202612301343"></script>
+  <script src="/entete.js?v=202612301343"></script>
+  <link rel="stylesheet" href="/espace.css?v=202612301343">
 </head>
 <body>
 
@@ -180,33 +180,44 @@
         // Marque « à revoir » du Suivi, écrite à la fin de l'appréciation : e.revoir = 'a' (à revoir ensemble) ou 'vu' (revu)
         e.appreciation = String(e.appreciation || '').replace(/\s*\[\s*(à revoir|revu)[^\]]*\]\s*$/i, function(m, x) { e.revoir = /^revu/i.test(x) ? 'vu' : 'a'; return ''; });
       });
-      MOI = d; FICHES = (d.impressions || []).filter(function(e) { return e.texteId !== 'livret_madaniyya'; })   // ancien suivi, remplacé par les livrets
+      RECUS = _ordreBadges((d.impressions || []).filter(estBadges));
+      MOI = d; FICHES = (d.impressions || []).filter(function(e) { return e.texteId !== 'livret_madaniyya' && !estBadges(e); })   // ancien suivi, remplacé par les livrets
        .sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
       afficher();
     }
-    // ---------------- Badges ----------------
-    var MESURES = null, BADGES = [], VUS = null;
+    // ---------------- Badges : seulement ceux que l'enseignant a distribués, puis ce qui reste à gagner ----------------
+    var MESURES = null, RECUS = [], BADGES = [], VUS = null;
     function afficherBadges(livrets) {
       MESURES.chapitres = livrets.reduce(function(n, l) { return n + chapitresFaits(l).filter(Boolean).length; }, 0);
-      var r = badgesDe(MESURES, MOI.badges), cle = 'badges_vus_' + ((MOI.eleve || {}).prenom || ''), id = function(x) { return x.k + (x.niveau || ''); };
+      var col = collectionBadges(RECUS), cle = 'badges_vus_' + ((MOI.eleve || {}).prenom || ''), debut = debutBadges(), annee = collectionBadges(RECUS.filter(function(l) { return new Date(l.date).getTime() >= debut; }));
       if (!VUS) try { VUS = JSON.parse(localStorage.getItem(cle) || '[]'); } catch (e) { VUS = []; }
-      try { localStorage.setItem(cle, JSON.stringify(VUS.concat(r.gagnes.map(id)).filter(function(x, i, a) { return a.indexOf(x) === i; }))); } catch (e) {}
-      BADGES = r.classe.concat(r.perso);
+      try { localStorage.setItem(cle, JSON.stringify(RECUS.map(function(l) { return l.id; }))); } catch (e) {}
+      var suite = badgesDe(MESURES, null).perso.map(function(x) {   // atteint, mais pas encore distribué
+        var r = annee.filter(function(y) { return y.k === x.k; })[0];
+        x.atteint = x.niveau > (r ? r.niveau : 0); return x;
+      }).filter(function(x) { return x.atteint || x.reste; });
+      BADGES = col.concat(suite);
       var carte = function(x) {
-        var ok = x.genre === 'classe' || x.niveau, neuf = ok && VUS.indexOf(id(x)) === -1;
-        return '<button class="bg' + (ok ? '' : ' non') + '" onclick="ouvrirBadge(' + BADGES.indexOf(x) + ')">' + medaille(x) + (neuf ? '<em>Nouveau !</em>' : '') + '<b>' + titreBadge(x) + '</b><span>' + (x.genre === 'classe' ? x.b.quoi + (x.egal ? ', à égalité' : '') : x.reste ? _bg.maj(x.reste) : 'Tout est gagné, bravo !') + '</span>'
-          + (x.genre === 'perso' ? '<i class="bg-part"><u style="width:' + Math.round(x.part * 100) + '%"></u></i>' : '') + '</button>';
+        var i = BADGES.indexOf(x), recu = i < col.length;
+        return '<button class="bg' + (recu ? '' : ' non') + '" onclick="ouvrirBadge(' + i + ')">' + medaille(recu ? x : { b: x.b, genre: 'perso', niveau: 0 }) + (recu && VUS.indexOf(x.id) === -1 ? '<em>Nouveau !</em>' : '') + '<b>' + (recu ? titreBadge(x) : x.b.nom + ' · ' + (x.atteint ? NIVEAUX_BADGES[x.niveau - 1] : x.prochain)) + '</b>'
+          + '<span>' + (recu ? _bg.maj(esc(x.raison)) + (x.n > 1 ? ' · reçu ' + x.n + ' fois' : '') : x.atteint ? 'C\'est atteint ! À la prochaine distribution' : _bg.maj(x.reste)) + '</span>'
+          + (recu ? '' : '<i class="bg-part"><u style="width:' + (x.atteint ? 100 : Math.round(x.part * 100)) + '%"></u></i>') + '</button>';
       };
-      $('cadreBadges').hidden = !FICHES.length;
-      $('nbBadges').textContent = r.gagnes.length ? r.gagnes.length + ' gagné' + (r.gagnes.length > 1 ? 's' : '') : '';
-      $('badges').innerHTML = (r.classe.length ? '<h3 class="bg-t">En tête de ma classe</h3><div class="bg-liste">' + r.classe.map(carte).join('') + '</div>' : '') + '<h3 class="bg-t">Bronze, argent, or</h3><div class="bg-liste">' + r.perso.map(carte).join('') + '</div>';
-      $('mesMedailles').hidden = !r.gagnes.length;
-      $('mesMedailles').innerHTML = r.gagnes.map(medaille).join('');
+      $('cadreBadges').hidden = !FICHES.length && !RECUS.length;
+      $('nbBadges').textContent = col.length ? col.length + ' reçu' + (col.length > 1 ? 's' : '') : '';
+      $('badges').innerHTML = (col.length ? '<div class="bg-liste recus">' + col.map(carte).join('') + '</div><h3 class="bg-t">L\'histoire de mes badges</h3><div class="bg-histoire">' + RECUS.map(function(l) {
+          return '<div><time>' + dateBadge(l.date) + '</time><ul>' + lireBadges(l).map(function(x) { return '<li>' + medaille(x) + '<span><b>' + titreBadge(x) + '</b>' + esc(_bg.maj(x.raison)) + '</span></li>'; }).join('') + '</ul></div>';
+        }).join('') + '</div>' : '<p class="vide">Tes premiers badges arriveront à la prochaine distribution.</p>')
+        + (suite.length ? '<h3 class="bg-t">À gagner</h3><div class="bg-liste">' + suite.map(carte).join('') + '</div>' : '');
+      $('mesMedailles').hidden = !col.length;
+      $('mesMedailles').innerHTML = col.map(medaille).join('');
     }
     function ouvrirBadge(i) {
-      var x = BADGES[i], ok = x.genre === 'classe' || x.niveau;
-      ouvrirFen('<div class="bg-fen">' + medaille(x) + '<h2>' + titreBadge(x) + '</h2><p class="sous">' + x.b.quoi + '</p><p class="bg-dit">' + (ok ? raisonBadge(x, MESURES) + '.' : 'Pas encore gagné, mais c\'est possible !') + (x.reste ? ' Pour ' + (x.prochain === 'Or' ? 'l\'or' : x.prochain === 'Argent' ? 'l\'argent' : 'le bronze') + ' : ' + x.reste + '.' : '') + '</p>'
-        + chiffresBadge(x, MESURES, MOI.badges, 'Moi') + '</div>');
+      var x = BADGES[i], recu = !!x.date, fois = recu ? [].concat.apply([], RECUS.map(lireBadges)).filter(function(y) { return y.k === x.k; }) : [];
+      ouvrirFen('<div class="bg-fen">' + medaille(recu ? x : { b: x.b, genre: 'perso', niveau: 0 }) + '<h2>' + (recu ? titreBadge(x) : x.b.nom) + '</h2><p class="sous">' + x.b.quoi + '</p>'
+        + (recu ? fois.map(function(y) { return '<p class="bg-dit">' + dateBadge(y.date) + (y.niveau ? ' · ' + NIVEAUX_BADGES[y.niveau - 1] : '') + '<br>' + esc(_bg.maj(y.raison)) + '</p>'; }).join('')
+          : '<p class="bg-dit">' + (x.atteint ? 'C\'est atteint ! Ce badge sera remis à la prochaine distribution.' : _bg.maj(x.reste) + '.') + '</p>')
+        + (x.genre === 'perso' ? cheminBadge(x, MESURES) : '') + '</div>');
     }
     // ---------------- Bouton d'un e-mail : ?voir=rendre (cadre à montrer), &t=post_… (texte à ouvrir) — mail.js ----------------
     var CADRES = { lire: 'cadreALire', rendre: 'cadreARendre', rattraper: 'cadreARattraper', terminer: 'cadreATerminer', revoir: 'cadreARevoir', livrets: 'cadreLivrets', classeur: 'cadreMesTextes', badges: 'cadreBadges',
