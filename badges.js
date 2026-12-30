@@ -174,9 +174,9 @@ document.head.insertAdjacentHTML('beforeend', '<style>.md{display:block;width:10
 
 // ---------------- PDF (Suivi) : simples et gais, pour des enfants (pas de diplôme, demandé) ----------------
 var BADGES_PDF_CSS = '*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:Fredoka,"Trebuchet MS",sans-serif;color:#4a4438;font-size:12pt;line-height:1.3}'
-  + '@page{size:A4;margin:13mm}@page cartes{size:A4;margin:0}.md{display:block;width:100%;height:auto}'
-  + '.ct{page:cartes;width:210mm;height:296.8mm;padding:9mm;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr));break-after:page}.ct:last-child{break-after:auto}'
-  + '.ct>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2mm;margin:-.15mm 0 0 -.15mm;padding:4mm 6mm;border:.3mm dashed #c9c1b0;text-align:center;overflow:hidden}.ct .md{width:42mm}'
+  + '@page{size:A4;margin:13mm}@page cartes{size:96mm 93mm;margin:0}.md{display:block;width:100%;height:auto}'
+  + '.ct{page:cartes;width:96mm;height:92.8mm;break-after:page}.ct:last-child{break-after:auto}'
+  + '.ct>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2mm;height:100%;padding:4mm 6mm;border:.3mm dashed #c9c1b0;text-align:center;overflow:hidden}.ct .md{width:42mm}'
   + '.ct h3{margin:0;white-space:nowrap;font-weight:600;font-size:21pt;line-height:1.1}.ct b{font-weight:600;font-size:14pt;line-height:1.15}.ct p{margin:0;font-size:11pt}.ct small{font-size:8.5pt;color:#9a917f}'
   + '.pg{break-after:page}.pg:last-child{break-after:auto}h1{margin:1mm 0 0;text-align:center;font-weight:600;font-size:25pt;line-height:1.15;color:#2d6a4f}.ss{text-align:center;color:#8a8172}h2{margin:7mm 0 2mm;font-weight:600;font-size:15pt;color:#c98a0a;break-after:avoid}'
   + '.cl{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm 3mm;margin-top:6mm}.cl>div{text-align:center;break-inside:avoid}.cl .md{width:27mm;margin:0 auto 1mm}.cl b{display:block;font-weight:600;line-height:1.15}.cl span{font-size:10pt;color:#8a8172}'
@@ -187,13 +187,11 @@ function documentBadges(titre, corps) {
     + ENTETE_CSS + BADGES_PDF_CSS + '</style></head><body>' + corps.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»') + '</body></html>';
 }
 function _raisonPdf(x) { return '<div><b>' + titreBadge(x) + '</b><p>' + _bg.e(_bg.maj(x.raison)) + '</p></div>'; }
-// Cartes à découper, 6 par feuille. cartes : [{ prenom, x }]
+// Cartes : une par page, la page a la taille de la carte (96 × 93 mm, demandé). cartes : [{ prenom, x }]
 function cartesBadges(cartes) {
-  var h = '', i;
-  for (i = 0; i < cartes.length; i += 6) h += '<section class="ct">' + cartes.slice(i, i + 6).map(function(c) {
-    return '<div><h3 style="color:' + c.x.b.c[0] + ';font-size:' + Math.min(21, Math.round(330 / (c.prenom.length + 8))) + 'pt">Bravo ' + _bg.e(c.prenom) + ' !</h3>' + medaille(c.x) + '<b>' + titreBadge(c.x) + '</b><p>' + _bg.e(_bg.maj(c.x.raison)) + '</p><small>' + dateBadge(c.x.date) + ' · qiraat.fr</small></div>';
-  }).join('') + '</section>';
-  return h;
+  return cartes.map(function(c) {
+    return '<section class="ct"><div><h3 style="color:' + c.x.b.c[0] + ';font-size:' + Math.min(21, Math.round(330 / (c.prenom.length + 8))) + 'pt">Bravo ' + _bg.e(c.prenom) + ' !</h3>' + medaille(c.x) + '<b>' + titreBadge(c.x) + '</b><p>' + _bg.e(_bg.maj(c.x.raison)) + '</p><small>' + dateBadge(c.x.date) + ' · qiraat.fr</small></div></section>';
+  }).join('');
 }
 // Les badges d'un élève : sa collection, puis l'historique
 function pageBadgesEleve(o, lignes) {
