@@ -460,7 +460,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - **Mode d'emploi de l'espace élève** (demandé : les parents découvrent tout par lui) : `guide-espace.js` (`guideEspace()` → {css, html}), 15 feuilles A4 ; seul = `guide-espace.html` (`qiraat.fr/guide-espace`, public, « Télécharger en PDF », rien de privé) ;
   joint après la lettre « Ouverture de l'espace élève » de chaque élève (Courriers, case `avecGuide`, cochée par défaut ; lettre + guide = 16 pages, recto verso : garder un nombre impair de feuilles au guide).
   Images et explications = celles des boutons « i » : `AIDE` dans **`espace-aide.js`** (commun à l'espace et au guide, avec les règles des notes et le graphique). Un cadre de l'espace ajouté, déplacé ou renommé = aussi le plan, le mémo et les pages du guide ; vérifier qu'aucune feuille ne déborde (`.g-page` coupe ce qui dépasse).
-- `offre.html` = **vitrine de l'offre payante « Suivi en ligne »** (aucun paiement réel) : 2 formules
+- `offre.html` = **vitrine de l'offre payante « Suivi en ligne »** (aucun paiement réel ; en ligne, c'est **l'auteur** qui suit et corrige, jamais « un enseignant attitré », demandé ; de même « W. Khan » seul, sans « enseignant », dans les présentations) : 2 formules
   (100 % en ligne ; élève d'une école partenaire), prix de `CONFIG.TARIFS`, « Qui fait quoi ? »
   (en ligne / enseignant de l'école partenaire / parents), formulaire « S'abonner » → e-mail (mailto) à
   l’auteur, FAQ. Style plus commercial mais sobre : bandeau vert dégradé en tête (« Je m'abonne » doré), cartes à ombre légère, formule partenaire sur fond vert pâle, coches ✓. Liens (`LIEN_OFFRE` dans header.html) en bas de chaque article et en fin du menu gauche.
