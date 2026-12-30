@@ -12,6 +12,11 @@ var CONFIG = {
   // Coordonnées du site : courriers, e-mails, commandes, inscriptions (un seul endroit à changer)
   CONTACT: { nom: 'W. Khan', email: 'kitabwahikmah@gmail.com', tel: '06 66 26 20 59' },
 
+  // Tarifs du programme, en euros par mois (offre, inscription, profil de l'élève, courrier d'ouverture de l'espace).
+  // classe : élève inscrit, suivi en classe ou en privé ; horsClasse : élève extérieur, non suivi en classe.
+  // Aussi écrit en toutes lettres dans header.html (LIEN_OFFRE) et dans la description d'inscription.html.
+  TARIFS: { classe: 10, horsClasse: 39 },
+
   // Liens pour commander les livrets (Amazon…), par nom de thème.
   // Exemple : 'Mushaf Madaniya': 'https://www.amazon.fr/dp/XXXXXXXX',
   // Sans lien, le bouton propose de feuilleter le livret.

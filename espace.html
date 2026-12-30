@@ -6,13 +6,13 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — qiraat.fr</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/config.js?v=202612301528"></script>
-  <script src="/session.js?v=202612301528"></script>
-  <script src="/data-manager.js?v=202612301528"></script>
-  <script src="/badges.js?v=202612301528"></script>
-  <script src="/espace-aide.js?v=202612301528"></script>
-  <script src="/entete.js?v=202612301528"></script>
-  <link rel="stylesheet" href="/espace.css?v=202612301528">
+  <script src="/config.js?v=202612301539"></script>
+  <script src="/session.js?v=202612301539"></script>
+  <script src="/data-manager.js?v=202612301539"></script>
+  <script src="/badges.js?v=202612301539"></script>
+  <script src="/espace-aide.js?v=202612301539"></script>
+  <script src="/entete.js?v=202612301539"></script>
+  <link rel="stylesheet" href="/espace.css?v=202612301539">
 </head>
 <body>
 
@@ -840,12 +840,10 @@
       var infos = champs.map(function(k) { return '<div class="info"><span>' + esc(joli(k)) + '</span><b>' + esc(valeur(pr[k])) + '</b></div>'; }).join('');
       var trouve = function(re) { var k = Object.keys(pr).filter(function(x) { return re.test(x); })[0]; return k ? valeur(pr[k]) : ''; };
       var formule = trouve(/formule|abonnement|offre/i), annee = trouve(/annee|parcours/i), ecole = trouve(/ecole|etablissement/i) || 'École partenaire';
-      var enLigne = /ligne/i.test(formule);
+      var enLigne = /ligne/i.test(formule || cl.nom || el.classe || '');
       var inscrit = trouve(/inscri/i), formation = trouve(/^formation/i);
-      // Tarif du suivi en ligne (mêmes prix que la page Offre) : école partenaire selon l'année du parcours
-      var PRIX_PARTENAIRE = [8, 14, 14, 39, 39, 39], PRIX_EN_LIGNE = 39;
       var an = Math.min(6, Math.max(1, parseInt(annee, 10) || 1));
-      var prix = enLigne ? PRIX_EN_LIGNE : PRIX_PARTENAIRE[an - 1];
+      var T = CONFIG.TARIFS, prix = enLigne ? T.horsClasse : T.classe;   // hors classe, ou inscrit en classe
       var nomF = enLigne ? '100 % en ligne' : 'Élève d\'une école partenaire · ' + ecole;
       var compris = enLigne
         ? ['Toutes les leçons, exercices et quiz', 'Un enseignant attitré qui corrige les textes', 'Deux séances en présentiel chaque mois', 'Relevé, bulletin et progression chaque trimestre']
@@ -860,7 +858,7 @@
         + [['Classe', cl.nom || el.classe], ['Enseignant', cl.enseignant], ['Horaires', cl.horaires], ['Salle', cl.salle], ['École', cl.ecole]]
           .filter(function(x) { return x[1]; }).map(function(x) { return '<div class="info"><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>'
         + '<h3>Ma formule</h3><div class="formule"><b class="nom">' + esc(formule || nomF) + '</b>'
-        + '<div class="tarif"><b>' + prix + ' €</b> / mois' + (!enLigne && prix < PRIX_EN_LIGNE ? ' <span>au lieu de <s>' + PRIX_EN_LIGNE + ' €</s> (formule 100 % en ligne)</span>' : '') + '</div>'
+        + '<div class="tarif"><b>' + prix + ' €</b> / mois' + (!enLigne ? ' <span>élève inscrit en classe, au lieu de <s>' + T.horsClasse + ' €</s> hors classe</span>' : ' <span>hors classe</span>') + '</div>'
         + '<div>Année du parcours : <b>' + an + '</b> sur 6' + (formation ? ' · Formation : <b>' + esc(formation) + '</b>' : '') + '</div>'
         + (inscrit ? '<div>Inscrit(e) depuis le <b>' + esc(inscrit) + '</b></div>' : '')
         + '<ul>' + compris.map(function(x) { return '<li>' + esc(x) + '</li>'; }).join('') + '<li>Diplôme au terme du parcours de six ans</li></ul></div>';

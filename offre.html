@@ -6,12 +6,12 @@
   <title>Suivi en ligne — qiraat.fr</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612301528', false);
+    xhr.open('GET', '/header.html?v=202612301539', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
   </script>
-  <script src="/config.js?v=202612301528"></script>
+  <script src="/config.js?v=202612301539"></script>
 </head>
 <body>
 
@@ -29,8 +29,8 @@
     <div class="offre-formules">
       <div class="offre-carte">
         <div class="offre-nom">100 % en ligne</div>
-        <div class="offre-prix"><b>39 €</b> / mois</div>
-        <div class="offre-pour">Pour apprendre depuis la maison, sans école.</div>
+        <div class="offre-prix"><b data-prix="en-ligne"></b> / mois</div>
+        <div class="offre-pour">Pour les élèves extérieurs, non suivis en classe.</div>
         <ul>
           <li>Accès à toutes les leçons, exercices et quiz, sur ordinateur et téléphone</li>
           <li><b>Un enseignant attitré</b>, qui corrige les fiches envoyées et répond aux questions</li>
@@ -45,8 +45,8 @@
       <div class="offre-carte offre-carte-mise">
         <div class="offre-bandeau">École partenaire</div>
         <div class="offre-nom">Élève d'une école partenaire</div>
-        <div class="offre-prix">dès <b>8 €</b> / mois</div>
-        <div class="offre-pour">Pour les élèves d'une école qui suit le programme, partenaire.</div>
+        <div class="offre-prix"><b data-prix="partenaire"></b> / mois</div>
+        <div class="offre-pour">Pour les élèves inscrits, suivis en classe.</div>
         <ul>
           <li>Tout le contenu en ligne, comme la formule 100 % en ligne</li>
           <li><b>L'enseignant de l'école</b> distribue les fiches, les corrige et les note en classe</li>
@@ -59,14 +59,6 @@
       </div>
     </div>
 
-    <!-- Tarifs par année -->
-    <h2 class="k-section">Les tarifs, année par année</h2>
-    <p class="offre-texte">Le parcours dure six ans. Pour les élèves d'une école partenaire, l'école prend en charge l'essentiel du suivi :
-      le tarif est donc très réduit au début, puis rejoint progressivement le tarif en ligne, à mesure que l'élève devient autonome.</p>
-    <table class="offre-tarifs">
-      <thead><tr><th></th><th>1re année</th><th>2e et 3e années</th><th>4e et 5e années</th><th>6e année</th></tr></thead>
-      <tbody id="lignesTarifs"></tbody>
-    </table>
     <p class="offre-note">Prix par mois et par élève. Sans engagement : l'abonnement s'arrête à la fin du mois en cours sur simple demande.
       Une famille qui inscrit plusieurs enfants peut nous contacter pour un tarif adapté.</p>
 
@@ -97,8 +89,8 @@
     <form class="suivi-form offre-form" onsubmit="envoyerDemande(); return false">
       <label>Formule
         <select id="oFormule">
-          <option value="en-ligne">100 % en ligne — 39 € / mois</option>
-          <option value="partenaire">École partenaire — dès 8 € / mois</option>
+          <option value="en-ligne">100 % en ligne</option>
+          <option value="partenaire">École partenaire</option>
         </select>
       </label>
       <label id="oEcoleLbl">École partenaire <input id="oEcole" placeholder="nom de l'école"></label>
@@ -124,16 +116,16 @@
   </div>
 
   <script>
-    // Tarifs mensuels par année du parcours (modifiable ici)
-    var TARIFS = {
-      'en-ligne':   { nom: '100 % en ligne', prix: [39, 39, 39, 39, 39, 39] },
-      'partenaire': { nom: 'École partenaire', prix: [8, 14, 14, 39, 39, 39] }
+    // Tarifs mensuels : CONFIG.TARIFS (config.js)
+    var FORMULES = {
+      'en-ligne':   { nom: '100 % en ligne', prix: CONFIG.TARIFS.horsClasse },
+      'partenaire': { nom: 'École partenaire', prix: CONFIG.TARIFS.classe }
     };
-    function cellule(p) { return '<td><b>' + p + ' €</b></td>'; }
-    document.getElementById('lignesTarifs').innerHTML = Object.keys(TARIFS).map(function(k) {
-      var t = TARIFS[k].prix;
-      return '<tr><th>' + TARIFS[k].nom + '</th>' + cellule(t[0]) + cellule(t[1]) + cellule(t[3]) + cellule(t[5]) + '</tr>';
-    }).join('');
+    Object.keys(FORMULES).forEach(function(k) {
+      var f = FORMULES[k];
+      document.querySelector('[data-prix="' + k + '"]').textContent = f.prix + ' €';
+      document.querySelector('#oFormule [value="' + k + '"]').textContent = f.nom + ' — ' + f.prix + ' € / mois';
+    });
 
     function choisirFormule(f) { document.getElementById('oFormule').value = f; majFormule(); }
     function majFormule() { document.getElementById('oEcoleLbl').hidden = document.getElementById('oFormule').value !== 'partenaire'; }
@@ -143,9 +135,9 @@
     // Vitrine : la demande part par e-mail (aucun paiement en ligne)
     function envoyerDemande() {
       var g = function(id) { return (document.getElementById(id).value || '').trim(); };
-      var f = TARIFS[g('oFormule')];
+      var f = FORMULES[g('oFormule')];
       var corps = 'Demande d\'abonnement au suivi en ligne Kitab wa Hikmah\n\n'
-        + 'Formule : ' + f.nom + (g('oFormule') === 'partenaire' && g('oEcole') ? ' (' + g('oEcole') + ')' : '') + '\n'
+        + 'Formule : ' + f.nom + ', ' + f.prix + ' € / mois' + (g('oFormule') === 'partenaire' && g('oEcole') ? ' (' + g('oEcole') + ')' : '') + '\n'
         + 'Élève : ' + g('oEleve') + (g('oNiveau') ? ' — ' + g('oNiveau') : '') + '\n'
         + 'Parent : ' + g('oParent') + '\nE-mail : ' + g('oMail') + (g('oTel') ? '\nTéléphone : ' + g('oTel') : '')
         + (g('oMessage') ? '\n\nMessage : ' + g('oMessage') : '');

@@ -7,7 +7,7 @@
   <title>Courriers aux parents</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612301528', false);
+    xhr.open('GET', '/header.html?v=202612301539', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -107,13 +107,13 @@
     <div id="messages" class="crr-messages"></div>
   </div>
 
-  <script src="/config.js?v=202612301528"></script>
-  <script src="/data-manager.js?v=202612301528"></script>
-  <script src="/mail.js?v=202612301528"></script>
-  <script src="/entete.js?v=202612301528"></script>
-  <script src="/badges.js?v=202612301528"></script>
-  <script src="/espace-aide.js?v=202612301528"></script>
-  <script src="/guide-espace.js?v=202612301528"></script>
+  <script src="/config.js?v=202612301539"></script>
+  <script src="/data-manager.js?v=202612301539"></script>
+  <script src="/mail.js?v=202612301539"></script>
+  <script src="/entete.js?v=202612301539"></script>
+  <script src="/badges.js?v=202612301539"></script>
+  <script src="/espace-aide.js?v=202612301539"></script>
+  <script src="/guide-espace.js?v=202612301539"></script>
 
   <script>
     var TEL = CONFIG.CONTACT.tel, PIED = 'qiraat.fr · Kitab wa Hikmah · ' + CONFIG.CONTACT.email + ' · ' + TEL;
@@ -319,6 +319,11 @@
       return { prenom: e.prenom || (nomEleve || '').split(' ')[0] || '', mdp: e.mdp || v.mdpManuel || '' };
     }
 
+    // Tarif du programme (config.js) : élève inscrit en classe, ou hors classe (classe « En ligne »)
+    function tarifEspace(v, gras) {
+      var hors = /ligne/i.test(v.classe || ''), p = euros(hors ? CONFIG.TARIFS.horsClasse : CONFIG.TARIFS.classe) + ' par mois';
+      return (hors ? 'Le tarif hors classe est de ' : 'Pour les élèves inscrits en classe, le tarif est de ') + (gras ? '<b>' + p + '</b>' : p) + '.';
+    }
     // Ouverture de l'espace élève : feuille au nom de Kitab wa Hikmah seul (aucune mention de l'association), courte, une page
     function feuilleEspace(v, nomEleve) {
       var idt = identifiants(v, nomEleve), ligne = function(lib, val, cl) { return '<div><span>' + lib + '</span><b' + (cl ? ' class="' + cl + '"' : '') + '>' + val + '</b></div>'; };
@@ -326,7 +331,7 @@
         + '<header>' + ENTETE_HTML + '<h1>Votre espace élève est ouvert</h1>'
         +   '<div class="e-pour">' + (nomEleve ? esc(nomEleve) : '……………………………………') + (v.classe ? ' · ' + esc(v.classe) : '') + '</div></header>'
         + '<p>Assalamou alaykoum wa rahmatoullah,</p>'
-        + '<p>Dans le cadre de sa souscription au programme <b>Kitab wa Hikmah</b>, votre enfant dispose désormais de son <b>espace personnel en ligne</b> : ses textes, ses devoirs, ses notes et ses progrès y sont réunis.</p>'
+        + '<p>Dans le cadre de sa souscription au programme <b>Kitab wa Hikmah</b>, votre enfant dispose désormais de son <b>espace personnel en ligne</b> : ses textes, ses devoirs, ses notes et ses progrès y sont réunis. ' + tarifEspace(v, true) + '</p>'
         + '<p>Le travail se fait d\'abord sur papier : les livrets et les textes sont imprimés et distribués en séance, et chaque élève entretient son <b>classeur</b>. L\'espace en ligne les complète.</p>'
         + '<section class="e-acces"><div class="e-ids"><h2>Se connecter</h2>'
         +   ligne('Adresse', esc(ADRESSE_ESPACE), 'e-adr') + ligne('Prénom', esc(idt.prenom || '……………………')) + ligne('Mot de passe', esc(idt.mdp || '……………………'), 'e-mdp') + '</div>'
@@ -634,7 +639,7 @@
         var noms = destinataires(), idt = identifiants(v, noms.length === 1 ? noms[0] : '');
         M.push(['E-mail : ouverture de l\'espace élève', 'Objet : L\'espace élève de votre enfant est ouvert – qiraat.fr\n\nAssalamou alaykoum,\n\n'
           + 'Votre enfant dispose désormais de son espace personnel en ligne : ses textes, ses devoirs, ses notes et ses progrès y sont réunis.\n\n'
-          + 'Cet espace lui est ouvert dans le cadre de sa souscription au programme Kitab wa Hikmah.\n\nLe travail se fait d\'abord sur papier : les livrets et les textes sont imprimés et distribués en séance, et chaque élève entretient son classeur. L\'espace en ligne les complète.\n\n'
+          + 'Cet espace lui est ouvert dans le cadre de sa souscription au programme Kitab wa Hikmah. ' + tarifEspace(v) + '\n\nLe travail se fait d\'abord sur papier : les livrets et les textes sont imprimés et distribués en séance, et chaque élève entretient son classeur. L\'espace en ligne les complète.\n\n'
           + 'Se connecter :\n- Adresse : https://' + ADRESSE_ESPACE + '\n- Prénom : ' + (idt.prenom || '…') + '\n- Mot de passe : ' + (idt.mdp || '…') + '\n\n'
           + 'Ce que l\'on y trouve :\n' + MODE_EMPLOI.map(function(m) { return '- ' + m[0] + ' : ' + m[1]; }).join('\n') + '\n\nDans l\'espace, le bouton « i » à côté de chaque titre rappelle tout cela et explique comment faire.\nLe mode d\'emploi complet, en images : https://qiraat.fr/guide-espace'
           + '\n\nPour une question ou une absence, écrivez à l\'enseignant par la messagerie de l\'espace : c\'est désormais le moyen de communiquer avec nous.'

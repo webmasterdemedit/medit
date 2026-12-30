@@ -36,6 +36,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   Pas les textes imprimés (impression.js, leur propre bande) ni les livrets (leur couverture). **Plus aucune mention de Va & Vie nulle part** (demandé) ; pied de page « qiraat.fr · Kitab wa Hikmah ».
 - `cartes-textes.js` : LA carte de texte commune (thème, tag, accueil) ; le Suivi n'en prend que `CartesTextes.arabiser` (aperçu d'un texte).
 - **Coordonnées du site** : `CONFIG.CONTACT` (config.js : W. Khan, kitabwahikmah@gmail.com, 06 66 26 20 59), un seul endroit (courriers, e-mails, commandes, inscriptions, offre) ; dans Code.gs : `EMAIL_AUTEUR`, `TEL_AUTEUR`.
+- **Tarifs** (demandé) : `CONFIG.TARIFS` (config.js), un seul endroit : **10 €/mois** pour un élève inscrit (suivi en classe ou en privé), **39 €/mois** hors classe ; le même toutes les années (plus de 8 / 14 / 39 selon l'année). Aussi en toutes lettres dans `LIEN_OFFRE` (header.html) et la description d'inscription.html.
 - **`mail.js` : tous les e-mails aux familles** (demandé : même cadre que les PDF, signature à chaque e-mail, un bouton qui mène directement à la chose) : `MAIL.html(m)`, `MAIL.envoyer`, `MAIL.fenetre` (Courriers : à relire puis envoyer), `MAIL.lien(voir)`.
   En-tête en image (`icones/entete-mail.png`, `logo-mail.png`, faits par `outils/entete-mail/generer.js`, à refaire si entete.js ou le logo change). Envoi par Code.gs V16 (`envoyerEmails`, administrateur ; adresse lue dans l'onglet Élèves, jamais donnée par le site ;
   onglet « E-mails » = journal, un même id n'est jamais envoyé deux fois ; part de l'adresse du site si elle est « Envoyer en tant que » du compte du script). Script pas à jour : secours « Ouvrir dans Gmail ». Réponses automatiques (inscription, commande) : même cadre, `mailCadre_` dans Code.gs.
@@ -451,7 +452,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   cotisation » (`avecTarif`) : décochée, aucune case d'argent ni mention ; cochée, les cases s'ouvrent et la lettre dit
   « nouvelle cotisation de 60 € par mois et par enfant, programme compris ».
   Famille **Espace en ligne** → « Ouverture de l'espace élève » (`feuilleEspace`) : feuille à part, courte, **au nom de Kitab wa Hikmah seul, aucune
-  mention de l'association** (ni en-tête, ni pied de page, ni e-mail) : titre, espace ouvert « dans le cadre de sa souscription au programme » (aucun prix),
+  mention de l'association** (ni en-tête, ni pied de page, ni e-mail) : titre, espace ouvert « dans le cadre de sa souscription au programme », puis une phrase de tarif (`tarifEspace` : 10 €, ou 39 € pour la classe « En ligne », demandé),
   encadré de connexion (adresse courte `qiraat.fr/espace`, prénom, mot de passe = champ `mdp` de getEleves, ou case « Mot de passe » si absent, QR code
   `illustrations/qr-espace.svg`), 10 cadres (`MODE_EMPLOI`, texte de l'auteur où l'élève parle, à tenir à jour avec `AIDE` d'espace-aide.js), messagerie = moyen de communiquer ; une seule page ; e-mail équivalent.
   Réglages retenus (localStorage `courrier_*` : cotisation, participation, période, signature, minutes, dernier modèle).
@@ -459,11 +460,10 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   joint après la lettre « Ouverture de l'espace élève » de chaque élève (Courriers, case `avecGuide`, cochée par défaut ; lettre + guide = 16 pages, recto verso : garder un nombre impair de feuilles au guide).
   Images et explications = celles des boutons « i » : `AIDE` dans **`espace-aide.js`** (commun à l'espace et au guide, avec les règles des notes et le graphique). Un cadre de l'espace ajouté, déplacé ou renommé = aussi le plan, le mémo et les pages du guide ; vérifier qu'aucune feuille ne déborde (`.g-page` coupe ce qui dépasse).
 - `offre.html` = **vitrine de l'offre payante « Suivi en ligne »** (aucun paiement réel) : 2 formules
-  (100 % en ligne 39 €/mois ; élève d'une école partenaire dès 8 €/mois), tableau des tarifs par année
-  (`TARIFS` dans la page : partenaire 8 / 14 / 14 / 39 / 39 / 39 ; en ligne 39), « Qui fait quoi ? »
+  (100 % en ligne ; élève d'une école partenaire), prix de `CONFIG.TARIFS`, « Qui fait quoi ? »
   (en ligne / enseignant de l'école partenaire / parents), formulaire « S'abonner » → e-mail (mailto) à
   l’auteur, FAQ. Style plus commercial mais sobre : bandeau vert dégradé en tête (« Je m'abonne » doré), cartes à ombre légère, formule partenaire sur fond vert pâle, coches ✓. Liens (`LIEN_OFFRE` dans header.html) en bas de chaque article et en fin du menu gauche.
-- `inscription.html` = **page publique d'inscription** (autonome, sans connexion, style du blog ; une seule offre : `PRIX`, 39 €/mois, **deux séances en présentiel par mois** ; mettre en avant le **travail en séance** (comprendre, mémoriser, réciter à voix haute), pas le travail à la maison (fiche imprimée : une phrase) ; l'espace en ligne n'est qu'un **complément**, ne pas le mettre en avant, l'enseignant non plus ; pas de visio ; 10 matières en arabe + français entre parenthèses ; en haut, une phrase sobre : nos livrets, notre collection, utilisée dans des instituts ; espace en ligne en 3 mots avant le prix) : ce qu'il apprend, déroulement, prix, formulaire, questions.
+- `inscription.html` = **page publique d'inscription** (autonome, sans connexion, style du blog ; une seule offre : hors classe, 39 €/mois, **deux séances en présentiel par mois** ; mettre en avant le **travail en séance** (comprendre, mémoriser, réciter à voix haute), pas le travail à la maison (fiche imprimée : une phrase) ; l'espace en ligne n'est qu'un **complément**, ne pas le mettre en avant, l'enseignant non plus ; pas de visio ; 10 matières en arabe + français entre parenthèses ; en haut, une phrase sobre : nos livrets, notre collection, utilisée dans des instituts ; espace en ligne en 3 mots avant le prix) : ce qu'il apprend, déroulement, prix, formulaire, questions.
   Aucune mention de l'association. Formulaire → POST `action=inscription` (Code.gs V12 `actionInscription` : onglet « Inscriptions », statut « À contacter », e-mail à l'auteur + accusé au parent, 30 par heure) ;
   si le script refuse : e-mail déjà écrit (mailto). **Pas encore annoncée** : `noindex`, aucun lien vers elle ; à relier depuis index.html quand les mentions légales et conditions seront en ligne.
 - `espace.html` = **espace élève** (abonnés, lien à partager par l'enseignant) : page autonome, sans header.html ;
@@ -477,7 +477,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   Lien « Mon profil » (ordre : Mes informations, Ma classe, Ma formule en bas) : fiche avec Ma formule (colonnes formule/année du parcours/école si présentes, sinon
   école partenaire + ce qui est compris), Ma classe (Structure), Mes informations = toutes les colonnes
   de la ligne Élèves renvoyées dans `profil`, sauf mot de passe et argent (regex `CACHER`). La formule affiche le tarif
-  du suivi (école partenaire 8/14/14/39/39/39 selon l'année du parcours, « au lieu de 39 € » en ligne), la formation
+  du suivi (`CONFIG.TARIFS` : 10 €, « au lieu de 39 € hors classe » ; formule ou classe « En ligne » : 39 €), la formation
   (colonne « formation ») et la date d'inscription (colonne contenant « inscri »).
   **Cadre du jour** en haut (`afficherJour`, `situation`, toutes les 20 s) : date, état (cours à venir / en cours / terminé / pas de cours / vacances + reprise), sans compte à rebours (retiré à la demande),
   7 prochains jours, puis examens et réunion (dans les 60 jours) et prochaines vacances ; jours et heures lus dans `classe.horaires` ; caché si le script ne renvoie pas `agenda`.
