@@ -1,11 +1,11 @@
 // ============================================================
 // badges.js — les badges de motivation : règles, dessins et PDF. Un seul endroit pour l'espace élève et le Suivi.
-//   Badges de la classe : le premier, ou les premiers à égalité.
-//   Badges personnels   : bronze, argent, or ; chacun peut les gagner tous.
+//   Badges de la classe : un classement, 1re, 2e et 3e place (demandé), un seul élève par place ; on compte depuis la distribution d'avant.
 //   Un badge par livret : quand il est terminé, avec la vignette du livret. Les chapitres de livret ne comptent dans aucun autre badge.
+//   Travail global (BADGES_PERSO) : ce ne sont plus des badges mais un tableau, une ligne par qualité, depuis la rentrée.
 // Rien n'est donné tout seul : l'enseignant clique sur « Distribuer » (Suivi). Chaque distribution écrit une ligne par élève dans
 // l'onglet « Impressions » (texteId « badges »), avec les badges reçus et leur raison : c'est l'historique (lireBadges, ecrireBadges).
-// Jamais de classement complet, ni le nom ou la note d'un autre élève dans l'espace.
+// Dans l'espace, un élève ne voit que sa place : jamais de classement complet, ni le nom ou la note d'un autre élève dans l'espace.
 // ============================================================
 
 function debutBadges() { var d = new Date(); return new Date(d.getFullYear() - (d.getMonth() >= 7 ? 0 : 1), 7, 1).getTime(); }   // 1er août, rentrée, comme l'année scolaire du Suivi
@@ -29,27 +29,36 @@ function mesuresBadges(lignes, depuis) {
   if (ev.length >= 4) { var k = Math.floor(ev.length / 2); m.progres = Math.round((moy(ev.slice(-k)) - moy(ev.slice(0, k))) * 100) / 100; }
   return m;
 }
-// Badges de la classe : ce qui est comparé (null = pas encore en jeu)
+// Classement : ce qui est comparé pour chaque badge (null = pas encore en jeu)
 var VALEURS_BADGES = {
   plume: function(m) { return m.faits >= 3 ? m.faits : null; },
   excellence: function(m) { return m.nbEvals >= 2 && m.moy >= 10 ? m.moy : null; },
   sommet: function(m) { return m.max >= 10 ? m.max : null; },
   etoile: function(m) { return m.tb >= 2 ? m.tb : null; },
-  parole: function(m) { return m.faits >= 3 && m.nf * 4 <= m.faits ? m.faits - m.nf * 1000 : null; },   // le moins de Nf ; à égalité, le plus de textes
+  parole: function(m) { return m.faits >= 3 && m.nf * 4 <= m.faits ? -m.nf : null; },   // le moins de Nf
   progres: function(m) { return m.progres >= 0.5 ? m.progres : null; }
 };
-// La classe en chiffres : le meilleur résultat pour chaque badge
-function classeBadges(mesures) {
-  mesures = mesures.filter(function(m) { return m.faits || m.nf; });   // ceux qui ont commencé
-  var c = { effectif: mesures.length, meilleurs: {} };
-  Object.keys(VALEURS_BADGES).forEach(function(k) {
-    mesures.forEach(function(m) {
-      var v = VALEURS_BADGES[k](m); if (v === null) return;
-      if (c.meilleurs[k] === undefined || v > c.meilleurs[k]) c.meilleurs[k] = v;
+// mesures : une par élève de la classe → pour chacun, ses places [{ k, b, genre, niveau (1, 2, 3), raison }].
+// À égalité : la moyenne, puis les TB, puis les textes rendus ; si tout est pareil, la place est partagée
+function classementBadges(mesures) {
+  var r = mesures.map(function() { return []; });
+  if (mesures.filter(function(m) { return m.faits || m.nf; }).length < 2) return r;
+  Object.keys(BADGES_CLASSE).forEach(function(k) {
+    var l = mesures.map(function(m, i) { return { i: i, v: [VALEURS_BADGES[k](m), m.moy === null ? -1 : m.moy, m.tb, m.faits] }; }).filter(function(x) { return x.v[0] !== null; });
+    var compare = function(a, b) { for (var n = 0; n < 4; n++) if (a.v[n] !== b.v[n]) return b.v[n] - a.v[n]; return 0; };
+    l.forEach(function(x) {
+      var place = 1 + l.filter(function(y) { return compare(y, x) < 0; }).length, avec = l.filter(function(y) { return !compare(y, x); }).length > 1;
+      if (place <= 3) r[x.i].push({ k: k, b: BADGES_CLASSE[k], genre: 'classe', niveau: place, raison: BADGES_CLASSE[k].raison(mesures[x.i]) + (avec ? ', à égalité' : '') });
     });
   });
-  return c;
+  return r;
 }
+// Un résultat ne compte que dans une distribution. Sa clé (courte) est gardée avec les badges distribués ; une copie non terminée, puis finie, compte de nouveau
+function cleCompte(e) {
+  var s = e.id + (/^\s*n/i.test(e.note) ? 'n' : ''), h = 5381; for (var i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+function comptesDe(e) { var m = String(e.appreciation || '').match(/(?:^| ; )comptes : ([\w ]+)$/); return m ? m[1].split(' ') : []; }
 
 var _bg = {
   n: function(x) { return String(Math.round(x * 10) / 10).replace('.', ','); },
@@ -72,7 +81,7 @@ var BADGES_CLASSE = {
   progres: { c: ['#d06a22', '#ffe5d1'], nom: 'Belle ascension', quoi: 'Le plus grand progrès aux évaluations', raison: function(m) { return _bg.s(m.progres, 'point gagné', 'points gagnés') + ' entre les premières et les dernières évaluations'; },
     d: 'M8 38h7v-8h8v-8h8v-8h8M9 24L25 9M25 9h-8M25 9v8' }
 };
-// v : valeur ; paliers : bronze, argent, or ; manque(n) : ce qui reste avant le palier suivant
+// Travail global. v : valeur ; paliers : bronze, argent, or ; manque(n) : ce qui reste avant le palier suivant
 var BADGES_PERSO = {
   assiduite: { c: ['#3b74b8', '#dde8f8'], nom: 'Assiduité', quoi: 'Les textes rendus', v: function(m) { return m.faits; }, paliers: [5, 15, 30], raison: function(m) { return _bg.s(m.faits, 'texte rendu', 'textes rendus') + ' cette année'; }, manque: function(n) { return 'encore ' + _bg.s(n, 'texte') + ' à rendre'; },
     d: 'M14 8h15l7 7v25H14zM29 8v7h7M19 21h12M19 27h12M19 33h7' },
@@ -93,33 +102,40 @@ function badgeLivret(cle) {
 }
 var NIVEAUX_BADGES = ['Bronze', 'Argent', 'Or'];
 
-// Badges d'un élève. m : ses mesures, avec m.livrets [{ cle, faits, total }] ; c : la classe en chiffres (null : badges personnels seulement)
-// → { classe: [{ k, b, genre }], perso: [{ k, b, genre, niveau (0 : pas encore), reste, prochain, part }], livrets: [{ k, b, genre, fini, reste, part }], gagnes }
-function badgesDe(m, c) {
-  var r = { classe: [], perso: [], livrets: [] };
-  if (c && c.effectif > 1) Object.keys(BADGES_CLASSE).forEach(function(k) {
-    var v = VALEURS_BADGES[k](m);
-    if (v !== null && c.meilleurs[k] !== undefined && v >= c.meilleurs[k]) r.classe.push({ k: k, b: BADGES_CLASSE[k], genre: 'classe' });
+// Livrets d'un élève : [{ cle, faits, total }] → [{ k, b, genre, fini, reste, part, raison }]
+function badgesLivrets(livrets) {
+  return livrets.map(function(l) {
+    var fini = l.total > 0 && l.faits >= l.total;
+    return { k: 'livret=' + l.cle.replace(/[%:;]/g, encodeURIComponent), b: badgeLivret(l.cle), genre: 'livret', niveau: 0, fini: fini, reste: fini ? '' : 'encore ' + _bg.s(l.total - l.faits, 'chapitre') + ' à valider', part: l.total ? l.faits / l.total : 0,
+      raison: 'livret terminé, ' + _bg.s(l.total, 'chapitre validé', 'chapitres validés') };
   });
-  Object.keys(BADGES_PERSO).forEach(function(k) {
-    var b = BADGES_PERSO[k], v = b.v(m), n = b.paliers.filter(function(p) { return v >= p; }).length, p = b.paliers[n];
-    r.perso.push({ k: k, b: b, genre: 'perso', niveau: n, prochain: p ? NIVEAUX_BADGES[n] : '', reste: p ? b.manque(Math.ceil(p - v), p) : '', part: p ? Math.min(1, v / p) : 1 });
-  });
-  (m.livrets || []).forEach(function(l) {
-    var b = badgeLivret(l.cle), fini = l.total > 0 && l.faits >= l.total;
-    b.raison = function() { return 'livret terminé, ' + _bg.s(l.total, 'chapitre validé', 'chapitres validés'); };
-    r.livrets.push({ k: 'livret=' + l.cle.replace(/[%:;]/g, encodeURIComponent), b: b, genre: 'livret', niveau: 0, fini: fini, reste: fini ? '' : 'encore ' + _bg.s(l.total - l.faits, 'chapitre') + ' à valider', part: l.total ? l.faits / l.total : 0 });
-  });
-  r.gagnes = r.classe.concat(r.perso.filter(function(x) { return x.niveau; }), r.livrets.filter(function(x) { return x.fini; }));
-  return r;
 }
-function titreBadge(x) { return (x.genre === 'livret' ? 'Livret ' : '') + x.b.nom + (x.niveau ? ' · ' + NIVEAUX_BADGES[x.niveau - 1] : ''); }
+function nomNiveau(x) { return !x.niveau ? '' : x.genre === 'classe' ? ['1re', '2e', '3e'][x.niveau - 1] + ' place' : NIVEAUX_BADGES[x.niveau - 1]; }
+function titreBadge(x) { return (x.genre === 'livret' ? 'Livret ' : '') + x.b.nom + (x.niveau ? ' · ' + nomNiveau(x) : ''); }
+
+// ---------------- Travail global : un tableau, une ligne par qualité ----------------
+// m : mesures de l'élève depuis la rentrée → [{ k, b, niveau (0 à 3), dit, reste, part }]
+function travailDe(m) {
+  return Object.keys(BADGES_PERSO).map(function(k) {
+    var b = BADGES_PERSO[k], v = b.v(m), n = b.paliers.filter(function(p) { return v >= p; }).length, p = b.paliers[n];
+    return { k: k, b: b, niveau: n, v: v, dit: v ? _bg.maj(b.raison(m)) : '—', reste: p ? NIVEAUX_BADGES[n] + ' : ' + b.manque(Math.ceil(p - v), p) : 'Tout est atteint', part: p ? Math.min(1, v / p) : 1 };
+  });
+}
+function palierTravail(n) { return '<span class="tv-n tv-n' + n + '">' + (n ? NIVEAUX_BADGES[n - 1] : '—') + '</span>'; }
+function tableauTravail(m) {
+  return '<table class="tv"><thead><tr><th>Travail global</th><th>Résultat</th><th>Niveau</th><th>Pour monter</th></tr></thead><tbody>' + travailDe(m).map(function(x) {
+    return '<tr><td><b>' + x.b.nom + '</b><small>' + x.b.quoi + '</small></td><td>' + x.dit + '</td><td>' + palierTravail(x.niveau) + '</td><td><i class="tv-b"><u style="width:' + (x.part * 100).toFixed(1) + '%"></u></i><small>' + x.reste + '</small></td></tr>';
+  }).join('') + '</tbody></table>';
+}
+var TRAVAIL_CSS = '.tv{width:100%;border-collapse:collapse}.tv :is(th,td){padding:.55em .7em .55em 0;text-align:left;vertical-align:middle}.tv td{border-top:.5px solid #ddd5c3}.tv small{display:block;font-size:.86em;line-height:1.25;opacity:.75}'
+  + '.tv-n{white-space:nowrap;font-weight:700;color:#9a917f}.tv-n1{color:#a8642f}.tv-n2{color:#6d7784}.tv-n3{color:#a87a08}.tv-b{display:block;width:100%;height:.45em;margin:.2em 0;background:#ebe5d8;border-radius:9px!important;overflow:hidden}.tv-b u{display:block;height:100%;background:#2d6a4f;border-radius:9px!important}';
 
 // ---------------- Historique : ce qui a vraiment été distribué ----------------
 var ID_BADGES = 'badges';
 function estBadges(e) { return String(e.texteId) === ID_BADGES; }
-// Dans la colonne Appréciation : « plume : 19 textes rendus ; assiduite2 : 19 textes rendus cette année ; livret=Lecture//Mon livret : livret terminé… »
-function ecrireBadges(liste) { return liste.map(function(x) { return x.k + (x.niveau || '') + ' : ' + x.raison; }).join(' ; '); }
+// Dans la colonne Appréciation : « plume1 : 19 textes rendus ; livret=Lecture//Mon livret : livret terminé… ; comptes : 1x2y3z … » (clés des résultats déjà comptés).
+// Anciens badges, encore lus : « plume » sans place, « assiduite2 » (bronze, argent, or)
+function ecrireBadges(liste, comptes) { return liste.map(function(x) { return x.k + (x.niveau || '') + ' : ' + x.raison; }).concat(comptes.length ? 'comptes : ' + comptes.join(' ') : []).join(' ; '); }
 function lireBadges(e) {
   return String(e.appreciation || '').split(' ; ').map(function(t) {
     var li = t.match(/^(livret=.+?) : (.+)$/);
@@ -129,25 +145,17 @@ function lireBadges(e) {
   }).filter(Boolean);
 }
 function _ordreBadges(lignes) { return lignes.filter(function(l) { return lireBadges(l).length; }).sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); }); }   // la plus récente d'abord
-// Un dessin par badge : le palier le plus haut, n = combien de fois reçu (badges de la classe), avec la dernière raison
+// Un dessin par badge et par place, n = combien de fois reçu, avec la dernière raison (anciens badges : le palier le plus haut)
 function collectionBadges(lignes) {
   var par = {}, r = [];
   _ordreBadges(lignes).forEach(function(l) { lireBadges(l).forEach(function(x) {
-    var y = par[x.k]; if (!y) { par[x.k] = x; x.n = 1; r.push(x); } else if (x.genre === 'classe') y.n++; else if (x.niveau > y.niveau) { r[r.indexOf(y)] = par[x.k] = x; x.n = 1; }
+    var k = x.k + (x.genre === 'classe' ? x.niveau : ''), y = par[k]; if (!y) { par[k] = x; x.n = 1; r.push(x); } else if (x.genre === 'classe') y.n++; else if (x.niveau > y.niveau) { r[r.indexOf(y)] = par[k] = x; x.n = 1; }
   }); });
   return r;
 }
-// Ce qu'un élève n'a pas encore reçu cette année. Palier : une seule fois ; livret : une seule fois, toutes années comprises. Badge de la classe : de nouveau, si son résultat a changé
-function badgesADonner(r, m, lignes) {
-  var depuis = debutBadges(), deja = [];
-  lignes.forEach(function(l) { deja = deja.concat(lireBadges(l).filter(function(x) { return x.genre === 'livret' || new Date(l.date).getTime() >= depuis; })); });
-  return r.gagnes.map(function(x) { return Object.assign({}, x, { raison: x.b.raison(m) }); }).filter(function(x) {
-    return !deja.some(function(d) { return d.k === x.k && (x.genre === 'classe' ? d.raison === x.raison : d.niveau >= x.niveau); });
-  });
-}
 function dateBadge(d) { return new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/^1 /, '1er '); }
 
-// Dessin : une gommette ronde, une couleur par badge ; étoiles = palier, ruban = badge de la classe ou livret terminé (avec sa vignette) ; gris = pas encore gagné
+// Dessin : une gommette ronde, une couleur par badge ; ruban et numéro = place dans la classe, ruban = livret terminé (avec sa vignette), étoiles = ancien palier ; gris = pas encore gagné
 function medaille(x) {
   var liv = x.genre === 'livret', g = x.genre === 'classe' || x.fini, ok = g || x.niveau, im = x.b.image, id = 'mdr' + (medaille.n = (medaille.n || 0) + 1), c = ok ? x.b.c : ['#b9b2a3', '#f6f4ee'], s = '', i, a;
   for (i = 0; i < 12; i++) { a = i * Math.PI / 6; s += '<circle cx="' + (60 + 41 * Math.cos(a)).toFixed(1) + '" cy="' + (54 + 41 * Math.sin(a)).toFixed(1) + '" r="12"/>'; }
@@ -157,26 +165,17 @@ function medaille(x) {
     + '<g fill="' + (ok ? c[0] : '#e4dfd3') + '">' + s + '<circle cx="60" cy="54" r="43"/></g><circle cx="60" cy="54" r="40" fill="#fff"/><circle cx="60" cy="54" r="36" fill="' + c[1] + '"/>'
     + (im ? '<clipPath id="' + id + '"><circle cx="60" cy="54" r="38"/></clipPath><image href="' + _bg.e(im) + '" x="22" y="16" width="76" height="76" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + id + ')"' + (ok ? '' : ' opacity=".35" style="filter:grayscale(1)"') + '/>' :
       '<g transform="translate(31.2 25.2) scale(1.2)" fill="none" stroke="' + c[0] + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="' + x.b.d + '"/></g>')
+    + (x.genre === 'classe' && x.niveau ? '<circle cx="60" cy="104" r="19" fill="' + ['#f5b921', '#cdd3da', '#dc9f6c'][x.niveau - 1] + '" stroke="#fff" stroke-width="4"/><text x="60" y="113" text-anchor="middle" font-family="Fredoka,Georgia,serif" font-size="26" font-weight="700" fill="#3a3226">' + x.niveau + '</text>' : '')
     + (g || liv ? '' : etoile(0) + etoile(1) + etoile(2)) + '</svg>';
 }
 
-// Le chemin jusqu'à l'or d'un badge personnel
-function cheminBadge(x, m) {
-  var val = x.b.v(m);
-  return '<div class="bg-barres"><h4>Le chemin jusqu\'à l\'or</h4>' + x.b.paliers.map(function(s, i) {
-    var ok = val >= s;
-    return '<div class="bg-bar' + (ok ? '' : ' cl') + '"><span>' + NIVEAUX_BADGES[i] + ' : ' + s + '</span><i><u style="width:' + (Math.max(0, Math.min(1, val / s)) * 100).toFixed(1) + '%"></u></i><b>' + (ok ? '✓' : _bg.n(val) + ' / ' + s) + '</b></div>';
-  }).join('') + '</div>';
-}
-document.head.insertAdjacentHTML('beforeend', '<style>.md{display:block;width:100%;height:auto}'
-  + '.bg-barres h4{margin:0 0 .5em;font:600 1.05em "Cormorant SC",serif;letter-spacing:.06em;color:#7a705f}'
-  + '.bg-bar{display:grid;grid-template-columns:minmax(5em,10em) 1fr 4.2em;gap:.7em;align-items:center;margin:.35em 0}.bg-bar i{height:.75em;background:#efebe2;border-radius:9px!important;overflow:hidden}.bg-bar u{display:block;height:100%;background:#2d6a4f;border-radius:9px!important}.bg-bar.cl u{background:#c9b98f}.bg-bar b{text-align:right;white-space:nowrap}</style>');
+document.head.insertAdjacentHTML('beforeend', '<style>.md{display:block;width:100%;height:auto}' + TRAVAIL_CSS + '</style>');
 
 // ---------------- PDF (Suivi) : simples et gais, pour des enfants (pas de diplôme, demandé) ----------------
 var BADGES_PDF_CSS = '*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:Fredoka,"Trebuchet MS",sans-serif;color:#4a4438;font-size:12pt;line-height:1.3}'
   + '@page{size:A4;margin:13mm}@page cartes{size:96mm 93mm;margin:0}.md{display:block;width:100%;height:auto}'
   + '.ct{page:cartes;width:96mm;height:92.8mm;break-after:page}.ct:last-child{break-after:auto}'
-  + '.ct>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2mm;height:100%;padding:4mm 6mm;border:.3mm dashed #c9c1b0;text-align:center;overflow:hidden}.ct .md{width:42mm}'
+  + '.ct>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2mm;height:100%;padding:4mm 6mm;border:.3mm dashed #c9c1b0;text-align:center;overflow:hidden}.ct .md{width:42mm}.ct .pl{font-size:17pt;color:#4a4438}.ct .pl~b{font-weight:400}.ct:has(.pl) .md{width:37mm}'
   + '.ct h3{margin:0;white-space:nowrap;font-weight:600;font-size:21pt;line-height:1.1}.ct b{font-weight:600;font-size:14pt;line-height:1.15}.ct p{margin:0;font-size:11pt}.ct small{font-size:8.5pt;color:#9a917f}'
   + '.pg{break-after:page}.pg:last-child{break-after:auto}h1{margin:1mm 0 0;text-align:center;font-weight:600;font-size:25pt;line-height:1.15;color:#2d6a4f}.ss{text-align:center;color:#8a8172}h2{margin:7mm 0 2mm;font-weight:600;font-size:15pt;color:#c98a0a;break-after:avoid}'
   + '.cl{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm 3mm;margin-top:6mm}.cl>div{text-align:center;break-inside:avoid}.cl .md{width:27mm;margin:0 auto 1mm}.cl b{display:block;font-weight:600;line-height:1.15}.cl span{font-size:10pt;color:#8a8172}'
@@ -190,7 +189,7 @@ function _raisonPdf(x) { return '<div><b>' + titreBadge(x) + '</b><p>' + _bg.e(_
 // Cartes : une par page, la page a la taille de la carte (96 × 93 mm, demandé). cartes : [{ prenom, x }]
 function cartesBadges(cartes) {
   return cartes.map(function(c) {
-    return '<section class="ct"><div><h3 style="color:' + c.x.b.c[0] + ';font-size:' + Math.min(21, Math.round(330 / (c.prenom.length + 8))) + 'pt">Bravo ' + _bg.e(c.prenom) + ' !</h3>' + medaille(c.x) + '<b>' + titreBadge(c.x) + '</b><p>' + _bg.e(_bg.maj(c.x.raison)) + '</p><small>' + dateBadge(c.x.date) + ' · qiraat.fr</small></div></section>';
+    return '<section class="ct"><div><h3 style="color:' + c.x.b.c[0] + ';font-size:' + Math.min(21, Math.round(330 / (c.prenom.length + 8))) + 'pt">Bravo ' + _bg.e(c.prenom) + ' !</h3>' + medaille(c.x) + (c.x.genre === 'classe' && c.x.niveau ? '<b class="pl">' + nomNiveau(c.x) + '</b><b>' + c.x.b.nom + '</b>' : '<b>' + titreBadge(c.x) + '</b>') + '<p>' + _bg.e(_bg.maj(c.x.raison)) + '</p><small>' + dateBadge(c.x.date) + ' · qiraat.fr</small></div></section>';
   }).join('');
 }
 // Les badges d'un élève : sa collection, puis l'historique

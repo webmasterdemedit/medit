@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612301425', false);
+    xhr.open('GET', '/header.html?v=202612301441', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -56,7 +56,8 @@
           <button class="k-btn msg-btn" onclick="ouvrirMessages()">Messages <span class="msg-badge" id="msgBadge" hidden></span></button>
           <button class="k-btn msg-btn" id="btnEmails" onclick="ouvrirEmails()" title="Choisir quoi envoyer à une famille ou à une classe">E-mails</button>
           <button class="k-btn msg-btn" onclick="ouvrirDevoirs()">Devoirs rendus <span class="msg-badge" id="dvBadge" hidden></span></button>
-          <button class="k-btn" id="btnBadges" onclick="ouvrirBadges()" title="Distribuer les badges à la classe, et revoir les distributions">Badges</button>
+          <button class="k-btn" id="btnBadges" onclick="ouvrirBadges()" title="Le classement de la classe : distribuer les badges, et revoir les distributions">Badges</button>
+          <button class="k-btn" id="btnTravail" onclick="ouvrirTravail()" title="Assiduité, Très bien, Constance, Maîtrise, Persévérance : une ligne par élève">Travail global</button>
           <button class="k-btn msg-btn" onclick="ouvrirConnexions()">Connexions <span class="msg-badge cx-ligne" id="cxBadge" title="En ligne maintenant" hidden></span></button>
           <a class="k-btn" href="/courriers.html">Courriers aux parents</a>
           <div class="suivi-legende">
@@ -81,6 +82,7 @@
           <button class="k-btn" onclick="releveDeNotes('Suivi des livrets')">Suivi des livrets</button>
           <button class="k-btn" onclick="releveDeNotes('Progression par thème')">Progression par thème</button>
           <button class="k-btn" onclick="releveDeNotes('Textes non reçus')">Textes non reçus</button>
+          <button class="k-btn" onclick="releveDeNotes('Travail global')">Travail global</button>
           <button class="k-btn" onclick="releveDeNotes('Historique des badges')">Historique des badges</button>
           <button class="k-btn" id="btnAFaire" onclick="ouvrirAFaire()" title="Les textes reçus par sa classe et pas par lui, à imprimer à son nom"></button>
           <button class="k-btn" onclick="badgesElevePdf(fEleve.value)" title="Sa collection et son historique, en dessins">Mes badges</button>
@@ -101,14 +103,14 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202612301425"></script>
-  <script src="/data-manager.js?v=202612301425"></script>
-  <script src="/mail.js?v=202612301425"></script>
-  <script src="/entete.js?v=202612301425"></script>
-  <script src="/badges.js?v=202612301425"></script>
-  <script src="/qcf.js?v=202612301425"></script>
-  <script src="/impression.js?v=202612301425"></script>
-  <script src="/cartes-textes.js?v=202612301425"></script>
+  <script src="/config.js?v=202612301441"></script>
+  <script src="/data-manager.js?v=202612301441"></script>
+  <script src="/mail.js?v=202612301441"></script>
+  <script src="/entete.js?v=202612301441"></script>
+  <script src="/badges.js?v=202612301441"></script>
+  <script src="/qcf.js?v=202612301441"></script>
+  <script src="/impression.js?v=202612301441"></script>
+  <script src="/cartes-textes.js?v=202612301441"></script>
 
   <script>
     var DISTRIBUTIONS = [];   // badges distribués : une ligne par élève et par distribution (badges.js), à part des textes
@@ -1637,28 +1639,35 @@
     var SIGNATURES_CLASSE = encadreAppreciation('Appréciation sur la classe') + '<div class="sign"><div>L\'enseignant et correcteur</div><div>La direction</div></div>';
 
     // ---------------- Badges (règles et dessins : badges.js) ----------------
-    // Tous les élèves de la classe : leurs mesures, leurs badges, et la classe en chiffres
-    function badgesClasse(c) {
-      var depuis = debutBadges(), liste = elevesDeClasse(c).map(function(nom) {
-        var l = toutes.filter(function(e) { return e.eleve === nom; }), m = mesuresBadges(l.filter(function(e) { return !livretDe(e); }), depuis);   // les chapitres de livret ne comptent pas
-        m.livrets = livretsDe(l).map(function(k) { var et = etatLivret(nom, k); return { cle: k, faits: et.faits, total: et.chapitres.length }; });
-        return { id: nom, nom: affNom(nom, ' '), m: m };
-      }), cl = c === 'En ligne' ? null : classeBadges(liste.map(function(e) { return e.m; }));
-      liste.forEach(function(e) { e.r = badgesDe(e.m, cl); });
-      return { liste: liste, c: cl };
-    }
+    // Les chapitres de livret ne comptent pas
+    function lignesBadges(el) { return toutes.filter(function(e) { return e.eleve === el && !livretDe(e); }); }
+    function mesuresTravail(el) { return mesuresBadges(lignesBadges(el), debutBadges()); }
     function classesBadges() { return eleves.map(function(e) { return e.classe; }).filter(function(c, i, a) { return c && a.indexOf(c) === i; }).sort(function(a, b) { return String(a).localeCompare(String(b), 'fr', { numeric: true }); }); }
-    function badgesRecus(el) { return DISTRIBUTIONS.filter(function(l) { return l.eleve === el; }).sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); }); }
-    // Distributions d'une classe, la dernière d'abord : { cle, date, lignes }
+    function badgesRecus(el) { return DISTRIBUTIONS.filter(function(l) { return l.eleve === el && lireBadges(l).length; }).sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); }); }
+    // Distributions d'une classe, la dernière d'abord : { cle, date, lignes (élèves qui ont eu un badge), ids (toutes les lignes, pour annuler) }
     function distributionsDe(c) {
       var noms = elevesDeClasse(c), par = {};
-      DISTRIBUTIONS.forEach(function(l) { if (noms.indexOf(l.eleve) === -1) return; var k = l.id.replace(/_\d+$/, ''); (par[k] = par[k] || { cle: k, date: l.date, lignes: [] }).lignes.push(l); });
+      DISTRIBUTIONS.forEach(function(l) {
+        if (noms.indexOf(l.eleve) === -1) return;
+        var k = l.id.replace(/_\d+$/, ''), d = par[k] = par[k] || { cle: k, date: l.date, lignes: [], ids: [], comptes: false };
+        d.ids.push(l.id); if (lireBadges(l).length) d.lignes.push(l); if (comptesDe(l).length) d.comptes = true;
+      });
       return Object.keys(par).map(function(k) { par[k].lignes.sort(function(a, b) { return noms.indexOf(a.eleve) - noms.indexOf(b.eleve); }); return par[k]; }).sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); });
     }
     // Rien n'est donné tout seul : on voit ce qui est gagné, on peut en retirer, puis « Distribuer »
     var bgClasse = '', bgSans = {};   // bgSans : badges retirés de la distribution qui se prépare
+    // Le classement compte les résultats qui n'ont servi à aucune distribution (pas une date : un texte peut être noté longtemps après avoir été donné).
+    // Rendu mais pas corrigé : compté une fois corrigé. Élèves en ligne : pas de classement
     function aDistribuer(c) {
-      return badgesClasse(c).liste.map(function(e) { e.donner = badgesADonner(e.r, e.m, badgesRecus(e.id)); e.donner.forEach(function(x) { x.sans = !!bgSans[e.id + '|' + x.k]; }); return e; });
+      var depuis = debutBadges(), liste = elevesDeClasse(c).map(function(nom) {
+        var deja = {}; DISTRIBUTIONS.forEach(function(l) { if (l.eleve === nom) comptesDe(l).forEach(function(k) { deja[k] = true; }); });
+        var l = lignesBadges(nom).filter(function(e) { return ['vide', 'rendu', 'sansexo'].indexOf(typeNote(e.note)) === -1 && new Date(e.date).getTime() >= depuis && !deja[cleCompte(e)]; });
+        var recus = [].concat.apply([], badgesRecus(nom).map(lireBadges)), livrets = livretsDe(toutes.filter(function(e) { return e.eleve === nom; })).map(function(k) { var et = etatLivret(nom, k); return { cle: k, faits: et.faits, total: et.chapitres.length }; });
+        return { id: nom, nom: affNom(nom, ' '), m: mesuresBadges(l, depuis), comptes: l.map(cleCompte), livrets: badgesLivrets(livrets).filter(function(x) { return x.fini && !recus.some(function(d) { return d.k === x.k; }); }) };
+      });
+      var places = c === 'En ligne' ? [] : classementBadges(liste.map(function(e) { return e.m; }));
+      liste.forEach(function(e, i) { e.donner = (places[i] || []).concat(e.livrets); e.donner.forEach(function(x) { x.sans = !!bgSans[e.id + '|' + x.k]; }); });
+      return liste;
     }
     function libClasseBadges(c) { return c === 'En ligne' ? 'Élèves en ligne' : nomClasse(c).replace(/^la c/, 'C'); }
     function ouvrirBadges(c, garder) {
@@ -1669,16 +1678,27 @@
       var l = aDistribuer(c), n = 0, D = distributionsDe(c), defile = garder && encart.querySelector('.suivi-encart') ? encart.querySelector('.suivi-encart').scrollTop : 0;
       var ouverts = garder ? Array.from(encart.querySelectorAll('.bg-dist[open]')).map(function(d) { return d.dataset.cle; }) : [];
       l.forEach(function(e) { n += e.donner.filter(function(x) { return !x.sans; }).length; });
+      var dernier = D.filter(function(d) { return d.comptes; })[0];
+      var choix = function(e, x) {
+        return '<button class="bg-puce' + (x.sans ? ' sans' : '') + '" data-k="' + esc(x.k) + '" data-eleve="' + esc(e.id) + '" onclick="basculerBadge(this)" title="' + (x.sans ? 'Remettre dans la distribution' : 'Ne pas donner cette fois') + '">' + medaille(x) + '<span><b>' + esc(e.nom) + '</b>' + esc(_bg.maj(x.raison)) + '</span></button>';
+      };
+      // Une ligne par badge : ceux qui ont x.k, à la place n (livret : tous)
+      var gagnants = function(k, n) { return l.map(function(e) { return e.donner.filter(function(x) { return x.k === k && (!n || x.niveau === n); }).map(function(x) { return choix(e, x); }).join(''); }).join(''); };
+      var titreLigne = function(b) { return '<td class="bg-quoi"><b>' + esc(b.nom) + '</b><small>' + esc(b.quoi) + '</small></td>'; }, livrets = {};
+      l.forEach(function(e) { e.livrets.forEach(function(x) { livrets[x.k] = x.b; }); });
       var puce = function(x, attrs, titre) { return '<button class="bg-puce' + (x.sans ? ' sans' : '') + '" data-k="' + esc(x.k) + '" ' + attrs + ' title="' + esc(titre) + '">' + medaille(x) + '<span><b>' + esc(titreBadge(x)) + '</b>' + esc(_bg.maj(x.raison)) + '</span></button>'; };
       encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">Badges de la classe <button class="r-suppr" title="Fermer" onclick="encart.innerHTML=\'\'">×</button></div>'
         + '<div class="bg-haut"><label class="ml-champ"><select aria-label="Classe" onchange="ouvrirBadges(this.value)">' + cs.map(function(x) { return '<option value="' + esc(x) + '"' + (x === c ? ' selected' : '') + '>' + esc(libClasseBadges(x)) + '</option>'; }).join('') + '</select></label>'
         + (n ? '<button class="k-btn bi-ok" id="bgDonner" onclick="distribuerBadges()">Distribuer les badges (' + n + ')</button>' : '<span class="bg-aide">Rien de nouveau à distribuer.</span>') + '</div>'
-        + '<div class="bg-defile"><table class="cx-table bg-table"><thead><tr><th>Élève</th><th>À distribuer</th><th>Déjà reçus</th></tr></thead><tbody>'
-        + l.map(function(e) {
-          return '<tr' + (e.id === fEleve.value ? ' class="ici"' : '') + '><td><button class="bg-nom" data-eleve="' + esc(e.id) + '" onclick="badgesElevePdf(this.dataset.eleve)" title="Sa collection et son historique en PDF">' + esc(e.nom) + '</button></td><td>'
-            + (e.donner.map(function(x) { return puce(x, 'data-eleve="' + esc(e.id) + '" onclick="basculerBadge(this)"', x.sans ? 'Remettre dans la distribution' : 'Ne pas donner cette fois'); }).join('') || '—')
-            + '</td><td><div class="bg-recus">' + (collectionBadges(badgesRecus(e.id)).map(function(x) { return '<span title="' + esc(titreBadge(x) + ' · ' + x.raison) + '">' + medaille(x) + (x.n > 1 ? '<small>× ' + x.n + '</small>' : '') + '</span>'; }).join('') || '—') + '</div></td></tr>';
-        }).join('') + '</tbody></table></div><p class="bg-aide">Les élèves ne voient un badge qu\'une fois distribué. Clic sur un badge à distribuer : ne pas le donner cette fois.</p>'
+        + (c === 'En ligne' ? '<p class="bg-aide">Élèves en ligne : pas de classement entre eux, seulement les badges de livret.</p>' : '')
+        + '<div class="bg-defile"><table class="cx-table bg-table"><thead><tr><th>Badge</th><th>1re place</th><th>2e place</th><th>3e place</th></tr></thead><tbody>'
+        + (c === 'En ligne' ? '' : Object.keys(BADGES_CLASSE).map(function(k) { return '<tr>' + titreLigne(BADGES_CLASSE[k]) + [1, 2, 3].map(function(p) { return '<td>' + (gagnants(k, p) || '—') + '</td>'; }).join('') + '</tr>'; }).join(''))
+        + Object.keys(livrets).map(function(k) { return '<tr>' + titreLigne({ nom: 'Livret ' + livrets[k].nom, quoi: 'Livret terminé' }) + '<td colspan="3">' + gagnants(k) + '</td></tr>'; }).join('')
+        + '</tbody></table></div><p class="bg-aide">Résultats comptés depuis ' + (dernier ? 'la distribution du ' + dateBadge(dernier.date) : 'la rentrée') + '. À égalité : la moyenne, puis les TB, puis les textes rendus.<br>Les élèves ne voient un badge qu\'une fois distribué. Clic sur un élève : ne pas lui donner ce badge cette fois.</p>'
+        + '<h3 class="bg-h">Déjà reçus</h3>' + l.map(function(e) {
+          return '<div class="bg-ligne"><button class="bg-nom" data-eleve="' + esc(e.id) + '" onclick="badgesElevePdf(this.dataset.eleve)" title="Sa collection et son historique en PDF">' + esc(e.nom) + '</button>'
+            + '<div class="bg-recus">' + (collectionBadges(badgesRecus(e.id)).map(function(x) { return '<span title="' + esc(titreBadge(x) + ' · ' + x.raison) + '">' + medaille(x) + (x.n > 1 ? '<small>× ' + x.n + '</small>' : '') + '</span>'; }).join('') || '—') + '</div></div>';
+        }).join('')
         + (D.length ? '<h3 class="bg-h">Historique des distributions</h3>' + D.map(function(d) {
           var nb = d.lignes.reduce(function(a, x) { return a + lireBadges(x).length; }, 0), k = ' data-cle="' + esc(d.cle) + '"';
           return '<details class="bg-dist"' + k + (ouverts.indexOf(d.cle) !== -1 ? ' open' : '') + '><summary>' + dateBadge(d.date) + ' <small>' + nb + ' badge' + (nb > 1 ? 's' : '') + ', ' + d.lignes.length + ' élève' + (d.lignes.length > 1 ? 's' : '') + '</small></summary><div class="bg-haut">'
@@ -1692,9 +1712,9 @@
     function distribuerBadges() {
       var c = bgClasse, quand = Date.now(), n = 0, l = aDistribuer(c).map(function(e, i) {
         var x = e.donner.filter(function(y) { return !y.sans; }); n += x.length;
-        return x.length && { id: 'bdg_' + quand + '_' + i, date: new Date(quand).toISOString(), compte: 'enseignant', eleve: e.id, classe: c, texteId: ID_BADGES, titre: 'Badges distribués', theme: '', niveau: '', mode: 'badges', note: '', appreciation: ecrireBadges(x) };
+        return (x.length || e.comptes.length) && { id: 'bdg_' + quand + '_' + i, date: new Date(quand).toISOString(), compte: 'enseignant', eleve: e.id, classe: c, texteId: ID_BADGES, titre: 'Badges distribués', theme: '', niveau: '', mode: 'badges', note: '', appreciation: ecrireBadges(x, e.comptes) };
       }).filter(Boolean);
-      if (!l.length) return;
+      if (!n) return;
       ecrireImpressions(lireImpressions().concat(l)); DISTRIBUTIONS = l.concat(DISTRIBUTIONS);
       ouvrirBadges(c);
       var texte = n + ' badge' + (n > 1 ? 's distribués' : ' distribué');
@@ -1715,19 +1735,31 @@
     function annulerDistribution(cle) {
       var d = distributionsDe(bgClasse).filter(function(x) { return x.cle === cle; })[0];
       if (!d || !confirm('Annuler la distribution du ' + dateBadge(d.date) + ' ? Ces badges disparaîtront de l\'espace des élèves et de leur historique.')) return;
-      oublierBadges(d.lignes.map(function(e) { return e.id; })).then(function() { afficherAvis('Distribution annulée.'); });
+      oublierBadges(d.ids).then(function() { afficherAvis('Distribution annulée.'); });
       ouvrirBadges(bgClasse, true);
     }
     function retirerBadge(b) {
       var e = DISTRIBUTIONS.filter(function(x) { return x.id === b.dataset.id; })[0], l = e ? lireBadges(e) : [], x = l.filter(function(y) { return y.k === b.dataset.k; })[0];
       if (!x || !confirm('Retirer « ' + titreBadge(x) + ' » à ' + affNom(e.eleve, ' ') + ' ?')) return;
       l.splice(l.indexOf(x), 1);
-      if (!l.length) oublierBadges([e.id]); else {
-        e.appreciation = ecrireBadges(l);
+      if (!l.length && !comptesDe(e).length) oublierBadges([e.id]); else {
+        e.appreciation = ecrireBadges(l, comptesDe(e));
         ecrireImpressions(lireImpressions().map(function(y) { return y.id === e.id ? Object.assign({}, y, { appreciation: e.appreciation }) : y; }));
         majOuCreer(e).then(function(d) { afficherAvis(d && d.success ? 'Badge retiré.' : 'Non enregistré, réessayez.'); }).catch(function() { afficherAvis('Non enregistré, réessayez.'); });
       }
       ouvrirBadges(bgClasse, true);
+    }
+    // ---- Travail global (ancien « badges personnels », demandé en tableau) : l'élève choisi, puis toute sa classe, une ligne par élève ----
+    function ouvrirTravail(c) {
+      var cs = classesBadges(); c = c || classeChoisie() || cs[0]; if (!c) { alert('Aucune classe dans l\'onglet « Élèves ».'); return; }
+      var el = fEleve.value && classeDe(fEleve.value) === c ? fEleve.value : '';
+      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">Travail global <button class="r-suppr" title="Fermer" onclick="encart.innerHTML=\'\'">×</button></div>'
+        + (el ? '<h3 class="bg-h">' + esc(affNom(el, ' ')) + '</h3>' + tableauTravail(mesuresTravail(el)) + '<h3 class="bg-h">Sa classe</h3>' : '')
+        + '<div class="bg-haut"><label class="ml-champ"><select aria-label="Classe" onchange="ouvrirTravail(this.value)">' + cs.map(function(x) { return '<option value="' + esc(x) + '"' + (x === c ? ' selected' : '') + '>' + esc(libClasseBadges(x)) + '</option>'; }).join('') + '</select></label></div>'
+        + '<div class="bg-defile"><table class="cx-table bg-table tv-classe"><thead><tr><th>Élève</th>' + Object.keys(BADGES_PERSO).map(function(k) { return '<th title="' + esc(BADGES_PERSO[k].quoi) + '">' + BADGES_PERSO[k].nom + '</th>'; }).join('') + '</tr></thead><tbody>'
+        + elevesDeClasse(c).map(function(nom) {
+          return '<tr' + (nom === el ? ' class="ici"' : '') + '><td><b>' + esc(affNom(nom, ' ')) + '</b></td>' + travailDe(mesuresTravail(nom)).map(function(x) { return '<td title="' + esc(x.reste) + '">' + palierTravail(x.niveau) + '<small>' + x.dit.replace(' cette année', '') + '</small></td>'; }).join('') + '</tr>';
+        }).join('') + '</tbody></table></div><p class="bg-aide">Depuis la rentrée, sans les chapitres de livret. Chacun est mesuré à son propre travail : bronze, argent, puis or.</p></div>';
     }
     // ---- PDF des badges ----
     function prenomDe(nom) { var e = eleves.filter(function(x) { return x.nomComplet === nom; })[0] || {}; return e.prenom || nom; }
@@ -2053,6 +2085,7 @@
         ['Mes textes', autres.length && tableau(autres) + tableSynthese(colonnesTextes(autres, el)) + '<p class="note-bas">' + LEGENDE_TEXTES],
         ['Suivi des livrets', livrets && livrets + '<div class="legende-barre"><span><i class="lv-ok"></i> validé</span><span><i class="lv-cours"></i> en cours</span><span><i class="b-piste"></i> à venir</span></div>'],
         ['Progression par thème', themesL && '<table class="themes"><thead><tr><th>Thème</th><th>Progression</th><th class="n">Reçus</th><th class="n">Éval. /20</th><th class="n">Classe</th><th class="n">Textes</th></tr></thead><tbody>' + themesL + '</tbody></table>' + LEGENDE_BARRE],
+        ['Travail global', lignes.length && tableauTravail(mesuresTravail(el))],
         ['Historique des badges', recus.length && '<table class="t-badges"><thead><tr><th>Date</th><th></th><th>Badge</th><th>Pourquoi</th></tr></thead><tbody>' + recus.map(function(x) {
           return '<tr><td class="d">' + esc(dateFr(x.date, true)) + '</td><td>' + medaille(x) + '</td><td><b>' + esc(titreBadge(x)) + '</b></td><td class="a">' + esc(_bg.maj(x.raison)) + '</td></tr>';
         }).join('') + '</tbody></table>'],
@@ -2181,7 +2214,7 @@
         + 'body{margin:0;font-family:"EB Garamond",Georgia,serif;color:#1a1712;font-size:10.5pt;line-height:1.35}'
         // En-tête centré, filets fins
         + '.ent{text-align:center;margin-bottom:5mm}'
-        + ENTETE_CSS + '.t-badges .md{display:block;width:8mm}.t-badges td{vertical-align:middle}'
+        + ENTETE_CSS + TRAVAIL_CSS + '.t-badges .md{display:block;width:8mm}.t-badges td{vertical-align:middle}'
         + 'h1{font-family:"Cormorant SC",serif;font-weight:600;font-size:21pt;letter-spacing:3px;margin:1mm 0 0}'
         + '.ent-annee{font-style:italic;color:#5a5244;font-size:10pt}'
         // Fiche : lignes « libellé : valeur », deux colonnes, sans fond

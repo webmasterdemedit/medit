@@ -78,14 +78,14 @@ function guideEspace() {
         + cadre('revoir', GRIS, null, parents('ce cadre n\'est pas une punition. Il garde en mémoire ce qui demande une nouvelle explication, pour ne rien laisser derrière.'));
     }]],
     ['Mes livrets et mon classeur', 'où j\'en suis, mes badges, retrouver un texte', [function() {
-      return cadre('livrets', VERT, null, parents('une case verte est un chapitre validé par le maître. C\'est le meilleur endroit pour mesurer le chemin parcouru, et encourager.')) + cadre('badges', OR);
+      return cadre('livrets', VERT, null, parents('une case verte est un chapitre validé par le maître. C\'est le meilleur endroit pour mesurer le chemin parcouru, et encourager.')) + cadre('badges', OR, [0]);
     }, function() { return cadre('relire', VERT); }]],
     ['Mes résultats', 'les lettres, les notes, le calendrier', [function() { return cadre('textes', VERT); }, function() { return cadre('evals', VERT) + cadre('calendrier', VERT); }]],
     ['Écrire, et faire le point', 'messages, bulletin, profil', [function() {
       return cadre('messages', VERT, null, parents('la messagerie est le moyen de communiquer avec nous : une absence, un retard, une question sur une leçon. Le mot « nouveau » signale une réponse que vous n\'avez pas encore lue.'))
         + cadre('chiffres', VERT)
         + bloc('Mon profil', VERT, '<p class="g-quoi">Le bouton <strong>Mon profil</strong>, tout en haut : mes informations, ma classe (enseignant, jours et heures des cours) et ma formule.</p><p>Une information à corriger ? Je la signale à l\'enseignant. Il voit aussi mes visites sur l\'espace : la date, le temps passé et les textes ouverts.</p>');
-    }, function() { return cadre('bulletin', VERT) + cadre('temps', VERT, null, '<p>Dans la fenêtre qui s\'ouvre, je choisis « Enregistrer au format PDF ». C\'est utile en fin de trimestre, pour garder une trace.</p>'); }]],
+    }, function() { return cadre('bulletin', VERT) + bloc('Mon travail depuis la rentrée', OR, '<p>Sous « Mes badges », un tableau de cinq lignes : assiduité, très bien, constance, maîtrise, persévérance. Sur chaque ligne : où j\'en suis, mon niveau (bronze, argent, puis or) et ce qui me manque pour monter.</p>') + cadre('temps', VERT, null, '<p>Dans la fenêtre qui s\'ouvre, je choisis « Enregistrer au format PDF ». C\'est utile en fin de trimestre, pour garder une trace.</p>'); }]],
     ['Questions, et mémo', 'les réponses utiles, la page à garder', [function() {
       var q = function(t, r) { return '<div class="g-q"><b>' + t + '</b><p>' + r + '</p></div>'; };
       return bloc('Les questions qui reviennent', VERT, '<div class="g-qs">'
@@ -186,5 +186,5 @@ var GUIDE_CSS = '@page guide{size:A4;margin:0;@bottom-center{content:none}}'
   + '.guide table.g-memo{font-size:12.5pt}.guide .g-memo td{width:50%;padding:1.7mm 1mm;border-bottom:.2mm solid #e8e2d4}.guide .g-memo tr:last-child td{border-bottom:0}.guide .g-memo td:last-child{font-weight:600;color:#2d6a4f}'
   + '.guide .g-let,.guide .g-let tbody{display:grid;grid-template-columns:repeat(3,1fr);gap:0 6mm;font-size:12pt}.guide .g-let tbody{grid-column:1/-1}.guide .g-let tr{display:flex;gap:3mm;padding:1.2mm 0;border-bottom:.2mm solid #e8e2d4}.guide .g-let td{padding:0;border:0!important}'
   + '.guide .g-fin{margin:0;text-align:center;font-style:italic;font-size:12.5pt;color:#7a705f}'
-  + '.guide .mini .bg-liste{grid-template-columns:repeat(3,1fr);gap:9px}.guide .mini .bg{padding:9px 3px;font-size:14px}.guide .mini .bg .md{width:66px;height:75px}.guide .mini .bg b{font-size:15px}'
+  + '.guide .mini .bg-liste{grid-template-columns:repeat(2,1fr);gap:9px}.guide .mini .bg{padding:9px 3px;font-size:14px}.guide .mini .bg .md{width:66px;height:75px}.guide .mini .bg b{font-size:15px}'
   + '@media screen{.guide .g-page{margin:0 auto 14px;box-shadow:0 1px 6px rgba(0,0,0,.18)}}';
