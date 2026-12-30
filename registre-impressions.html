@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202612301124', false);
+    xhr.open('GET', '/header.html?v=202612301143', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -56,6 +56,7 @@
           <button class="k-btn msg-btn" onclick="ouvrirMessages()">Messages <span class="msg-badge" id="msgBadge" hidden></span></button>
           <button class="k-btn msg-btn" id="btnEmails" onclick="ouvrirEmails()" title="Choisir quoi envoyer à une famille ou à une classe">E-mails</button>
           <button class="k-btn msg-btn" onclick="ouvrirDevoirs()">Devoirs rendus <span class="msg-badge" id="dvBadge" hidden></span></button>
+          <button class="k-btn" id="btnBadges" onclick="ouvrirBadges()" title="Les badges de toute la classe, et leurs diplômes">Badges</button>
           <button class="k-btn msg-btn" onclick="ouvrirConnexions()">Connexions <span class="msg-badge cx-ligne" id="cxBadge" title="En ligne maintenant" hidden></span></button>
           <a class="k-btn" href="/courriers.html">Courriers aux parents</a>
           <div class="suivi-legende">
@@ -80,11 +81,13 @@
           <button class="k-btn" onclick="releveDeNotes('Progression par thème')">Progression par thème</button>
           <button class="k-btn" onclick="releveDeNotes('Textes non reçus')">Textes non reçus</button>
           <button class="k-btn" id="btnAFaire" onclick="ouvrirAFaire()" title="Les textes reçus par sa classe et pas par lui, à imprimer à son nom"></button>
+          <button class="k-btn" onclick="badgesElevePdf(fEleve.value)">Mes badges</button>
           <span id="pdfLivretsEleve"></span>
         </div>
         <div id="pdfClasse" class="suivi-pdf-groupe">
           <div class="suivi-outils-titre" id="titreClasse"></div>
           <button class="k-btn" onclick="bilanClasse()">Bilan de classe</button>
+          <button class="k-btn" onclick="tableauHonneur(classeChoisie())">Tableau d'honneur</button>
           <span id="pdfLivretsClasse"></span>
         </div>
         <div class="suivi-pdf-groupe">
@@ -95,12 +98,13 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202612301124"></script>
-  <script src="/data-manager.js?v=202612301124"></script>
-  <script src="/mail.js?v=202612301124"></script>
-  <script src="/entete.js?v=202612301124"></script>
-  <script src="/qcf.js?v=202612301124"></script>
-  <script src="/impression.js?v=202612301124"></script>
+  <script src="/config.js?v=202612301143"></script>
+  <script src="/data-manager.js?v=202612301143"></script>
+  <script src="/mail.js?v=202612301143"></script>
+  <script src="/entete.js?v=202612301143"></script>
+  <script src="/badges.js?v=202612301143"></script>
+  <script src="/qcf.js?v=202612301143"></script>
+  <script src="/impression.js?v=202612301143"></script>
 
   <script>
     var toutes = [], eleves = [], textes = [], themes = [], infosClasses = {};
@@ -1520,6 +1524,67 @@
     var SIGNATURES_ELEVE = encadreAppreciation('Appréciation de l\'enseignant') + '<div class="sign"><div>L\'enseignant et correcteur</div><div>La direction</div><div>Les parents</div></div>';
     var SIGNATURES_CLASSE = encadreAppreciation('Appréciation sur la classe') + '<div class="sign"><div>L\'enseignant et correcteur</div><div>La direction</div></div>';
 
+    // ---------------- Badges (règles et dessins : badges.js) ----------------
+    // Tous les élèves de la classe : leurs mesures, leurs badges, et la classe en chiffres
+    function badgesClasse(c) {
+      var depuis = debutBadges(), liste = elevesDeClasse(c).map(function(nom) {
+        var l = toutes.filter(function(e) { return e.eleve === nom; }), m = mesuresBadges(l, depuis);
+        m.chapitres = livretsDe(l).reduce(function(n, k) { return n + etatLivret(nom, k).faits; }, 0);
+        return { id: nom, nom: affNom(nom, ' '), m: m, lignes: l };
+      }), cl = c === 'En ligne' ? null : classeBadges(liste.map(function(e) { return e.m; }));
+      liste.forEach(function(e) { e.r = badgesDe(e.m, cl); });
+      return { liste: liste, c: cl };
+    }
+    function classesBadges() { return eleves.map(function(e) { return e.classe; }).filter(function(c, i, a) { return c && a.indexOf(c) === i; }).sort(function(a, b) { return String(a).localeCompare(String(b), 'fr', { numeric: true }); }); }
+    function ouvrirBadges(c) {
+      var cs = classesBadges(); c = c || classeChoisie() || cs[0];
+      if (!c) { alert('Aucune classe dans l\'onglet « Élèves ».'); return; }
+      var B = badgesClasse(c), bouton = function(e, x, contenu) { return '<button data-eleve="' + esc(e.id) + '" data-badge="' + x.genre + ':' + x.k + '" onclick="diplome(this)" title="' + esc(titreBadge(x) + ' · ' + raisonBadge(x, e.m)) + '. Cliquer : son diplôme en PDF">' + contenu + '</button>'; };
+      var cartes = !B.c ? '' : '<div class="bg-cartes">' + Object.keys(BADGES_CLASSE).map(function(k) {
+        var b = BADGES_CLASSE[k], g = B.liste.filter(function(e) { return e.r.classe.some(function(x) { return x.k === k; }); });
+        return '<div class="bg-carte">' + medaille(g.length ? { b: b, genre: 'classe' } : { b: b, genre: 'perso', niveau: 0 }) + '<div><b>' + b.nom + '</b><small>' + b.quoi + '</small>'
+          + (g.length ? g.map(function(e) { return bouton(e, e.r.classe.filter(function(x) { return x.k === k; })[0], esc(e.nom)); }).join('') + '<p>' + _bg.maj(b.raison(g[0].m)) + '</p>' : '<p>Pas encore gagné</p>') + '</div></div>';
+      }).join('') + '</div>';
+      encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">Badges de la classe <button class="r-suppr" title="Fermer" onclick="encart.innerHTML=\'\'">×</button></div>'
+        + '<div class="bg-haut"><label class="ml-champ"><select aria-label="Classe" onchange="ouvrirBadges(this.value)">' + cs.map(function(x) { return '<option value="' + esc(x) + '"' + (x === c ? ' selected' : '') + '>' + esc(x === 'En ligne' ? x : nomClasse(x).replace(/^la c/, 'C')) + '</option>'; }).join('') + '</select></label>'
+        + '<button class="k-btn bi-ok" data-c="' + esc(c) + '" onclick="tableauHonneur(this.dataset.c)">Tableau d\'honneur en PDF</button>' + (B.c ? '<button class="k-btn" data-c="' + esc(c) + '" onclick="diplomesClasse(this.dataset.c)">Diplômes des premiers en PDF</button>' : '') + '</div>' + cartes
+        + '<div class="bg-defile"><table class="cx-table bg-table"><thead><tr><th>Élève</th><th>En tête</th>' + Object.keys(BADGES_PERSO).map(function(k) { return '<th title="' + esc(BADGES_PERSO[k].quoi) + '">' + BADGES_PERSO[k].nom + '</th>'; }).join('') + '</tr></thead><tbody>'
+        + B.liste.map(function(e) {
+          return '<tr' + (e.id === fEleve.value ? ' class="ici"' : '') + '><td><button class="bg-nom" data-eleve="' + esc(e.id) + '" onclick="badgesElevePdf(this.dataset.eleve)" title="Tous ses badges en PDF">' + esc(e.nom) + '</button></td><td>' + e.r.classe.map(function(x) { return bouton(e, x, medaille(x)); }).join('') + '</td>'
+            + e.r.perso.map(function(x) { return '<td>' + (x.niveau ? bouton(e, x, medaille(x)) : '<small>' + esc(x.reste.replace(/^encore /, '')) + '</small>') + '</td>'; }).join('') + '</tr>';
+        }).join('') + '</tbody></table></div><p class="bg-aide">Clic sur une médaille : son diplôme en PDF, avec les chiffres qui l\'expliquent. Clic sur un nom : tous ses badges. En gris : ce qui manque pour le bronze. Tout se calcule seul, depuis la rentrée.</p></div>';
+    }
+    // Ce qu'il faut à un diplôme ; textes : ceux qui ont compté pour ce badge
+    function infosBadge(e, B, x) {
+      var c = classeDe(e.id), k = x ? x.k : '', evals = { excellence: 1, sommet: 1, maitrise: 1, progres: 1 }[k], tb = { etoile: 1, tresbien: 1 }[k], depuis = debutBadges();
+      var tx = !x ? [] : e.lignes.filter(function(l) {
+        if (new Date(l.date).getTime() < depuis) return false;
+        var n = normaliserNote(l.note), t = typeNote(n);
+        return evals ? t === 'note' && (k !== 'sommet' || noteNombre(n) === e.m.max) : tb ? n === 'TB' : k === 'perseverance' && /^vu/.test(l.revoir || '');
+      }).sort(ordreChrono).map(function(l) { return [sansNum(l.titre), evals ? normaliserNote(l.note) + '/20' : tb ? 'TB' : 'revu ✓']; });
+      return { nom: e.nom, prenom: prenomDe(e.id), classe: c === 'En ligne' ? 'Élève en ligne' : nomClasse(c).replace(/^la c/, 'C'), annee: anneeScolaire(), enseignant: infoClasse(c).enseignant, m: e.m, c: B.c, textes: tx };
+    }
+    function prenomDe(nom) { var e = eleves.filter(function(x) { return x.nomComplet === nom; })[0] || {}; return e.prenom || nom; }
+    function pdfBadges(nomFichier, pages) { imprimerDocument(documentBadges(nomFichier, pages), nomFichier); }
+    function diplome(b) {
+      var B = badgesClasse(classeDe(b.dataset.eleve)), e = B.liste.filter(function(y) { return y.id === b.dataset.eleve; })[0], q = b.dataset.badge.split(':');
+      var x = e.r.gagnes.filter(function(y) { return y.genre === q[0] && y.k === q[1]; })[0];
+      if (x) pdfBadges(e.nom + ' - Badge ' + titreBadge(x), [pageDiplome(x, infosBadge(e, B, x))]);
+    }
+    function badgesElevePdf(el) {
+      var B = badgesClasse(classeDe(el)), e = B.liste.filter(function(y) { return y.id === el; })[0];
+      if (e) pdfBadges(e.nom + ' - Mes badges', [pageBadgesEleve(infosBadge(e, B))]);
+    }
+    function tableauHonneur(c) {
+      var B = badgesClasse(c), pages = B.liste.length ? pagesTableauHonneur(B.liste, { classe: c === 'En ligne' ? 'Élèves en ligne' : nomClasse(c).replace(/^la c/, 'C'), annee: anneeScolaire(), enseignant: infoClasse(c).enseignant }) : [];
+      if (pages.length) pdfBadges(libClasse(c) + ' - Tableau d\'honneur', B.c ? pages : pages.slice(1));
+    }
+    function diplomesClasse(c) {
+      var B = badgesClasse(c), pages = [];
+      Object.keys(BADGES_CLASSE).forEach(function(k) { B.liste.forEach(function(e) { e.r.classe.forEach(function(x) { if (x.k === k) pages.push(pageDiplome(x, infosBadge(e, B, x))); }); }); });
+      if (pages.length) pdfBadges(libClasse(c) + ' - Diplômes', pages); else alert('Aucun badge de classe pour le moment.');
+    }
+
     // ---------------- PDF pour la classe ----------------
     // Bilan de classe (paysage) : une ligne par élève, puis ses notes fiche par fiche (16 fiches par tableau)
     function bilanClasse() {
@@ -2012,6 +2077,9 @@
         + piedHtml
         + (opts.suite || []).map(function(p) { return '<section class="partie">' + tete(p[0]) + p[1] + '</section>'; }).join('')   // [titre, contenu] : chacune sur sa page
         + '</body></html>';
+      imprimerDocument(html, nomFichier);
+    }
+    function imprimerDocument(html, nomFichier) {
       var f = document.createElement('iframe');
       f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
       document.body.appendChild(f);

@@ -44,7 +44,7 @@ function guideEspace() {
       return bloc('Toute la page, de haut en bas', VERT, '<p class="g-quoi">Tout tient sur une seule page, que je fais défiler. Voici ses cadres, dans l\'ordre où je les vois.</p><div class="g-plan">'
           + l(p[9], 'Mon profil · Se déconnecter', 'tout en haut, à droite') + l(p[2], 'Le cadre du jour', 'le prochain cours, les vacances, les examens')
           + '<div class="g-pl3">' + l(p[3], 'À préparer', 'mon livret', 'plein', OR) + l(p[3], 'À faire', 'mes devoirs', 'plein', VERT) + l(p[5], 'À rattraper', 'ce que je n\'ai pas reçu', 'plein', BLEU) + l(p[5], 'À terminer', 'mes copies à finir', 'plein', BRUN) + l(p[5], 'À revoir ensemble', 'à réexpliquer', 'plein', GRIS) + '</div>'
-          + l(p[6], 'Ma progression dans les livrets', 'chapitre par chapitre') + l(p[11], 'Mon classeur', 'tous mes textes, rangés par thème')
+          + l(p[6], 'Ma progression dans les livrets', 'chapitre par chapitre') + '<div class="g-pl2"><div>' + l(p[11], 'Mon classeur', 'tous mes textes, rangés par thème') + '</div><div>' + l(p[6], 'Mes badges', 'mes médailles, et ce qu\'il me manque') + '</div></div>'
           + '<div class="g-pl2"><div>' + l(p[7], 'Mes résultats aux questions des textes', 'mes lettres : TB, B, AB…') + l(p[8], 'Mes notes aux évaluations', 'notes sur 20') + '</div><div>' + l(p[8], 'Mon calendrier', 'jour par jour') + l(p[9], 'En chiffres', 'le résumé') + l(p[9], 'Messages', 'écrire à l\'enseignant') + '</div></div>'
           + l(p[10], 'Mon bulletin de suivi', 'thème par thème') + l(p[10], 'Mes textes au fil du temps', 'mois par mois') + '</div>'
           + '<p class="g-note"><strong>Je ne vois pas un de ces cadres ?</strong> C\'est normal : certains n\'apparaissent que s\'ils ont quelque chose à montrer. Pas de copie à finir, pas de cadre « À terminer ». Sur téléphone, les cadres sont les uns sous les autres.</p>')
@@ -77,8 +77,8 @@ function guideEspace() {
         + cadre('terminer', BRUN, [0], '<p>Je reprends ma feuille, je réponds aux questions qui restent, puis je clique sur <strong>Envoyer ma copie terminée</strong>. Elle passe dans <em>Rendu, en attente de correction</em>.</p>')
         + cadre('revoir', GRIS, null, parents('ce cadre n\'est pas une punition. Il garde en mémoire ce qui demande une nouvelle explication, pour ne rien laisser derrière.'));
     }]],
-    ['Mes livrets et mon classeur', 'où j\'en suis, retrouver un texte', [function() {
-      return cadre('livrets', VERT, null, parents('une case verte est un chapitre validé par le maître. C\'est le meilleur endroit pour mesurer le chemin parcouru, et encourager.'));
+    ['Mes livrets et mon classeur', 'où j\'en suis, mes badges, retrouver un texte', [function() {
+      return cadre('livrets', VERT, null, parents('une case verte est un chapitre validé par le maître. C\'est le meilleur endroit pour mesurer le chemin parcouru, et encourager.')) + cadre('badges', OR);
     }, function() { return cadre('relire', VERT); }]],
     ['Mes résultats', 'les lettres, les notes, le calendrier', [function() { return cadre('textes', VERT); }, function() { return cadre('evals', VERT) + cadre('calendrier', VERT); }]],
     ['Écrire, et faire le point', 'messages, bulletin, profil', [function() {
@@ -186,4 +186,5 @@ var GUIDE_CSS = '@page guide{size:A4;margin:0;@bottom-center{content:none}}'
   + '.guide table.g-memo{font-size:12.5pt}.guide .g-memo td{width:50%;padding:1.7mm 1mm;border-bottom:.2mm solid #e8e2d4}.guide .g-memo tr:last-child td{border-bottom:0}.guide .g-memo td:last-child{font-weight:600;color:#2d6a4f}'
   + '.guide .g-let,.guide .g-let tbody{display:grid;grid-template-columns:repeat(3,1fr);gap:0 6mm;font-size:12pt}.guide .g-let tbody{grid-column:1/-1}.guide .g-let tr{display:flex;gap:3mm;padding:1.2mm 0;border-bottom:.2mm solid #e8e2d4}.guide .g-let td{padding:0;border:0!important}'
   + '.guide .g-fin{margin:0;text-align:center;font-style:italic;font-size:12.5pt;color:#7a705f}'
+  + '.guide .mini .bg-liste{grid-template-columns:repeat(3,1fr);gap:9px}.guide .mini .bg{padding:9px 3px;font-size:14px}.guide .mini .bg .md{width:66px;height:75px}.guide .mini .bg b{font-size:15px}'
   + '@media screen{.guide .g-page{margin:0 auto 14px;box-shadow:0 1px 6px rgba(0,0,0,.18)}}';

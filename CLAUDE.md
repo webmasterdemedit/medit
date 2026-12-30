@@ -503,6 +503,12 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - **Connexions des élèves** (Code.gs V13, onglet « Connexions » du Sheet, une ligne par visite, effacées après 6 mois) : `PRESENCE` (espace.html) envoie `action=presence` à l'ouverture, toutes les 2 min et en quittant
   (temps compté seulement si la page est visible et utilisée ; même visite après F5, nouvelle après 30 min d'arrêt ; textes ouverts notés). Suivi : bouton « Connexions » (pastille verte = élèves en ligne, signal de moins de 4 min),
   `ouvrirConnexions` : une ligne par élève (dernière visite, 7 et 30 jours, « jamais connecté »), clic = détail de ses visites ; action `getConnexions`. L'élève en est informé dans « Mon profil ».
+- **Badges de motivation** (demandé ; `badges.js` : règles, médailles SVG, diplômes, un seul endroit ; calculés tout seuls depuis la rentrée du 1er août, rien d'écrit dans le Sheet) :
+  **de la classe** (`BADGES_CLASSE`, médaille verte à ruban, ex aequo permis) : Plume d'or (le plus de textes rendus), Excellence (moyenne), Le sommet (meilleure note), Étoile de la classe (TB), Parole tenue (le moins de Nf), Belle ascension (progrès, dès 4 évaluations) ;
+  **personnels** (`BADGES_PERSO`, bronze / argent / or, chacun peut tous les gagner) : Assiduité, Très bien, Constance, Maîtrise, Ami des livres, Persévérance. Jamais de classement complet ni de badge négatif.
+  Espace élève : cadre « Mes badges » (`afficherBadges`, après le classeur ; médailles gagnées sous la salutation ; « Nouveau ! » la première fois ; clic = ses chiffres), adresse `?voir=badges`. Le script (Code.gs V17, `badgesDeClasse_`) n'envoie que les meilleurs résultats et les moyennes, **sans aucun nom** ;
+  script pas à jour ou élève « En ligne » : badges personnels seulement. `mesuresBadges`, `VALEURS_BADGES`, `classeBadges` sont recopiées telles quelles dans Code.gs : à changer aux deux endroits.
+  Suivi : bouton « Badges » (`ouvrirBadges` : les premiers, puis les médailles de chacun ; clic sur une médaille = son diplôme) ; PDF : diplôme avec les chiffres qui l'expliquent, « Mes badges » (élève), « Tableau d'honneur » et diplômes des premiers (classe).
 - `presentation-madaniyya.html` = présentation de la Méthode Madaniyya (2 pages A4, même style que celle de
   Kitab wa Hikmah) : couverture du livret, tableau « méthode habituelle / Méthode Madaniyya » (d'après la
   présentation du livret), parcours en 3 étapes + lecture pratique, une leçon type (image de la leçon 11),

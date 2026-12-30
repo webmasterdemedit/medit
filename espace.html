@@ -6,12 +6,13 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — qiraat.fr</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/config.js?v=202612301124"></script>
-  <script src="/session.js?v=202612301124"></script>
-  <script src="/data-manager.js?v=202612301124"></script>
-  <script src="/espace-aide.js?v=202612301124"></script>
-  <script src="/entete.js?v=202612301124"></script>
-  <link rel="stylesheet" href="/espace.css?v=202612301124">
+  <script src="/config.js?v=202612301143"></script>
+  <script src="/session.js?v=202612301143"></script>
+  <script src="/data-manager.js?v=202612301143"></script>
+  <script src="/badges.js?v=202612301143"></script>
+  <script src="/espace-aide.js?v=202612301143"></script>
+  <script src="/entete.js?v=202612301143"></script>
+  <link rel="stylesheet" href="/espace.css?v=202612301143">
 </head>
 <body>
 
@@ -41,6 +42,7 @@
         <h1 id="bonjour">Assalamou alaykoum !</h1>
         <div class="e-jour" id="classeLib">Mes progrès dans les leçons</div>
         <div class="perso" id="perso" hidden></div>
+        <button class="bg-rang" id="mesMedailles" onclick="$('cadreBadges').scrollIntoView({ behavior: 'smooth' })" title="Mes badges" hidden></button>
       </header>
 
       <section class="jour" id="jour" hidden></section>
@@ -83,6 +85,12 @@
         <p class="sous">Mes feuilles sont imprimées et distribuées en séance : je les range dans mon classeur, dans le même ordre qu'ici.</p>
         <input class="cherche" id="cherche" type="search" placeholder="Chercher un texte ou un thème…" oninput="afficherMesTextes()">
         <div class="mes-textes" id="mesTextes"><p class="vide">Chargement…</p></div>
+      </section>
+
+      <!-- Badges de motivation (badges.js) -->
+      <section class="cadre" id="cadreBadges" style="margin:26px 0" hidden>
+        <div class="cadre-titre" data-aide="badges">Mes badges <span class="compte" id="nbBadges"></span></div>
+        <div id="badges"></div>
       </section>
 
       <div class="grille">
@@ -163,6 +171,7 @@
       return fetch(CONFIG.SCRIPT_URL + '?' + q).then(function(r) { return r.json(); });
     }
     function montrer(d) {
+      MESURES = mesuresBadges(d.impressions || [], debutBadges());   // avant les retouches ci-dessous : mêmes chiffres que l'enseignant
       // Devoir reçu mais fiche restée sans note : rendue quand même
       // Copie non terminée, finie puis envoyée (« dev_fin_… ») : rendue, jusqu'à ce que l'enseignant l'ait corrigée
       var recus = {}, finies = {}; (d.devoirs || []).forEach(function(x) { if (x.ficheId) { recus[x.ficheId] = 1; if (/^dev_fin_/.test(x.id) && !x.vu) finies[x.ficheId] = 1; } });
@@ -175,8 +184,32 @@
        .sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
       afficher();
     }
+    // ---------------- Badges ----------------
+    var MESURES = null, BADGES = [], VUS = null;
+    function afficherBadges(livrets) {
+      MESURES.chapitres = livrets.reduce(function(n, l) { return n + chapitresFaits(l).filter(Boolean).length; }, 0);
+      var r = badgesDe(MESURES, MOI.badges), cle = 'badges_vus_' + ((MOI.eleve || {}).prenom || ''), id = function(x) { return x.k + (x.niveau || ''); };
+      if (!VUS) try { VUS = JSON.parse(localStorage.getItem(cle) || '[]'); } catch (e) { VUS = []; }
+      try { localStorage.setItem(cle, JSON.stringify(VUS.concat(r.gagnes.map(id)).filter(function(x, i, a) { return a.indexOf(x) === i; }))); } catch (e) {}
+      BADGES = r.classe.concat(r.perso);
+      var carte = function(x) {
+        var ok = x.genre === 'classe' || x.niveau, neuf = ok && VUS.indexOf(id(x)) === -1;
+        return '<button class="bg' + (ok ? '' : ' non') + '" onclick="ouvrirBadge(' + BADGES.indexOf(x) + ')">' + medaille(x) + (neuf ? '<em>Nouveau !</em>' : '') + '<b>' + titreBadge(x) + '</b><span>' + (x.genre === 'classe' ? x.b.quoi + (x.egal ? ', à égalité' : '') : x.reste ? _bg.maj(x.reste) : 'Tout est gagné, bravo !') + '</span>'
+          + (x.genre === 'perso' ? '<i class="bg-part"><u style="width:' + Math.round(x.part * 100) + '%"></u></i>' : '') + '</button>';
+      };
+      $('cadreBadges').hidden = !FICHES.length;
+      $('nbBadges').textContent = r.gagnes.length ? r.gagnes.length + ' gagné' + (r.gagnes.length > 1 ? 's' : '') : '';
+      $('badges').innerHTML = (r.classe.length ? '<h3 class="bg-t">En tête de ma classe</h3><div class="bg-liste">' + r.classe.map(carte).join('') + '</div>' : '') + '<h3 class="bg-t">Bronze, argent, or</h3><div class="bg-liste">' + r.perso.map(carte).join('') + '</div>';
+      $('mesMedailles').hidden = !r.gagnes.length;
+      $('mesMedailles').innerHTML = r.gagnes.map(medaille).join('');
+    }
+    function ouvrirBadge(i) {
+      var x = BADGES[i], ok = x.genre === 'classe' || x.niveau;
+      ouvrirFen('<div class="bg-fen">' + medaille(x) + '<h2>' + titreBadge(x) + '</h2><p class="sous">' + x.b.quoi + '</p><p class="bg-dit">' + (ok ? raisonBadge(x, MESURES) + '.' : 'Pas encore gagné, mais c\'est possible !') + (x.reste ? ' Pour ' + (x.prochain === 'Or' ? 'l\'or' : x.prochain === 'Argent' ? 'l\'argent' : 'le bronze') + ' : ' + x.reste + '.' : '') + '</p>'
+        + chiffresBadge(x, MESURES, MOI.badges, 'Moi') + '</div>');
+    }
     // ---------------- Bouton d'un e-mail : ?voir=rendre (cadre à montrer), &t=post_… (texte à ouvrir) — mail.js ----------------
-    var CADRES = { lire: 'cadreALire', rendre: 'cadreARendre', rattraper: 'cadreARattraper', terminer: 'cadreATerminer', revoir: 'cadreARevoir', livrets: 'cadreLivrets', classeur: 'cadreMesTextes',
+    var CADRES = { lire: 'cadreALire', rendre: 'cadreARendre', rattraper: 'cadreARattraper', terminer: 'cadreATerminer', revoir: 'cadreARevoir', livrets: 'cadreLivrets', classeur: 'cadreMesTextes', badges: 'cadreBadges',
       textes: 'synthese', evals: 'cadreEvals', calendrier: 'calendrier', messages: 'carteMessages', bulletin: 'themes' };
     var VERS = (function() {
       var q = new URLSearchParams(location.search), v = q.get('voir'), t = q.get('t');
@@ -680,6 +713,7 @@
       $('themes').innerHTML = blocThemes(fiches);
       $('cadreLivrets').hidden = !livrets.length;
       $('mesLivrets').innerHTML = livrets.map(blocLivret).join('');
+      afficherBadges(livrets);
       poserCouvertures();
       // Notes sur 20 = évaluations, dans leur cadre ; tout le reste (lettres, à rendre…) = textes
       var evals = fiches.filter(function(e) { return typeNote(e.note) === 'Évaluation'; }), textes = fiches.filter(function(e) { return typeNote(e.note) !== 'Évaluation'; });
@@ -761,12 +795,15 @@
         return { nom: k.split('//')[1], cat: k.split('//')[0], chapitres: ch, recus: recus };
       });
     }
+    function chapitresFaits(l) {   // un oui / non par chapitre
+      // Un livret se suit : un chapitre validé valide aussi tous ceux d'avant (Coran : sourates indépendantes)
+      var coran = livretCoran(l.chapitres), jusque = -1; if (!coran) l.chapitres.forEach(function(t, i) { var e = l.recus[t.id]; if (e && ficheDeLivret(e) && norm(e.note) === 'V') jusque = i; });
+      return l.chapitres.map(function(t, i) { var e = l.recus[t.id]; return i <= jusque || !!(e && ['ok', 'revoir'].indexOf(etat(e.note)) !== -1 && norm(e.note) !== 'NL'); });
+    }
     function blocLivret(l) {
-      var faits = 0, encours = '', coran = livretCoran(l.chapitres);   // Coran : sourates indépendantes, plusieurs en cours
-      // Un livret se suit : un chapitre validé valide aussi tous ceux d'avant
-      var jusque = -1; if (!coran) l.chapitres.forEach(function(t, i) { var e = l.recus[t.id]; if (e && ficheDeLivret(e) && norm(e.note) === 'V') jusque = i; });
+      var faits = 0, encours = '', coran = livretCoran(l.chapitres), fini = chapitresFaits(l);   // Coran : plusieurs sourates en cours
       var cases = l.chapitres.map(function(t, i) {
-        var e = l.recus[t.id], fait = i <= jusque || (e && ['ok', 'revoir'].indexOf(etat(e.note)) !== -1 && norm(e.note) !== 'NL'), m = String(t.titre).match(/^\s*(\d+)(\.\d+)?\s/);
+        var e = l.recus[t.id], fait = fini[i], m = String(t.titre).match(/^\s*(\d+)(\.\d+)?\s/);
         if (fait) faits++; else if (e && (!encours || coran)) encours += (encours ? ', ' : '') + sansNum(t.titre).replace(coran ? /^Sourate\s+/i : /^$/, '');
         // Chapitre reçu : un clic ouvre le texte
         return '<' + (e ? 'button onclick="ouvrirTexte(\'' + esc(encodeURIComponent(t.id)) + '\')"' : 'div') + ' class="chap' + (fait ? ' ok' : e ? ' encours' : '') + '" title="' + esc(sansNum(t.titre)) + (fait ? ' · validé' : e ? ' · en cours' : '') + '">'
