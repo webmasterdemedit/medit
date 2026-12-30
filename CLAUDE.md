@@ -453,7 +453,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   Famille **Espace en ligne** → « Ouverture de l'espace élève » (`feuilleEspace`) : feuille à part, courte, **au nom de Kitab wa Hikmah seul, aucune
   mention de l'association** (ni en-tête, ni pied de page, ni e-mail) : titre, espace ouvert « dans le cadre de sa souscription au programme » (aucun prix),
   encadré de connexion (adresse courte `qiraat.fr/espace`, prénom, mot de passe = champ `mdp` de getEleves, ou case « Mot de passe » si absent, QR code
-  `illustrations/qr-espace.svg`), 8 cadres (`MODE_EMPLOI`, texte de l'auteur où l'élève parle, à tenir à jour avec `AIDE` d'espace-aide.js), messagerie = moyen de communiquer ; une seule page ; e-mail équivalent.
+  `illustrations/qr-espace.svg`), 10 cadres (`MODE_EMPLOI`, texte de l'auteur où l'élève parle, à tenir à jour avec `AIDE` d'espace-aide.js), messagerie = moyen de communiquer ; une seule page ; e-mail équivalent.
   Réglages retenus (localStorage `courrier_*` : cotisation, participation, période, signature, minutes, dernier modèle).
 - **Mode d'emploi de l'espace élève** (demandé : les parents découvrent tout par lui) : `guide-espace.js` (`guideEspace()` → {css, html}), 15 feuilles A4 ; seul = `guide-espace.html` (`qiraat.fr/guide-espace`, public, « Télécharger en PDF », rien de privé) ;
   joint après la lettre « Ouverture de l'espace élève » de chaque élève (Courriers, case `avecGuide`, cochée par défaut ; lettre + guide = 16 pages, recto verso : garder un nombre impair de feuilles au guide).
