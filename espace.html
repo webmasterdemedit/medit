@@ -6,13 +6,13 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — qiraat.fr</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/config.js?v=202612302216"></script>
-  <script src="/session.js?v=202612302216"></script>
-  <script src="/data-manager.js?v=202612302216"></script>
-  <script src="/badges.js?v=202612302216"></script>
-  <script src="/espace-aide.js?v=202612302216"></script>
-  <script src="/entete.js?v=202612302216"></script>
-  <link rel="stylesheet" href="/espace.css?v=202612302216">
+  <script src="/config.js?v=202701021215"></script>
+  <script src="/session.js?v=202701021215"></script>
+  <script src="/data-manager.js?v=202701021215"></script>
+  <script src="/badges.js?v=202701021215"></script>
+  <script src="/espace-aide.js?v=202701021215"></script>
+  <script src="/entete.js?v=202701021215"></script>
+  <link rel="stylesheet" href="/espace.css?v=202701021215">
 </head>
 <body>
 
@@ -49,6 +49,10 @@
 
       <!-- Ce qu'il y a à faire : cadres pleins, à voir en premier -->
       <div class="a-faire" id="aFaire">
+        <section class="af refaire" id="cadreARefaire" hidden>
+          <div class="af-tete" data-aide="refaire">À refaire <span class="af-nb" id="nbARefaire"></span></div>
+          <div class="af-corps" id="aRefaire"></div>
+        </section>
         <section class="af lire" id="cadreALire" hidden>
           <div class="af-tete" data-aide="lire">À préparer <span class="af-nb" id="nbALire"></span></div>
           <div class="af-corps" id="aLire"></div>
@@ -171,7 +175,8 @@
       return fetch(CONFIG.SCRIPT_URL + '?' + q).then(function(r) { return r.json(); });
     }
     function montrer(d) {
-      NOTES = (d.impressions || []).map(function(e) { return Object.assign({}, e); });   // pour les badges, avant les retouches ci-dessous : mêmes chiffres que l'enseignant
+      ORDRE = lireOrdre((d.impressions || []).filter(estOrdre).sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); })[0]);
+      NOTES = (d.impressions || []).filter(function(e) { return !estOrdre(e); }).map(function(e) { return Object.assign({}, e); });   // pour les badges, avant les retouches ci-dessous : mêmes chiffres que l'enseignant
       // Devoir reçu mais fiche restée sans note : rendue quand même
       // Copie non terminée, finie puis envoyée (« dev_fin_… ») : rendue, jusqu'à ce que l'enseignant l'ait corrigée
       var recus = {}, finies = {}; (d.devoirs || []).forEach(function(x) { if (x.ficheId) { recus[x.ficheId] = 1; if (/^dev_fin_/.test(x.id) && !x.vu) finies[x.ficheId] = 1; } });
@@ -181,12 +186,12 @@
         e.appreciation = String(e.appreciation || '').replace(/\s*\[\s*(à revoir|revu)[^\]]*\]\s*$/i, function(m, x) { e.revoir = /^revu/i.test(x) ? 'vu' : 'a'; return ''; });
       });
       RECUS = _ordreBadges((d.impressions || []).filter(estBadges));
-      MOI = d; FICHES = (d.impressions || []).filter(function(e) { return e.texteId !== 'livret_madaniyya' && !estBadges(e); })   // ancien suivi, remplacé par les livrets
+      MOI = d; FICHES = (d.impressions || []).filter(function(e) { return e.texteId !== 'livret_madaniyya' && !estBadges(e) && !estOrdre(e); })   // ancien suivi, remplacé par les livrets
        .sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
       afficher();
     }
     // ---------------- Badges : seulement ceux que l'enseignant a distribués, puis les livrets à finir et le tableau du travail global ----------------
-    var NOTES = [], RECUS = [], BADGES = [], VUS = null;
+    var ORDRE = [], NOTES = [], RECUS = [], BADGES = [], VUS = null;
     function afficherBadges(livrets) {
       var enLivret = {}; TEXTES.forEach(function(t) { if (t.livret) enLivret[t.id] = true; });   // les chapitres de livret ne comptent pas
       var m = mesuresBadges(NOTES.filter(function(e) { return !enLivret[e.texteId]; }), debutBadges());
@@ -219,7 +224,7 @@
           : '<p class="bg-dit">' + (x.fini ? 'C\'est atteint ! Ce badge sera remis à la prochaine distribution.' : _bg.maj(x.reste) + '.') + '</p>') + '</div>');
     }
     // ---------------- Bouton d'un e-mail : ?voir=rendre (cadre à montrer), &t=post_… (texte à ouvrir) — mail.js ----------------
-    var CADRES = { lire: 'cadreALire', rendre: 'cadreARendre', rattraper: 'cadreARattraper', terminer: 'cadreATerminer', revoir: 'cadreARevoir', livrets: 'cadreLivrets', classeur: 'cadreMesTextes', badges: 'cadreBadges',
+    var CADRES = { refaire: 'cadreARefaire', lire: 'cadreALire', rendre: 'cadreARendre', rattraper: 'cadreARattraper', terminer: 'cadreATerminer', revoir: 'cadreARevoir', livrets: 'cadreLivrets', classeur: 'cadreMesTextes', badges: 'cadreBadges',
       textes: 'synthese', evals: 'cadreEvals', calendrier: 'calendrier', messages: 'carteMessages', bulletin: 'themes' };
     var VERS = (function() {
       var q = new URLSearchParams(location.search), v = q.get('voir'), t = q.get('t');
@@ -345,8 +350,9 @@
     function afficherMesTextes() {
       var simple = function(x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
       var mots = simple($('cherche').value).split(/\s+/).filter(Boolean), themes = {}, nb = 0;
-      var parId = {}, vus = {}; TEXTES.forEach(function(t) { parId[t.id] = t; });
+      var parId = {}, vus = {}, nums = {}; TEXTES.forEach(function(t) { parId[t.id] = t; });
       FICHES.forEach(function(e) {
+        if (estNumerique(e)) nums[e.texteId] = e;
         if (!e.texteId || vus[e.texteId]) return;
         vus[e.texteId] = 1;
         var t = parId[e.texteId] || { id: e.texteId, titre: e.titre, categorie: e.theme, niveau: parseInt(e.niveau, 10) || 1 };
@@ -365,7 +371,7 @@
         var liste = Object.keys(themes[c]).map(function(k) { return themes[c][k].sort(function(a, b) { return (a.niveau || 0) - (b.niveau || 0); }); });
         liste.sort(function(a, b) { var x = num(a[0]), y = num(b[0]); return x === y ? sansNum(a[0].titre).localeCompare(sansNum(b[0].titre), 'fr') : x - y; });
         return '<div class="mt-theme" style="--ct:' + esc(couleurDuTheme(THEMES, c)) + '"><h3>' + nomTheme(c) + '</h3>' + liste.map(function(v) {
-          return '<p>' + (v.length === 1 ? lienTexte(v[0].id, sansNum(v[0].titre))
+          return '<p>' + (v.length === 1 ? lienTexte(v[0].id, sansNum(v[0].titre)) + (nums[v[0].id] ? numerique(nums[v[0].id]) : '')
             : esc(sansNum(v[0].titre)) + ' <span class="mt-niv">niveau ' + v.map(function(t) { return lienTexte(t.id, t.niveau || 1); }).join(' · ') + '</span>') + '</p>';
         }).join('') + '</div>';
       }).join('') || '<p class="vide">' + (mots.length ? 'Aucun texte trouvé.' : 'Les textes donnés par ton enseignant apparaîtront ici.') + '</p>';
@@ -396,20 +402,49 @@
     }
 
     // ---------------- Textes à rendre, et envoi d'un devoir ----------------
-    function fiche(id) { return FICHES.concat(aRattraper()).filter(function(e) { return e.id === id; })[0]; }
+    function fiche(id) { return FICHES.concat(tousARattraper()).filter(function(e) { return e.id === id; })[0]; }
     // Le script sait recevoir les devoirs (sinon : liste seule, sans bouton d'envoi)
     function envoiPossible() { return !!(MOI && MOI.devoirs); }
     function btnDevoir(e, clair) {
       return envoiPossible() ? '<button class="k-btn' + (clair ? ' clair' : '') + '" onclick="ouvrirDevoir(this.dataset.f)" data-f="' + esc(e ? e.id : '') + '">' + (!e ? 'Envoyer un autre devoir' : etat(e.note) === 'terminer' ? 'Envoyer ma copie terminée' : 'Envoyer mon devoir') + '</button>' : '';
     }
     function depuis(d) { var n = ecartJours(new Date(d), new Date()); return isNaN(n) ? '' : n <= 0 ? 'donné aujourd\'hui' : n === 1 ? 'donné hier' : 'donné le ' + dateFr(d) + ', il y a ' + n + ' jours'; }
+    function numerique(e) { return estNumerique(e) ? ' <span class="m-num" title="Pas de feuille : clique sur le titre, le texte s\'ouvre ici">numérique</span>' : ''; }
+    // Textes rangés par l'enseignant (Suivi, « Textes à refaire ») : le premier qui n'est pas facultatif en grand, puis les autres. Un texte rendu ou noté en sort tout seul.
+    // Ils ne sont plus dans « À faire », « À rattraper » ni « À terminer » ; les textes pas rangés, donc les nouveaux, restent à leur place.
+    var RANGES = {};
+    function textesRanges() {
+      var l = FICHES.filter(function(e) { return !ficheDeLivret(e) && ['arendre', 'terminer'].indexOf(etat(e.note)) !== -1; }), ratt = tousARattraper(), parId = {};
+      TEXTES.forEach(function(t) { parId[t.id] = t; });
+      RANGES = {};
+      return ORDRE.map(function(o) {
+        var meme = function(x) { return String(x.texteId) === o.id; }, t = parId[o.id];
+        // Jamais reçu : peut-être proposé à un autre niveau
+        var e = l.filter(meme)[0] || ratt.filter(meme)[0] || (t && ratt.filter(function(x) { return cleTexteNiveaux(parId[x.texteId]) === cleTexteNiveaux(t) && parId[x.texteId].categorie === t.categorie; })[0]);
+        if (!e || RANGES[e.id]) return null;
+        RANGES[e.id] = true;
+        return { e: e, fac: o.fac };
+      }).filter(Boolean);
+    }
+    function afficherARefaire() {
+      var l = textesRanges(), oblig = l.filter(function(x) { return !x.fac; }), fac = l.filter(function(x) { return x.fac; }), n = 0;
+      var ligne = function(x) {
+        var e = x.e, quoi = e.jamais ? 'pas encore reçu' : etat(e.note) === 'terminer' ? 'à terminer' : depuis(e.date);
+        return '<div class="ar-ligne">' + (x.fac ? '' : '<i class="rf-n">' + (++n) + '</i>') + '<div>' + lienTexte(e.texteId, sansNum(e.titre)) + numerique(e) + '<small>' + esc([e.theme, quoi].filter(Boolean).join(' · ')) + (e.appreciation ? '<br>' + esc(e.appreciation) : '') + '</small></div>' + btnDevoir(e, n !== 1 || x.fac) + '</div>';
+      };
+      $('cadreARefaire').hidden = !l.length;
+      $('nbARefaire').textContent = oblig.length || '';
+      $('aRefaire').innerHTML = (oblig.length ? '<p class="rf-t">Commence par celui-ci</p><div class="rf-premier">' + ligne(oblig[0]) + '</div>' : '')
+        + (oblig.length > 1 ? '<p class="rf-t">Ensuite, dans l\'ordre</p>' + oblig.slice(1).map(ligne).join('') : '')
+        + (fac.length ? '<p class="rf-t">Facultatif, si tu as le temps</p>' + fac.map(ligne).join('') : '');
+    }
     function afficherARendre() {
-      var suivis = FICHES.filter(function(e) { return !ficheDeLivret(e) || etat(e.note) === 'rendu'; }), l = suivis.filter(function(e) { return etat(e.note) === 'arendre'; }), r = suivis.filter(function(e) { return etat(e.note) === 'rendu'; });
+      var suivis = FICHES.filter(function(e) { return !ficheDeLivret(e) || etat(e.note) === 'rendu'; }), l = suivis.filter(function(e) { return etat(e.note) === 'arendre' && !RANGES[e.id]; }), r = suivis.filter(function(e) { return etat(e.note) === 'rendu'; });
       $('cadreARendre').hidden = !suivis.length && !envoiPossible();
       $('nbARendre').textContent = l.length || '';
       $('aRendre').innerHTML = (l.length ? l.map(function(e) {
-        return '<div class="ar-ligne">' + miniCouvFiche(e) + '<div>' + lienTexte(e.texteId, sansNum(e.titre)) + '<small>' + dieseTheme(THEMES, e.theme) + esc((e.theme ? e.theme + ' · ' : '') + depuis(e.date)) + '</small></div>' + btnDevoir(e) + '</div>';
-      }).join('') : '<p class="vide">' + (suivis.some(function(e) { return etat(e.note) === 'terminer'; }) || aRattraper().length ? 'Rien d\'autre à faire.' : 'Tout est rendu, bravo !') + '</p>')
+        return '<div class="ar-ligne">' + miniCouvFiche(e) + '<div>' + lienTexte(e.texteId, sansNum(e.titre)) + numerique(e) + '<small>' + dieseTheme(THEMES, e.theme) + esc((e.theme ? e.theme + ' · ' : '') + depuis(e.date)) + '</small></div>' + btnDevoir(e) + '</div>';
+      }).join('') : '<p class="vide">' + (suivis.some(function(e) { return etat(e.note) === 'terminer'; }) || tousARattraper().length || Object.keys(RANGES).length ? 'Rien d\'autre à faire.' : 'Tout est rendu, bravo !') + '</p>')
         + '<div class="ar-pied"><p class="ar-rendus">' + (r.length ? 'Rendu, en attente de correction : ' + r.map(function(e) { return esc(sansNum(e.titre)); }).join(' · ') : '') + '</p>' + btnDevoir(null, true) + '</div>';
     }
 
@@ -447,12 +482,12 @@
       $('nbALire').textContent = l.length;
       $('aLire').innerHTML = l.map(function(e) {
         var t = TEXTES.filter(function(t) { return String(t.id) === String(e.texteId); })[0];
-        return '<div class="ar-ligne">' + miniCouvFiche(e) + '<div>' + lienTexte(e.texteId, sansNum(e.titre)) + '<small title="' + esc(depuis(e.date)) + '">' + esc(t ? t.livret : '') + '</small></div><button class="k-btn" onclick="ouvrirTexte(\'' + esc(encodeURIComponent(e.texteId)) + '\')">' + (aFaireLivret(e) === 'À lire' ? 'Lire' : 'Réviser') + (/^sourate\s/i.test(sansNum(e.titre)) ? ' la sourate' : ' le chapitre') + '</button></div>';
+        return '<div class="ar-ligne">' + miniCouvFiche(e) + '<div>' + lienTexte(e.texteId, sansNum(e.titre)) + numerique(e) + '<small title="' + esc(depuis(e.date)) + '">' + esc(t ? t.livret : '') + '</small></div><button class="k-btn" onclick="ouvrirTexte(\'' + esc(encodeURIComponent(e.texteId)) + '\')">' + (aFaireLivret(e) === 'À lire' ? 'Lire' : 'Réviser') + (/^sourate\s/i.test(sansNum(e.titre)) ? ' la sourate' : ' le chapitre') + '</button></div>';
       }).join('');
     }
     // Copie que l'enseignant a reprise sans qu'elle soit finie (note Nf)
     function afficherATerminer() {
-      var l = FICHES.filter(function(e) { return etat(e.note) === 'terminer'; });
+      var l = FICHES.filter(function(e) { return etat(e.note) === 'terminer' && !RANGES[e.id]; });
       $('cadreATerminer').hidden = !l.length;
       $('nbATerminer').textContent = l.length;
       $('aTerminer').innerHTML = l.map(function(e) {
@@ -460,7 +495,8 @@
       }).join('');
     }
     // Textes que la classe a faits et qu'il n'a jamais reçus (rattraper, calculés par le script). Hors livrets ; même texte à un autre niveau = même texte.
-    function aRattraper() {
+    function aRattraper() { return tousARattraper().filter(function(e) { return !RANGES[e.id]; }); }
+    function tousARattraper() {
       var parId = {}, cle = function(t) { return [t.categorie, t.livret, sansNum(t.titre).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()].join('|'); };
       TEXTES.forEach(function(t) { parId[t.id] = t; });
       var vus = {}; FICHES.forEach(function(e) { var t = parId[e.texteId]; if (t) vus[cle(t)] = true; });
@@ -717,7 +753,7 @@
         [fiches.filter(function(e) { return etat(e.note) === 'terminer'; }).length, 'à terminer']
       ].map(function(t) { return '<div class="tuile"><div class="val">' + t[0] + '</div><div class="lib">' + t[1] + '</div></div>'; }).join('');
 
-      afficherATerminer(); afficherARendre(); afficherARattraper(); afficherALire(); afficherARevoir(); afficherCalendrier();
+      afficherARefaire(); afficherATerminer(); afficherARendre(); afficherARattraper(); afficherALire(); afficherARevoir(); afficherCalendrier();
       afficherMesTextes();
       $('graph').innerHTML = graphique(FICHES);
       $('themes').innerHTML = blocThemes(fiches);

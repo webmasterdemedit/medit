@@ -141,6 +141,17 @@ function dieseTheme(themes, cat) {
 // Couleur d'un thème : « couleur: » de son infos.txt, sinon (vert par défaut) une couleur de reliure selon sa place dans la feuille Thèmes.
 // Un livret prend celle de son thème, ou la « couleur: » de son propre infos.txt.
 var COULEURS_THEMES = ['#2d6a4f', '#1f4e79', '#7a3b2e', '#5b3f6b', '#8a5a1f', '#1f5c63', '#6b2d3c', '#4a5d23', '#3d4f5c', '#6a4a32'];
+// Texte donné sans feuille (« Version imprimée » décochée) : l'identifiant de la ligne du Suivi finit par « _num » (Code.gs ne renvoie pas le mode à l'élève)
+function estNumerique(e) { return /_num$/.test(String(e.id)); }
+function enNumerique(e) { if (!estNumerique(e)) e.id += '_num'; return e; }
+// Ordre des textes à refaire d'un élève : une seule ligne dans l'onglet Impressions, texteId « ordre », la liste dans l'appréciation
+// (« ordre : post_a, post_b (facultatif) »). Comme les badges, ce n'est pas un texte : mise à part au chargement (Suivi, espace).
+var ID_ORDRE = 'ordre';
+function estOrdre(e) { return String(e.texteId) === ID_ORDRE; }
+function ecrireOrdre(l) { return 'ordre : ' + l.map(function(x) { return x.id + (x.fac ? ' (facultatif)' : ''); }).join(', '); }
+function lireOrdre(e) {
+    return String((e && e.appreciation) || '').replace(/^\s*ordre\s*:/i, '').split(',').map(function(x) { return { id: x.replace(/\(facultatif\)/, '').trim(), fac: /\(facultatif\)/.test(x) }; }).filter(function(x) { return x.id; });
+}
 function couleurDuTheme(themes, cat) {
     var i = (themes || []).map(function(x) { return x.titre; }).indexOf(cat), c = i < 0 ? '' : themes[i].couleur;
     if (i >= 0 && themes[i].place != null) i = themes[i].place;   // visiteur : place du thème dans la feuille complète
