@@ -2,6 +2,8 @@
 // Un seul endroit à changer. Dans une page : <div class="kwh-entete"></div> (rempli tout seul) ;
 // dans un document fabriqué par un script : ENTETE_HTML et ENTETE_CSS. La taille se règle par font-size sur .kwh-entete.
 // Si le titre de la page est déjà « Kitab wa Hikmah » : <div class="kwh-site"></div> (rosace et adresse seules).
+// Nom d'un PDF : la date du jour à la fin, année-mois-jour (demandé) : « Prénom NOM - Relevé de notes - 2027-01-02 »
+function nomDate(nom) { var d = new Date(), n = function(x) { return ('0' + x).slice(-2); }; return nom + ' - ' + d.getFullYear() + '-' + n(d.getMonth() + 1) + '-' + n(d.getDate()); }
 var ENTETE_SITE = '<img src="/icones/logo.svg" alt="">qiraat.fr';
 var ENTETE_HTML = '<div class="kwh-entete"><div class="kwh-site">' + ENTETE_SITE + '</div>Kitab wa Hikmah<div class="kwh-orn">❦</div></div>';
 var ENTETE_CSS = '.kwh-entete{font-family:"Cormorant SC",serif;font-weight:700;font-size:17pt;letter-spacing:.235em;line-height:1.25;text-align:center;color:#2d6a4f}'

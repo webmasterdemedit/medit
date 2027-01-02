@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202701021311', false);
+    xhr.open('GET', '/header.html?v=202701021318', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -104,14 +104,14 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202701021311"></script>
-  <script src="/data-manager.js?v=202701021311"></script>
-  <script src="/mail.js?v=202701021311"></script>
-  <script src="/entete.js?v=202701021311"></script>
-  <script src="/badges.js?v=202701021311"></script>
-  <script src="/qcf.js?v=202701021311"></script>
-  <script src="/impression.js?v=202701021311"></script>
-  <script src="/cartes-textes.js?v=202701021311"></script>
+  <script src="/config.js?v=202701021318"></script>
+  <script src="/data-manager.js?v=202701021318"></script>
+  <script src="/mail.js?v=202701021318"></script>
+  <script src="/entete.js?v=202701021318"></script>
+  <script src="/badges.js?v=202701021318"></script>
+  <script src="/qcf.js?v=202701021318"></script>
+  <script src="/impression.js?v=202701021318"></script>
+  <script src="/cartes-textes.js?v=202701021318"></script>
 
   <script>
     var ORDRES = {};   // élève → sa ligne « ordre » (textes à refaire, data-manager.js), à part des textes
@@ -2092,6 +2092,10 @@
       }).then(function(html) {
         var bande = window.ajouterBandeEtNumeros;
         window.ajouterBandeEtNumeros = function() { return html; };   // impression.js imprime ce document à la place du texte seul
+        // Nom du PDF, le temps d'imprimer
+        if (window._remettreTitre) window._remettreTitre();
+        document.title = nomDate(affNom(el, ' ') + ' - À faire');
+        var rendre = window._remettreTitre = function() { clearTimeout(minuterie); document.title = TITRE_PAGE; window._remettreTitre = null; }, minuterie = setTimeout(rendre, 60000);
         try { genererImpression(Object.assign({}, liste[0], { titre: affNom(el, ' ') + ' - À faire' }), liste[0].contenu, {}, '', 'complet'); }
         finally { window.ajouterBandeEtNumeros = bande; }
         // Ajoutées chez l'élève (« À faire » dans son espace), sauf celles dont il a déjà une ligne (même sans note), même à un autre niveau
@@ -2427,7 +2431,7 @@
         var remis = false, minuterie;
         function remettre() { if (remis) return; remis = true; clearTimeout(minuterie); document.title = TITRE_PAGE; f.remove(); window._remettreTitre = null; }
         window._remettreTitre = remettre;
-        document.title = nomFichier; tenirSurUnePage(f.contentWindow.document);
+        document.title = f.contentWindow.document.title = nomDate(nomFichier); tenirSurUnePage(f.contentWindow.document);
         f.contentWindow.addEventListener('afterprint', function() { setTimeout(remettre, 300); });
         f.contentWindow.focus(); f.contentWindow.print();
         minuterie = setTimeout(remettre, 60000);

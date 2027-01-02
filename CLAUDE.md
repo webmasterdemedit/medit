@@ -424,7 +424,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
     redonne la même vue. **Copie gardée** (localStorage `suivi_cache_v1`) : affichage immédiat puis mise à
     jour ; si le script Google ne répond pas, la copie reste affichée avec un bandeau « Réessayer ».
     Le redessin après mise à jour attend qu'aucune case ne soit en cours de saisie (`afficherQuandLibre`).
-    Nom du fichier PDF : « Prénom NOM - Nom du bouton » (ou « Classe 17 - … ») : le titre
+    Nom du fichier PDF : « Prénom NOM - Nom du bouton - 2027-01-02 » (ou « Classe 17 - … » ; **date à la fin, année-mois-jour**, demandé ; `nomDate`, entete.js, aussi Courriers et espace élève) : le titre
     de la page est changé le temps de l'impression (Chrome nomme le PDF d'après lui).
 - `fiche-suivi.html` = **Mon suivi des fiches** (feuille élève à imprimer, A4 recto-verso, absente des menus) : nom, classe, année ; tableau N° · Titre · Thème · Reçue · Rendue · Corrigée · Note ; 55 lignes : 26 au recto, 29 au verso (`R`, `V`).
 - `page-de-garde.html` = **page de garde du classeur** (A4, absente des menus) : Kitab wa Hikmah, verset 62,2, « Classeur de fiches », nom de l'élève (tapé, suggestions getEleves en mode enseignant, vide = à remplir), classe, niveau (colonne T du Sheet Élèves, champ `niveau` de getEleves, vide = 1 ; modifiable), année scolaire, thèmes du site ; « Toute une classe » = une page par élève.
