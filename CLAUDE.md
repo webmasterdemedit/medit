@@ -68,7 +68,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - **Images rognées** : Code.gs (`getImagesPourTheme`) doit ajouter `'?v=' + f.getLastUpdated().getTime()` à l'adresse lh3,
   sinon le navigateur garde l'ancienne image (même adresse).
 
-- **Menu du haut** (toutes les pages sauf Suivi/Courriers, `.menu-haut` dans header.html) : « Accueil » → `accueil.html`,
+- **Menu du haut** (**toutes les pages, Suivi et Courriers compris**, demandé ; `.menu-haut` dans header.html, bouton de la page ouverte en blanc) : « Accueil » → `accueil.html`,
   « Thèmes » → `thèmes.html`, « Textes » → `accueil.html#derniers` (cadre « Les derniers textes »).
 - **Sous chaque article** (`LIENS_AUTEUR`) : Carnet de l'auteur · Mots-clés · Composer un livret · Exercices faits en ligne (pas d'espace lecteur : formulations neutres).
 - **Menu gauche sur un texte** : seulement `Thème` (lien vers la page du thème) + les textes de ce thème dans l'ordre des
@@ -340,7 +340,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - `session.js` (`KwhSession`) : chargé par header.html, et directement par livret, page-de-garde, espace, connexion. Ajoute `&jeton=` à tous les appels
   au script (fetch enveloppé), renvoie vers connexion.html si refus et efface les textes gardés. localStorage `kwh_session`, `kwh_verrou` (= site verrouillé :
   renvoi immédiat). Toute nouvelle page sans header.html doit le charger après config.js.
-- Administrateur : `code_classes` = son jeton (les outils enseignant marchent sans redemander le code). Bouton « Se déconnecter » (`.btn-sortie`, filet rouge, une ligne) dans le menu du haut, seul en haut à droite sur Suivi/Courriers ; dans l'espace, à côté de « Mon profil ».
+- Administrateur : `code_classes` = son jeton (les outils enseignant marchent sans redemander le code). Bouton « Se déconnecter » (`.btn-sortie`, filet rouge, une ligne) dans le menu du haut ; dans l'espace, à côté de « Mon profil ».
 - **Un élève n'a que son espace** : session.js renvoie toute autre page vers espace.html, et aucun lien vers le site dans l'espace. connexion.html l'y envoie
   directement (un seul appel `espaceEleve`, réponse gardée dans localStorage `espace_cache` → affichage immédiat, puis mise à jour en arrière-plan).
 - Cadre **« Mon classeur »** de l'espace (`afficherMesTextes`, `.classeur` : dessiné comme un vrai classeur, dos avec son prénom, anneaux, intercalaires à la couleur du thème, demandé) : seulement les textes donnés à cet élève dans le Suivi (ses fiches), par thème, **jamais les chapitres de livret** (demandé), avec recherche.
