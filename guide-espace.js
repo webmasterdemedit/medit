@@ -24,7 +24,7 @@ function guideEspace() {
   function bloc(titre, ton, html) { return '<article class="g-cadre" style="--g:' + ton + '"><h3>' + titre + '</h3>' + html + '</article>'; }
   function parents(t) { return '<p class="g-parents"><b>Pour les parents :</b> ' + t + '</p>'; }
   function ici(n, h) { return '<span class="ici" data-n="' + n + '">' + h + '</span>'; }
-  var VERT = '#2d6a4f', OR = '#9a7b3c', BLEU = '#3d5a73', BRUN = '#a4502f', GRIS = '#7a705f', ROUGE = '#7a2f2a';
+  var VERT = '#2d6a4f', OR = '#9a7b3c', BLEU = '#3d5a73', BRUN = '#a4502f', GRIS = '#7a705f';
 
   var PARTIES = [   // titre, ce qu'on y apprend, feuilles
     ['Entrer dans l\'espace', 'l\'adresse, le mot de passe, le téléphone', [function() {
@@ -43,7 +43,7 @@ function guideEspace() {
       var l = function(n, t, d, cl, ton) { return '<div class="g-pl ' + (cl || '') + '"' + (ton ? ' style="--g:' + ton + '"' : '') + '><b>' + t + '</b><span>' + d + '</span>' + (n ? '<i>p. ' + n + '</i>' : '') + '</div>'; };
       return bloc('Toute la page, de haut en bas', VERT, '<p class="g-quoi">Tout tient sur une seule page, que je fais défiler. Voici ses cadres, dans l\'ordre où je les vois.</p><div class="g-plan">'
           + l(p[9], 'Mon profil · Se déconnecter', 'tout en haut, à droite') + l(p[2], 'Le cadre du jour', 'le prochain cours, les vacances, les examens')
-          + '<div class="g-pl3">' + l(p[5], 'À refaire', 'rangés par le maître', 'plein', ROUGE) + l(p[3], 'À préparer', 'mon livret', 'plein', OR) + l(p[3], 'À faire', 'mes devoirs', 'plein', VERT) + l(p[5], 'À rattraper', 'ce que je n\'ai pas reçu', 'plein', BLEU) + l(p[5], 'À terminer', 'mes copies à finir', 'plein', BRUN) + l(p[5], 'À revoir ensemble', 'à réexpliquer', 'plein', GRIS) + '</div>'
+          + '<div class="g-pl3">' + l(p[3], 'À faire', 'mes devoirs', 'plein', VERT) + l(p[5], 'À rattraper', 'pas encore faits', 'plein', BLEU) + l(p[3], 'À préparer', 'mon livret', 'plein', OR) + l(p[5], 'À terminer', 'mes copies à finir', 'plein', BRUN) + l(p[5], 'À revoir ensemble', 'à réexpliquer', 'plein', GRIS) + '</div>'
           + l(p[6], 'Ma progression dans les livrets', 'chapitre par chapitre') + '<div class="g-pl2"><div>' + l(p[11], 'Mon classeur', 'tous mes textes, rangés par thème') + '</div><div>' + l(p[6], 'Mes badges', 'mes places, mon travail') + '</div></div>'
           + '<div class="g-pl2"><div>' + l(p[7], 'Mes résultats aux questions des textes', 'mes lettres : TB, B, AB…') + l(p[8], 'Mes notes aux évaluations', 'notes sur 20') + '</div><div>' + l(p[8], 'Mon calendrier', 'jour par jour') + l(p[9], 'En chiffres', 'le résumé') + l(p[9], 'Messages', 'écrire à l\'enseignant') + '</div></div>'
           + l(p[10], 'Mon bulletin de suivi', 'thème par thème') + l(p[10], 'Mes textes au fil du temps', 'mois par mois') + '</div>'
@@ -63,8 +63,8 @@ function guideEspace() {
         + parents('un coup d\'œil au début de la semaine suffit : les cadres de couleur, en haut, disent tout ce qui est attendu. S\'il n\'y en a aucun de rempli, votre enfant est à jour.');
     }]],
     ['Mon travail', 'préparer, faire, envoyer, imprimer, rattraper', [function() {
-      return cadre('lire', OR, null, parents('la page se travaille sur le <strong>livret imprimé</strong>. Demandez à votre enfant de vous la lire avant la séance.'))
-        + cadre('rendre', VERT, [0], parents('le chiffre dans le rond est le nombre de textes attendus. Quand tout est rendu, le cadre le dit : « Tout est rendu, bravo ! »'));
+      return cadre('rendre', VERT, [0], parents('le chiffre dans le rond est le nombre de textes attendus. Quand tout est rendu, le cadre le dit : « Tout est rendu, bravo ! »'))
+        + cadre('lire', OR, null, parents('la page se travaille sur le <strong>livret imprimé</strong>. Demandez à votre enfant de vous la lire avant la séance.'));
     }, function() {
       return bloc('Envoyer mon devoir', VERT, '<p class="g-quoi">Je réponds sur ma feuille, puis je la montre au maître de deux façons : je l\'apporte à la séance, ou je l\'envoie d\'ici.</p>' + partie(AIDE.rendre[3], false, true)
           + '<div class="g-mot"><h4>Pour une bonne photo</h4><p>La feuille à plat, bien éclairée, sans ombre, et toute la page dans l\'image. Une photo par page. Tout doit pouvoir se lire.</p></div>'
@@ -73,9 +73,8 @@ function guideEspace() {
           + '<p>C\'est pareil partout : dans « À rattraper », dans « À terminer », dans mon classeur ou dans mes résultats, <strong>un titre souligné s\'ouvre toujours d\'un clic</strong>.</p><p>« <strong>Numérique</strong> » à côté du titre : pas de feuille pour ce texte, je le lis dans l\'espace.</p>'
           + '<p>Pour garder la feuille dans l\'ordinateur sans l\'imprimer, je choisis « Enregistrer au format PDF » à la place de l\'imprimante.</p>');
     }, function() {
-      return cadre('refaire', ROUGE)
-        + cadre('rattraper', BLEU, [0], '<p>Je les imprime et je les envoie comme dans « À faire » (page précédente).</p>')
-        + bloc('À terminer', BRUN, '<p>Les copies que le maître a reprises sans qu\'elles soient finies, avec son mot : par exemple « Questions 3 et 4 à faire ». Je reprends ma feuille, je réponds aux questions qui restent, puis je clique sur <strong>Envoyer ma copie terminée</strong>.</p>')
+      return cadre('rattraper', BLEU, [0], '<p>Je les imprime et je les envoie comme dans « À faire » (page précédente).</p>')
+        + cadre('terminer', BRUN, [0], '<p>Je reprends ma feuille, je réponds aux questions qui restent, puis je clique sur <strong>Envoyer ma copie terminée</strong>. Elle passe dans <em>Rendu, en attente de correction</em>.</p>')
         + bloc('À revoir ensemble', GRIS, '<p>Les textes où une question n\'a pas été comprise : le maître me l\'explique en séance. Je clique sur <strong>Relire</strong> pour préparer mes questions. Une fois revu, le texte disparaît d\'ici.</p>');
     }]],
     ['Mes livrets et mon classeur', 'où j\'en suis, mes badges, retrouver un texte', [function() {
@@ -104,7 +103,7 @@ function guideEspace() {
         + bloc('Une autre question ?', OR, '<p>Le petit <b class="g-i">i</b> à côté de chaque titre répond souvent tout de suite. Sinon, écrivez-nous dans « Messages » : nous vous répondrons au même endroit.</p>');
     }, function() {
       var v = function(a, b) { return '<tr><td>' + a + '</td><td>' + b + '</td></tr>'; };
-      return bloc('À garder sous la main', OR, '<p class="g-quoi">Cette page résume tout. On peut l\'afficher à la maison.</p><h4>Je veux…</h4><table class="g-memo">' + v('Savoir quoi préparer', 'À préparer') + v('Savoir quoi rendre', 'À faire') + v('Savoir par quoi commencer', 'À refaire') + v('Rattraper une absence', 'À rattraper') + v('Rendre un devoir', 'Envoyer mon devoir') + v('Imprimer une feuille perdue', 'le titre du texte, puis Imprimer') + v('Savoir où j\'en suis dans mon livret', 'Ma progression dans les livrets') + v('Voir mes badges et mon travail global', 'Mes badges') + v('Retrouver un ancien texte', 'Mon classeur') + v('Lire le mot du maître', 'Mes résultats, Mon calendrier') + v('Prévenir, poser une question', 'Messages') + v('Garder une trace de tout', 'Tout enregistrer en PDF') + '</table>')
+      return bloc('À garder sous la main', OR, '<p class="g-quoi">Cette page résume tout. On peut l\'afficher à la maison.</p><h4>Je veux…</h4><table class="g-memo">' + v('Savoir quoi préparer', 'À préparer') + v('Savoir quoi rendre', 'À faire') + v('Savoir par quoi commencer, rattraper une absence', 'À rattraper') + v('Rendre un devoir', 'Envoyer mon devoir') + v('Imprimer une feuille perdue', 'le titre du texte, puis Imprimer') + v('Savoir où j\'en suis dans mon livret', 'Ma progression dans les livrets') + v('Voir mes badges et mon travail global', 'Mes badges') + v('Retrouver un ancien texte', 'Mon classeur') + v('Lire le mot du maître', 'Mes résultats, Mon calendrier') + v('Prévenir, poser une question', 'Messages') + v('Garder une trace de tout', 'Tout enregistrer en PDF') + '</table>')
         + bloc('Ce que veut dire mon résultat', VERT, '<table class="g-let">' + [['TB', 'très bien'], ['B', 'bien'], ['AB', 'assez bien'], ['P', 'passable'], ['I', 'insuffisant']].map(function(x) { return v('<b class="pastille p-' + (x[0] === 'I' ? 'revoir' : 'ok') + '">' + x[0] + '</b>', x[1]); }).join('') + v('<b class="pastille p-rendu">Rendu</b>', 'bientôt corrigé') + v('<b class="pastille p-terminer">Non terminé</b>', 'copie à finir') + '</table>')
         + bloc('Lire les couleurs', VERT, '<p>Les mêmes couleurs veulent dire la même chose dans les résultats et dans le calendrier.</p><div class="g-coul">'
           + [['ok', 'Vert', 'réussi, ou validé'], ['revoir', 'Rouge', 'à revoir'], ['arendre', 'Rond vide doré', 'à faire, à préparer'], ['rendu', 'Doré', 'rendu, le maître va corriger'], ['terminer', 'Orangé', 'à terminer'], ['sans', 'Gris', 'sans exercice, rien à rendre']].map(function(x) { return '<div><i class="pt pt-' + x[0] + '"></i><b>' + x[1] + '</b>' + x[2] + '</div>'; }).join('') + '</div>')
@@ -179,7 +178,7 @@ var GUIDE_CSS = '@page guide{size:A4;margin:0;@bottom-center{content:none}}'
   // Plan de la page
   + '.guide .g-plan{display:grid;gap:1.7mm;margin:2.5mm 0;padding:4mm;background:#f3f0e8}.guide .g-pl{position:relative;padding:1.8mm 12mm 2mm 3.5mm;background:#fff;border:.2mm solid #d9d2c3;line-height:1.2}.guide .g-pl b{display:block;font:600 12.5pt/1.15 "Cormorant SC",serif}.guide .g-pl span{font-size:10.3pt;font-style:italic;color:#7a705f}'
   + '.guide .g-pl i{position:absolute;right:3mm;top:50%;transform:translateY(-50%);font-style:normal;font-size:10pt;color:#9a7b3c}.guide .g-pl.plein{background:var(--g);border-color:var(--g);color:#fff}.guide .g-pl.plein *{color:#fff}'
-  + '.guide .g-pl3{display:grid;grid-template-columns:repeat(3,1fr);gap:1.7mm}.guide .g-pl2{display:grid;grid-template-columns:1.5fr 1fr;gap:1.7mm}.guide .g-pl2>div{display:grid;gap:1.7mm}'
+  + '.guide .g-pl3{display:grid;grid-template-columns:repeat(6,1fr);gap:1.7mm}.guide .g-pl3>*{grid-column:span 2}.guide .g-pl3>:nth-child(-n+2){grid-column:span 3}.guide .g-pl2{display:grid;grid-template-columns:1.5fr 1fr;gap:1.7mm}.guide .g-pl2>div{display:grid;gap:1.7mm}'
   // Habitude, couleurs, questions, mémo
   + '.guide .g-pas{display:grid;grid-template-columns:repeat(3,1fr);gap:3.5mm 6mm;margin-top:2mm;counter-reset:pas}.guide .g-pas div{position:relative;padding-left:8mm;font-size:10.8pt;line-height:1.3;counter-increment:pas}.guide .g-pas div::before{content:counter(pas);position:absolute;left:0;top:-1mm;font:600 23pt/1 "Cormorant SC",serif;color:#9a7b3c}.guide .g-pas b{display:block;font:600 12.5pt/1.2 "Cormorant SC",serif}'
   + '.guide .g-coul{display:flex;flex-wrap:wrap;gap:1.2mm 8mm}.guide .g-coul div{white-space:nowrap}.guide .g-coul .pt{width:11px;height:11px;margin-right:2mm}.guide .g-coul b{margin-right:1.5mm}'

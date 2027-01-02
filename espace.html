@@ -6,13 +6,13 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Mon espace — qiraat.fr</title>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">
-  <script src="/config.js?v=202701021215"></script>
-  <script src="/session.js?v=202701021215"></script>
-  <script src="/data-manager.js?v=202701021215"></script>
-  <script src="/badges.js?v=202701021215"></script>
-  <script src="/espace-aide.js?v=202701021215"></script>
-  <script src="/entete.js?v=202701021215"></script>
-  <link rel="stylesheet" href="/espace.css?v=202701021215">
+  <script src="/config.js?v=202701021222"></script>
+  <script src="/session.js?v=202701021222"></script>
+  <script src="/data-manager.js?v=202701021222"></script>
+  <script src="/badges.js?v=202701021222"></script>
+  <script src="/espace-aide.js?v=202701021222"></script>
+  <script src="/entete.js?v=202701021222"></script>
+  <link rel="stylesheet" href="/espace.css?v=202701021222">
 </head>
 <body>
 
@@ -49,21 +49,17 @@
 
       <!-- Ce qu'il y a à faire : cadres pleins, à voir en premier -->
       <div class="a-faire" id="aFaire">
-        <section class="af refaire" id="cadreARefaire" hidden>
-          <div class="af-tete" data-aide="refaire">À refaire <span class="af-nb" id="nbARefaire"></span></div>
-          <div class="af-corps" id="aRefaire"></div>
-        </section>
-        <section class="af lire" id="cadreALire" hidden>
-          <div class="af-tete" data-aide="lire">À préparer <span class="af-nb" id="nbALire"></span></div>
-          <div class="af-corps" id="aLire"></div>
-        </section>
         <section class="af" id="cadreARendre" hidden>
           <div class="af-tete" data-aide="rendre">À faire <span class="af-nb" id="nbARendre"></span></div>
           <div class="af-corps" id="aRendre"></div>
         </section>
         <section class="af ratt" id="cadreARattraper" hidden>
           <div class="af-tete" data-aide="rattraper">À rattraper <span class="af-nb" id="nbARattraper"></span></div>
-          <div class="af-corps"><p class="ar-rendus">Ta classe a déjà fait ces textes, à ton tour : lis-les, fais les exercices, puis envoie-les.</p><div id="aRattraper"></div></div>
+          <div class="af-corps" id="aRattraper"></div>
+        </section>
+        <section class="af lire" id="cadreALire" hidden>
+          <div class="af-tete" data-aide="lire">À préparer <span class="af-nb" id="nbALire"></span></div>
+          <div class="af-corps" id="aLire"></div>
         </section>
         <section class="af finir" id="cadreATerminer" hidden>
           <div class="af-tete" data-aide="terminer">À terminer <span class="af-nb" id="nbATerminer"></span></div>
@@ -224,7 +220,7 @@
           : '<p class="bg-dit">' + (x.fini ? 'C\'est atteint ! Ce badge sera remis à la prochaine distribution.' : _bg.maj(x.reste) + '.') + '</p>') + '</div>');
     }
     // ---------------- Bouton d'un e-mail : ?voir=rendre (cadre à montrer), &t=post_… (texte à ouvrir) — mail.js ----------------
-    var CADRES = { refaire: 'cadreARefaire', lire: 'cadreALire', rendre: 'cadreARendre', rattraper: 'cadreARattraper', terminer: 'cadreATerminer', revoir: 'cadreARevoir', livrets: 'cadreLivrets', classeur: 'cadreMesTextes', badges: 'cadreBadges',
+    var CADRES = { lire: 'cadreALire', rendre: 'cadreARendre', rattraper: 'cadreARattraper', terminer: 'cadreATerminer', revoir: 'cadreARevoir', livrets: 'cadreLivrets', classeur: 'cadreMesTextes', badges: 'cadreBadges',
       textes: 'synthese', evals: 'cadreEvals', calendrier: 'calendrier', messages: 'carteMessages', bulletin: 'themes' };
     var VERS = (function() {
       var q = new URLSearchParams(location.search), v = q.get('voir'), t = q.get('t');
@@ -410,8 +406,8 @@
     }
     function depuis(d) { var n = ecartJours(new Date(d), new Date()); return isNaN(n) ? '' : n <= 0 ? 'donné aujourd\'hui' : n === 1 ? 'donné hier' : 'donné le ' + dateFr(d) + ', il y a ' + n + ' jours'; }
     function numerique(e) { return estNumerique(e) ? ' <span class="m-num" title="Pas de feuille : clique sur le titre, le texte s\'ouvre ici">numérique</span>' : ''; }
-    // Textes rangés par l'enseignant (Suivi, « Textes à refaire ») : le premier qui n'est pas facultatif en grand, puis les autres. Un texte rendu ou noté en sort tout seul.
-    // Ils ne sont plus dans « À faire », « À rattraper » ni « À terminer » ; les textes pas rangés, donc les nouveaux, restent à leur place.
+    // Textes rangés par l'enseignant (Suivi, « Ranger à rattraper »), en tête du cadre « À rattraper » : le premier qui n'est pas facultatif en grand, puis les autres. Un texte rendu ou noté en sort tout seul.
+    // Ils ne sont plus dans « À faire » ni « À terminer » ; les textes pas rangés, donc les nouveaux, restent à leur place.
     var RANGES = {};
     function textesRanges() {
       var l = FICHES.filter(function(e) { return !ficheDeLivret(e) && ['arendre', 'terminer'].indexOf(etat(e.note)) !== -1; }), ratt = tousARattraper(), parId = {};
@@ -425,18 +421,6 @@
         RANGES[e.id] = true;
         return { e: e, fac: o.fac };
       }).filter(Boolean);
-    }
-    function afficherARefaire() {
-      var l = textesRanges(), oblig = l.filter(function(x) { return !x.fac; }), fac = l.filter(function(x) { return x.fac; }), n = 0;
-      var ligne = function(x) {
-        var e = x.e, quoi = e.jamais ? 'pas encore reçu' : etat(e.note) === 'terminer' ? 'à terminer' : depuis(e.date);
-        return '<div class="ar-ligne">' + (x.fac ? '' : '<i class="rf-n">' + (++n) + '</i>') + '<div>' + lienTexte(e.texteId, sansNum(e.titre)) + numerique(e) + '<small>' + esc([e.theme, quoi].filter(Boolean).join(' · ')) + (e.appreciation ? '<br>' + esc(e.appreciation) : '') + '</small></div>' + btnDevoir(e, n !== 1 || x.fac) + '</div>';
-      };
-      $('cadreARefaire').hidden = !l.length;
-      $('nbARefaire').textContent = oblig.length || '';
-      $('aRefaire').innerHTML = (oblig.length ? '<p class="rf-t">Commence par celui-ci</p><div class="rf-premier">' + ligne(oblig[0]) + '</div>' : '')
-        + (oblig.length > 1 ? '<p class="rf-t">Ensuite, dans l\'ordre</p>' + oblig.slice(1).map(ligne).join('') : '')
-        + (fac.length ? '<p class="rf-t">Facultatif, si tu as le temps</p>' + fac.map(ligne).join('') : '');
     }
     function afficherARendre() {
       var suivis = FICHES.filter(function(e) { return !ficheDeLivret(e) || etat(e.note) === 'rendu'; }), l = suivis.filter(function(e) { return etat(e.note) === 'arendre' && !RANGES[e.id]; }), r = suivis.filter(function(e) { return etat(e.note) === 'rendu'; });
@@ -507,14 +491,20 @@
         .sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
     }
     function afficherARattraper() {
-      var l = aRattraper(), ligne = function(e) {
-        return '<div class="ar-ligne">' + miniCouvFiche(e) + '<div>' + lienTexte(e.texteId, sansNum(e.titre)) + '<small>' + esc([e.theme, dateFr(e.date)].filter(Boolean).join(' · ')) + '</small></div>' + btnDevoir(e) + '</div>';
+      var ranges = textesRanges(), oblig = ranges.filter(function(x) { return !x.fac; }), fac = ranges.filter(function(x) { return x.fac; }), l = aRattraper(), n = 0;
+      var ligne = function(e, rang) {
+        var quoi = e.jamais ? dateFr(e.date) : etat(e.note) === 'terminer' ? 'à terminer' : depuis(e.date);
+        return '<div class="ar-ligne">' + (rang ? '<i class="rf-n">' + rang + '</i>' : '') + '<div>' + lienTexte(e.texteId, sansNum(e.titre)) + numerique(e) + '<small>' + esc([e.theme, quoi].filter(Boolean).join(' · ')) + (e.appreciation ? '<br>' + esc(e.appreciation) : '') + '</small></div>' + btnDevoir(e, true) + '</div>';
       };
-      $('cadreARattraper').hidden = !l.length;
-      $('nbARattraper').textContent = l.length;
+      var numero = function(x) { return ligne(x.e, ++n); }, simple = function(x) { return ligne(x.e || x); };
+      $('cadreARattraper').hidden = !ranges.length && !l.length;
+      $('nbARattraper').textContent = oblig.length + l.length || '';
       var ouvert = ($('aRattraper').querySelector('details') || {}).open, reste = l.slice(RATT_VISIBLES);
-      $('aRattraper').innerHTML = l.slice(0, RATT_VISIBLES).map(ligne).join('')
-        + (reste.length ? '<details' + (ouvert ? ' open' : '') + '><summary>' + (reste.length > 1 ? 'Voir les ' + reste.length + ' autres' : 'Voir le dernier') + '</summary>' + reste.map(ligne).join('') + '</details>' : '');
+      $('aRattraper').innerHTML = (oblig.length ? '<p class="rf-t">Commence par celui-ci</p><div class="rf-premier">' + numero(oblig[0]) + '</div>' : '')
+        + (oblig.length > 1 ? '<p class="rf-t">Ensuite, dans l\'ordre</p>' + oblig.slice(1).map(numero).join('') : '')
+        + (l.length ? '<p class="rf-t">' + (oblig.length ? 'Puis ceux que ta classe a déjà faits' : 'Ta classe les a déjà faits, à ton tour') + '</p>' + l.slice(0, RATT_VISIBLES).map(simple).join('') : '')
+        + (reste.length ? '<details' + (ouvert ? ' open' : '') + '><summary>' + (reste.length > 1 ? 'Voir les ' + reste.length + ' autres' : 'Voir le dernier') + '</summary>' + reste.map(simple).join('') + '</details>' : '')
+        + (fac.length ? '<p class="rf-t">Facultatif, si tu as le temps</p>' + fac.map(simple).join('') : '');
     }
     // Une question sans réponse ou très fausse, cochée par l'enseignant dans le Suivi ; disparaît quand il l'a revue avec l'élève
     function afficherARevoir() {
@@ -753,7 +743,7 @@
         [fiches.filter(function(e) { return etat(e.note) === 'terminer'; }).length, 'à terminer']
       ].map(function(t) { return '<div class="tuile"><div class="val">' + t[0] + '</div><div class="lib">' + t[1] + '</div></div>'; }).join('');
 
-      afficherARefaire(); afficherATerminer(); afficherARendre(); afficherARattraper(); afficherALire(); afficherARevoir(); afficherCalendrier();
+      afficherARattraper(); afficherATerminer(); afficherARendre(); afficherALire(); afficherARevoir(); afficherCalendrier();
       afficherMesTextes();
       $('graph').innerHTML = graphique(FICHES);
       $('themes').innerHTML = blocThemes(fiches);

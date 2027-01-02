@@ -97,12 +97,6 @@ var AIDE = (function() {
   var RENDU = 'C\'est fini : le texte passe en bas du cadre « À faire », dans <em>Rendu, en attente de correction</em>.';
   var ouvrir = function() { return 'Je clique sur le <strong>titre</strong> : le texte s\'ouvre, je peux le relire ou l\'imprimer.'; };
   return {
-    refaire: ['À refaire', 'Ce sont des textes que je n\'ai pas faits, ou pas finis. Le maître les a rangés : je commence par le premier.',
-      ['Ce que je vois', '<section class="af refaire"><div class="af-tete"><span>À refaire</span><span class="af-nb">' + ici(1, '2') + '</span></div><div class="af-corps"><p class="rf-t">Commence par celui-ci</p>'
-          + ici(2, '<div class="rf-premier"><div class="ar-ligne"><i class="rf-n">1</i><div>' + lien('Les ablutions') + '<small>Fiqh · à terminer</small></div>' + btn('Envoyer ma copie') + '</div></div>', 1)
-          + '<p class="rf-t">' + ici(3, 'Ensuite, dans l\'ordre') + '</p><div class="ar-ligne"><i class="rf-n">2</i><div>' + lien('La prière') + '<small>Fiqh · pas encore reçu</small></div></div>'
-          + '<p class="rf-t">' + ici(4, 'Facultatif, si tu as le temps') + '</p><div class="ar-ligne"><div>' + lien('Le jeûne') + '<small>Fiqh · pas encore reçu</small></div></div></div></section>',
-        ['Le nombre de textes à refaire, sans compter les facultatifs.', 'Le texte par lequel je commence. Je clique sur son titre pour l\'ouvrir ou l\'imprimer, et sur le bouton pour l\'envoyer, comme dans « À faire ».', 'Les suivants : quand le premier est rendu, le deuxième prend sa place.', 'Les textes facultatifs : je les fais seulement si j\'ai fini le reste.']]],
     lire: ['À préparer', 'C\'est la page en cours de mon livret d\'apprentissage. Je serai écouté par le maître à la prochaine séance.',
       ['Ce que je vois, où appuyer', af('lire', 'À préparer', ici(1, '1'), [ici(2, lien('Les lettres solaires')), 'Mon livret', ici(3, btn('Lire le chapitre'))]),
         ['Le nombre de chapitres à préparer.', 'Le chapitre, et dessous le livret où il se trouve. J\'ouvre mon <strong>livret imprimé</strong> à ce chapitre et je le prépare.', 'Si je n\'ai pas mon livret avec moi, je clique sur ce bouton : la page s\'ouvre. Il n\'y a rien à envoyer. « Réviser » à la place de « Lire » : c\'est un chapitre de révision.']],
@@ -112,9 +106,12 @@ var AIDE = (function() {
         ['Le nombre de textes que je dois encore faire.', 'Le thème, et le jour où le texte m\'a été donné.', 'Les textes que j\'ai déjà rendus : le maître va les corriger.', 'Pour un devoir qui n\'est pas dans la liste : j\'écris son nom, puis j\'ajoute la photo ou le fichier.']],
       ['« Numérique »', 'Si ce mot est écrit à côté du titre, je ne reçois pas de feuille : je clique sur le titre et je lis le texte ici.'],
       envoyer('', 'À faire', 'Envoyer mon devoir', RENDU), imprimer('', 'À faire', 'Envoyer mon devoir')],
-    rattraper: ['À rattraper', 'Ce sont les textes que ma classe a déjà faits et que je n\'ai pas reçus. Je peux les imprimer d\'ici, et les rendre à la prochaine séance.',
-      ['Ce que je vois', af('ratt', 'À rattraper', ici(1, '7'), [lien('Les ablutions'), ici(2, 'Fiqh · 5 déc. 2026'), btn('Envoyer mon devoir')], '', '<p class="ar-rendus">' + ici(3, '▸ Voir les 2 autres') + '</p>'),
-        ['Le nombre de textes à rattraper.', 'Le thème, et le jour où ma classe a reçu ce texte.', 'Seulement les ' + RATT_VISIBLES + ' plus anciens sont affichés. Je clique ici pour voir les autres.']],
+    rattraper: ['À rattraper', 'Ce sont les textes que je n\'ai pas encore faits, ou pas reçus. Je peux les imprimer d\'ici, et les rendre à la prochaine séance.',
+      ['Ce que je vois', '<section class="af ratt"><div class="af-tete"><span>À rattraper</span><span class="af-nb">' + ici(1, '7') + '</span></div><div class="af-corps"><p class="rf-t">Commence par celui-ci</p>'
+          + ici(2, '<div class="rf-premier"><div class="ar-ligne"><i class="rf-n">1</i><div>' + lien('Les ablutions') + '<small>Fiqh · à terminer</small></div>' + btn('Envoyer ma copie', 1) + '</div></div>', 1)
+          + '<p class="rf-t">' + ici(3, 'Ensuite, dans l\'ordre') + '</p><div class="ar-ligne"><i class="rf-n">2</i><div>' + lien('La prière') + '<small>Fiqh · 5 déc. 2026</small></div></div>'
+          + '<p class="rf-t">' + ici(4, 'Facultatif, si tu as le temps') + '</p><div class="ar-ligne"><div>' + lien('Le jeûne') + '<small>Fiqh · 5 déc. 2026</small></div></div></div></section>',
+        ['Le nombre de textes à rattraper, sans compter les facultatifs.', 'Quand le maître a rangé mes textes, voici celui par lequel je commence. Une fois rendu, le suivant prend sa place.', 'Les suivants, puis ceux que ma classe a déjà faits et que je n\'ai pas reçus (les ' + RATT_VISIBLES + ' plus anciens ; je clique sur « Voir les autres »).', 'Les textes facultatifs : seulement si j\'ai fini le reste.']],
       imprimer('ratt', 'À rattraper', 'Envoyer mon devoir'), envoyer('ratt', 'À rattraper', 'Envoyer mon devoir', RENDU)],
     terminer: ['À terminer', 'Ce sont les copies que le maître a reprises sans qu\'elles soient finies.',
       ['Ce que je vois', af('finir', 'À terminer', ici(1, '1'), [lien('Les ablutions'), 'Fiqh · 5 déc. 2026<br>' + ici(2, 'Questions 3 et 4 à faire'), btn('Envoyer ma copie terminée')]),

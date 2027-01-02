@@ -144,7 +144,7 @@ var COULEURS_THEMES = ['#2d6a4f', '#1f4e79', '#7a3b2e', '#5b3f6b', '#8a5a1f', '#
 // Texte donné sans feuille (« Version imprimée » décochée) : l'identifiant de la ligne du Suivi finit par « _num » (Code.gs ne renvoie pas le mode à l'élève)
 function estNumerique(e) { return /_num$/.test(String(e.id)); }
 function enNumerique(e) { if (!estNumerique(e)) e.id += '_num'; return e; }
-// Ordre des textes à refaire d'un élève : une seule ligne dans l'onglet Impressions, texteId « ordre », la liste dans l'appréciation
+// Ordre des textes à rattraper d'un élève : une seule ligne dans l'onglet Impressions, texteId « ordre », la liste dans l'appréciation
 // (« ordre : post_a, post_b (facultatif) »). Comme les badges, ce n'est pas un texte : mise à part au chargement (Suivi, espace).
 var ID_ORDRE = 'ordre';
 function estOrdre(e) { return String(e.texteId) === ID_ORDRE; }

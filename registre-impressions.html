@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202701021215', false);
+    xhr.open('GET', '/header.html?v=202701021222', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -50,7 +50,7 @@
           <button class="k-btn" id="btnAjouter" onclick="ajouter()" title="Raccourci : touche A" hidden>＋ Ajouter</button>
           <div id="outilsEleve" class="suivi-outils-eleve">
             <button class="k-btn" id="btnTextesClasse" onclick="ajouterTextesClasse()" title="Tous les textes donnés à au moins un autre élève de sa classe et qu'il n'a pas, à leur date la plus ancienne, sans note" hidden></button>
-            <button class="k-btn" id="btnOrdre" onclick="ouvrirOrdre()" title="Ranger ses textes non faits : l'espace élève met le premier en avant">Textes à refaire</button>
+            <button class="k-btn" id="btnOrdre" onclick="ouvrirOrdre()" title="Ranger ses textes non faits : l'espace élève met le premier en avant">Ranger à rattraper</button>
             <button class="k-btn" onclick="ouvrirMessages(fEleve.value)">Message à la famille</button>
             <button class="k-btn" onclick="afficherProgression()">Progression (aperçu)</button>
           </div>
@@ -104,14 +104,14 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202701021215"></script>
-  <script src="/data-manager.js?v=202701021215"></script>
-  <script src="/mail.js?v=202701021215"></script>
-  <script src="/entete.js?v=202701021215"></script>
-  <script src="/badges.js?v=202701021215"></script>
-  <script src="/qcf.js?v=202701021215"></script>
-  <script src="/impression.js?v=202701021215"></script>
-  <script src="/cartes-textes.js?v=202701021215"></script>
+  <script src="/config.js?v=202701021222"></script>
+  <script src="/data-manager.js?v=202701021222"></script>
+  <script src="/mail.js?v=202701021222"></script>
+  <script src="/entete.js?v=202701021222"></script>
+  <script src="/badges.js?v=202701021222"></script>
+  <script src="/qcf.js?v=202701021222"></script>
+  <script src="/impression.js?v=202701021222"></script>
+  <script src="/cartes-textes.js?v=202701021222"></script>
 
   <script>
     var ORDRES = {};   // élève → sa ligne « ordre » (textes à refaire, data-manager.js), à part des textes
@@ -701,7 +701,7 @@
       });
       return Object.keys(par).map(function(k) { return par[k]; }).filter(function(f) { return f.fait; }).map(function(f) { return f.e; });
     }
-    // Rangés dans l'ordre : ils ont leur cadre dans l'espace, et plus dans « À faire », « À rattraper » ni « À terminer »
+    // Rangés dans l'ordre : en tête de « À rattraper », et plus dans « À faire » ni « À terminer »
     function horsOrdre(el, liste) { var o = {}; ordreDe(el).forEach(function(x) { o[x.id] = true; }); return liste.filter(function(e) { return !o[e.texteId]; }); }
     var MAILS = {
       lire: { nom: 'À préparer', titre: 'À préparer', bouton: 'Voir ce qu\'il y a à préparer', mots: ['chapitre', 'chapitres'],
@@ -711,17 +711,18 @@
         texte: '{prénom} a {n} à faire pour la prochaine séance.\n\nLe devoir se rend en séance, ou s\'envoie en photo depuis l\'espace élève. S\'il manque une feuille, elle s\'imprime en cliquant sur le titre du texte.',
         lignes: function(el) { return horsOrdre(el, fichesDe(el)).filter(function(e) { return !enLivret(e) && !normaliserNote(e.note); }).map(function(e) { return ligneMail(e, '', 'rendre'); }); } },
       rattraper: { nom: 'À rattraper', titre: 'Textes à rattraper', bouton: 'Voir ce qu\'il y a à rattraper',
-        texte: 'Il reste {n} à rattraper pour {prénom} : la classe a déjà fait ce travail.\n\nLes feuilles s\'impriment depuis l\'espace élève, et se rendent à la prochaine séance ou s\'envoient en photo.',
-        lignes: function(el) { return horsOrdre(el, aRattraperDe(el)).map(function(e) { var l = ligneMail(e, '', 'rattraper'); l.id = 'r_' + e.texteId; return l; }); } },
+        texte: 'Il reste {n} à rattraper pour {prénom}. Commencer par le premier de la liste.\n\nLes feuilles s\'impriment depuis l\'espace élève, et se rendent à la prochaine séance ou s\'envoient en photo.',
+        lignes: function(el) {   // dans le même ordre que l'espace : rangés, pas rangés, facultatifs
+          var n = 0, o = ordreDe(el), ligne = function(e, mot) { var l = ligneMail(e, mot, 'rattraper'); l.id = 'r_' + e.texteId; return l; };
+          return o.filter(function(x) { return !x.fac; }).map(function(x) { return ligne(x.e, 'n° ' + (++n)); })
+            .concat(horsOrdre(el, aRattraperDe(el)).map(function(e) { return ligne(e, ''); }), o.filter(function(x) { return x.fac; }).map(function(x) { return ligne(x.e, 'facultatif'); }));
+        } },
       terminer: { nom: 'À terminer', titre: 'Copies à terminer', bouton: 'Voir ce qu\'il y a à terminer',
         texte: '{prénom} a {n} à terminer : des questions sont restées sans réponse.\n\nLa copie se finit à la maison, puis se rend en séance ou s\'envoie depuis l\'espace élève.',
         lignes: function(el) {
           var rendues = {}; DEVOIRS.forEach(function(v) { if (copieTerminee(v)) rendues[v.ficheId] = true; });
           return horsOrdre(el, fichesDe(el)).filter(function(e) { return typeNote(e.note) === 'nonfini' && !rendues[e.id]; }).map(function(e) { return ligneMail(e, '', 'terminer'); });
         } },
-      refaire: { nom: 'À refaire', titre: 'Textes à refaire, dans l\'ordre', bouton: 'Voir par quoi commencer',
-        texte: 'Voici les textes que {prénom} doit refaire, dans l\'ordre : le premier de la liste est le plus urgent.\n\nLes devoirs se rendent en séance, ou s\'envoient en photo depuis l\'espace élève.',
-        lignes: function(el) { var n = 0; return ordreDe(el).map(function(x) { var l = ligneMail(x.e, x.fac ? 'facultatif' : 'n° ' + (++n), 'refaire'); l.id = 'o_' + x.id; return l; }); } },
       revoir: { nom: 'À revoir ensemble', titre: 'À revoir ensemble', bouton: 'Relire les textes',
         texte: '{prénom} a {n} à relire : nous reprendrons ensemble, en séance, les questions qui n\'ont pas été comprises.',
         lignes: function(el) { return fichesDe(el).filter(function(e) { return e.revoir === 'a'; }).map(function(e) { return ligneMail(e, '', 'revoir'); }); } },
@@ -744,7 +745,7 @@
           var plus = function(t, d, v) { l.push({ id: t, titre: t, detail: d, droite: String(v) }); };
           if (m !== null) plus('Moyenne des évaluations', 'notes sur 20', fmtMoyenne(m));
           plus('Textes corrigés', '', f.filter(function(e) { return ['note', 'lettre', 'comp'].indexOf(typeNote(e.note)) !== -1; }).length);
-          ['rendre', 'refaire', 'rattraper', 'terminer', 'revoir'].forEach(function(k) { var n = MAILS[k].lignes(el).length; if (n) plus(MAILS[k].nom, '', n); });
+          ['rendre', 'rattraper', 'terminer', 'revoir'].forEach(function(k) { var n = MAILS[k].lignes(el).length; if (n) plus(MAILS[k].nom, '', n); });
           return l.concat(MAILS.livrets.lignes(el).map(function(x) { x.titre = 'Livret · ' + x.titre; return x; }));
         } },
       messages: { nom: 'Message reçu', titre: 'Un message vous attend', bouton: 'Lire le message', libre: true,
@@ -983,7 +984,7 @@
       btnTextesClasse.hidden = !nbClasse;
       btnTextesClasse.textContent = 'Ajouter les textes de la classe (' + nbClasse + ')';
       var nbRefaire = el ? textesNonFaits(el).length : 0;
-      btnOrdre.hidden = !nbRefaire; btnOrdre.textContent = 'Textes à refaire (' + nbRefaire + ')';
+      btnOrdre.hidden = !nbRefaire; btnOrdre.textContent = 'Ranger à rattraper (' + nbRefaire + ')';
       btnAFaire.textContent = 'À faire' + (nbAFaire ? ' (' + nbAFaire + ')' : '');
       titreEleve.textContent = el ? affNom(el, ' ') : '';
       if (!liste.length) {
@@ -1914,7 +1915,7 @@
         }).join('') + '</tbody></table>';
     }
 
-    // ---------------- « Textes à refaire » : les textes non faits d'un élève, rangés par l'enseignant ----------------
+    // ---------------- « Ranger à rattraper » : les textes non faits d'un élève, rangés par l'enseignant ----------------
     // Non fait (Nf), jamais reçu (à rattraper), ou donné et pas encore rendu. L'espace met en avant le premier qui n'est pas facultatif.
     function textesNonFaits(el) {
       var rendues = {}, vus = {}; DEVOIRS.forEach(function(v) { if (copieTerminee(v)) rendues[v.ficheId] = true; });
@@ -1933,8 +1934,8 @@
       var el = fEleve.value; OR = { eleve: el, liste: [], fac: {}, textes: {} };
       textesNonFaits(el).forEach(function(x) { OR.textes[x.id] = x; });
       ordreDe(el).forEach(function(x) { OR.liste.push(x.id); if (x.fac) OR.fac[x.id] = true; });
-      encart.innerHTML = '<div class="suivi-encart ordre" tabindex="-1"><div class="suivi-encart-titre">Textes à refaire · ' + esc(affNom(el, ' ')) + '<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
-        + '<p class="suivi-astuce">Dans son espace, le premier texte qui n\'est pas facultatif est mis en avant ; une fois rendu, le suivant prend sa place. Ceux qui ne sont pas rangés restent dans leur cadre (« À faire », « À rattraper », « À terminer »).</p>'
+      encart.innerHTML = '<div class="suivi-encart ordre" tabindex="-1"><div class="suivi-encart-titre">À rattraper, dans l\'ordre · ' + esc(affNom(el, ' ')) + '<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
+        + '<p class="suivi-astuce">Dans son espace, cadre « À rattraper », le premier texte qui n\'est pas facultatif est mis en avant ; une fois rendu, le suivant prend sa place. Ceux qui ne sont pas rangés restent dans leur cadre (« À faire », « À rattraper », « À terminer »).</p>'
         + '<h3>Dans l\'ordre</h3><ol id="orListe"></ol><h3 id="orTitre">Pas rangés</h3><div id="orReste"></div>'
         + '<div class="suivi-encart-actions ajout-actions"><span class="ajout-resume" id="orErreur" role="alert"></span><button class="k-btn bi-ok" id="orOk" onclick="enregistrerOrdre()" title="Ctrl + Entrée">Enregistrer</button></div></div>';
       dessinerOrdre();
@@ -1972,7 +1973,7 @@
     encart.addEventListener('dragend', function() { if (OR) OR.pris = ''; });
     function enregistrerOrdre() {
       var el = OR.eleve, vieux = ORDRES[el], texte = ecrireOrdre(OR.liste.map(function(id) { return { id: id, fac: !!OR.fac[id] }; }));
-      var e = vieux || { id: 'ord_' + Date.now(), date: new Date().toISOString(), compte: 'enseignant', eleve: el, classe: classeDe(el), texteId: ID_ORDRE, titre: 'Ordre des textes à refaire', theme: '', niveau: '', mode: ID_ORDRE, note: '' };
+      var e = vieux || { id: 'ord_' + Date.now(), date: new Date().toISOString(), compte: 'enseignant', eleve: el, classe: classeDe(el), texteId: ID_ORDRE, titre: 'Ordre des textes à rattraper', theme: '', niveau: '', mode: ID_ORDRE, note: '' };
       if (!vieux && !OR.liste.length) { encart.innerHTML = ''; return; }
       var ok = orOk; ok.disabled = true; orErreur.textContent = 'Un instant…';
       appelEcole(vieux ? 'majImpression' : 'saveImpression', Object.assign({}, e, { appreciation: texte })).then(function(d) {
