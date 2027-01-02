@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202701021521', false);
+    xhr.open('GET', '/header.html?v=202701021742', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -105,14 +105,14 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202701021521"></script>
-  <script src="/data-manager.js?v=202701021521"></script>
-  <script src="/mail.js?v=202701021521"></script>
-  <script src="/entete.js?v=202701021521"></script>
-  <script src="/badges.js?v=202701021521"></script>
-  <script src="/qcf.js?v=202701021521"></script>
-  <script src="/impression.js?v=202701021521"></script>
-  <script src="/cartes-textes.js?v=202701021521"></script>
+  <script src="/config.js?v=202701021742"></script>
+  <script src="/data-manager.js?v=202701021742"></script>
+  <script src="/mail.js?v=202701021742"></script>
+  <script src="/entete.js?v=202701021742"></script>
+  <script src="/badges.js?v=202701021742"></script>
+  <script src="/qcf.js?v=202701021742"></script>
+  <script src="/impression.js?v=202701021742"></script>
+  <script src="/cartes-textes.js?v=202701021742"></script>
 
   <script>
     var ORDRES = {};   // élève → sa ligne « ordre » (textes à refaire, data-manager.js), à part des textes
@@ -1182,7 +1182,7 @@
     function notesDuTexte(el, tid) {
       return toutes.filter(function(e) { return e.eleve === el && String(e.texteId) === String(tid) && !enLivret(e) && typeNote(e.note) !== 'vide'; }).sort(ordreChrono).reverse();
     }
-    // Dans « Ajouter » : dejaNote = sa note actuelle (rien à enregistrer), changeNote = vrai après « Changer cette note »
+    // Dans « Ajouter » : dejaNote = sa note actuelle (rien à enregistrer), changeNote = vrai après « Changer la note ou la date »
     var dejaNote = null, changeNote = false;
     function majDeja() {
       var l = aTexte.value ? notesDuTexte(fEleve.value, aTexte.value) : [], e = l[0] || null;
@@ -1190,13 +1190,13 @@
       dejaNote = e; changeNote = false; aDeja.hidden = !e; encart.firstChild.classList.toggle('app-bloque', !!e);
       aDeja.innerHTML = !e ? '' : '<b>Déjà noté</b>' + l.map(function(x) {
         return '<p><span class="app-deja-note">' + afficherNote(x) + '</span> le ' + dateFr(x.date, true) + (x.revoir === 'a' ? ' · à revoir' : '') + (x.appreciation ? '<br><i>' + esc(x.appreciation) + '</i>' : '') + '</p>';
-      }).join('') + '<button type="button" onclick="ouvrirChangement()">Changer cette note</button>';
+      }).join('') + '<button type="button" onclick="ouvrirChangement()">Changer la note ou la date</button>';
       if (e) encart.querySelectorAll('[data-texte]').forEach(function(x) { x.hidden = true; });
     }
     function ouvrirChangement() {
       var n = normaliserNote(dejaNote.note), bouton = Array.from(boutonsNote()).filter(function(b) { return b.dataset.n === n; })[0];
       changeNote = true; encart.firstChild.classList.remove('app-bloque'); aDeja.querySelector('button').hidden = true;
-      aDateJ.closest('.app-champ').hidden = true; aInfoLivret.hidden = true; aDateInfo.textContent = '';
+      dateClasse = null; poserDate('aDate', jourLocal(dejaNote.date)); aInfoLivret.hidden = true; aDateInfo.textContent = '';
       encart.querySelectorAll('[data-texte]').forEach(function(x) { x.hidden = false; });
       aNote.value = !bouton && typeNote(n) === 'note' ? n : ''; activer(boutonsNote(), function(b) { return b === bouton; });
       aAppr.value = dejaNote.appreciation || ''; aRevoir.checked = dejaNote.revoir === 'a'; aNote.focus(); aNote.select();
@@ -1406,8 +1406,18 @@
       toutes.sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); }); afficher();
       apres.then(function() { return envoyerDates(tout.map(function(x) { return x.e; })); });
     }
+    // Nouveau jour pour une ligne déjà dans le suivi (même heure, pour garder l'ordre des textes)
+    function changerDate(e, jour) {
+      if (jourLocal(e.date) === jour) return;
+      var d = new Date(e.date), p = jour.split('-'); if (isNaN(d)) d = new Date(jour + 'T12:00:00');
+      d.setFullYear(+p[0], p[1] - 1, +p[2]); e.date = d.toISOString();
+      ecrireImpressions(lireImpressions().filter(function(x) { return x.id !== e.id; }).concat(Object.assign({}, e, { envoye: false })));   // copie gardée si l'envoi est coupé
+      toutes.sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); }); afficherQuandLibre();
+      afficherAvis('Enregistrement de la date…');
+      envoyerDates([e], 'Enregistré : ' + affNom(e.eleve, ' ') + ', ' + dateFr(e.date, true) + '.');
+    }
     // Le script Google ne change pas une date : la ligne du Sheet est réécrite, même identifiant, avec sa note la plus récente
-    function envoyerDates(fiches) {
+    function envoyerDates(fiches, dit) {
       var lire = function() { return appelEcole('getImpressions').then(function(d) { if (!d || !d.success) throw 0; var m = {}; d.impressions.forEach(function(x) { m[x.id] = lireRevoir(x); }); return m; }); };
       return lire().then(function(sheet) {
         return fiches.reduce(function(p, e) {
@@ -1419,7 +1429,7 @@
         }, Promise.resolve());
       }).then(lire).then(function(sheet) {
         if (!fiches.every(function(e) { return sheet[e.id] && jourLocal(sheet[e.id].date) === jourLocal(e.date); })) throw 0;
-        afficherAvis(fiches.length > 1 ? fiches.length + ' textes sans date mis à jour.' : 'Texte sans date mis à jour : ' + affNom(fiches[0].eleve, ' ') + '.');
+        afficherAvis(dit || fiches.length > 1 ? dit || fiches.length + ' textes sans date mis à jour.' : 'Texte sans date mis à jour : ' + affNom(fiches[0].eleve, ' ') + '.');
       }).catch(function() { afficherAvis('Dates pas toutes enregistrées : le script Google ne répond pas. Rechargez la page pour vérifier.'); });
     }
 
@@ -1430,6 +1440,7 @@
       var seul = !cle && !sourate && aTexte.value ? texteParId(aTexte.value) : {}, chapitre = seul.livret && seul.statut !== 'archive';   // chapitre d'un livret choisi seul
       encart.querySelectorAll('[data-texte]').forEach(function(l) { l.hidden = !!cle || !!sourate; });
       aDateJ.closest('.app-champ').hidden = false; appErreur.textContent = '';
+      if (changeNote) poserDate('aDate', '');   // la date reprise d'une note qu'on changeait ne reste pas pour un autre texte
       proposerDate(!cle && !sourate && !chapitre);
       aOeil.hidden = !aTexte.value || !!cle;
       aDepuisLab.hidden = !cle; aInfoLivret.hidden = !cle && !sourate && !chapitre;
@@ -1452,8 +1463,9 @@
         if (!changeNote) { erreurAjout('Ce texte a déjà une note.', aDeja.querySelector('button')); return; }
         var m = { note: noteAjout(), appreciation: (aAppr.value || '').trim(), revoir: aRevoir.checked ? 'a' : dejaNote.revoir === 'a' ? '' : dejaNote.revoir };
         if (['vide', 'comp', 'autre', 'valide'].indexOf(typeNote(m.note)) !== -1) { erreurAjout('Choisissez un bouton, ou écrivez une note sur 20.', aNote); return; }
-        var ok = encart.querySelector('.app-ok'); ok.disabled = true;
-        changerNote(dejaNote, m).then(function() { if (ok.isConnected) encart.innerHTML = ''; })
+        if (dateIncomplete('aDate')) return;
+        var ok = encart.querySelector('.app-ok'), fiche = dejaNote, jour = aDate.value || jourLocal(new Date()); ok.disabled = true;
+        changerNote(fiche, m).then(function() { changerDate(trouver(fiche.id) || fiche, jour); if (ok.isConnected) encart.innerHTML = ''; })
           .catch(function(err) { ok.disabled = false; if (ok.isConnected) erreurAjout('Note non enregistrée : ' + err.message + '.', aNote); });
         return;
       }
