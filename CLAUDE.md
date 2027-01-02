@@ -560,7 +560,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
 - **`Nf` = copie reprise sans être terminée** (demandé ; plus une lecture : type repris des autres élèves) : colonne « Non terminé » à part dans la synthèse du relevé (avec la moyenne de la classe) et le bilan de classe ; « non terminé : n » au-dessus
   du tableau = ne montrer qu'elles (`voirSeules`). Espace élève : cadre « À terminer » (`afficherATerminer`), « Envoyer ma copie terminée » → devoir d'id `dev_fin_…` : « Rendu » chez l'élève et dans « Devoirs rendus » jusqu'à la nouvelle note (marqué `vu` ; Code.gs inchangé, la note Nf reste d'ici là).
 - Documents d'un élève : sous la moyenne des évaluations, **moyenne de la classe** et **rang** (`rangDansClasse`, sur les évaluations, remis à la demande). Tous les PDF signés : **encadré d'appréciation** juste avant les signatures
-  (`encadreAppreciation`) ; en paysage, encadré à gauche et signatures à droite.
+  (`encadreAppreciation`) ; case **« Avec l'espace appréciation et signatures »** au-dessus des boutons PDF du Suivi (demandé ; `avecSign`, choix retenu) : décochée, ni encadré ni signatures ; en paysage, encadré à gauche et signatures à droite.
 - **`R` = rendu, pas encore corrigé** : mis tout seul quand l'élève envoie son devoir, ou tapé à la main (devoir papier) ; compté ni en note ni en absence.
   Suivi : bouton « Devoirs rendus » avec pastille (`ouvrirDevoirs` : liens Drive, message, note + appréciation ; « Vu » pour un devoir sans fiche), liens « devoir » dans le tableau ; actions `getDevoirs`, `devoirVu`.
   Fiche sans note : « À faire » dans l'espace élève, « — » dans les PDF du Suivi.

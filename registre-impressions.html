@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202701021501', false);
+    xhr.open('GET', '/header.html?v=202701021507', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -74,6 +74,7 @@
       <!-- Tous les documents PDF, en bas de la page -->
       <section class="suivi-pdf">
         <h2>Générer un PDF</h2>
+        <label class="suivi-sign"><input type="checkbox" id="avecSign" onchange="localStorage.setItem('suivi_signatures', this.checked ? '' : 'non')"> Avec l'espace appréciation et signatures</label>
         <p class="suivi-astuce" id="astuceEleve">Choisissez une classe ou un élève en haut de la page : ses documents apparaissent ici.</p>
         <div id="pdfEleve" class="suivi-pdf-groupe">
           <div class="suivi-outils-titre" id="titreEleve"></div>
@@ -104,14 +105,14 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202701021501"></script>
-  <script src="/data-manager.js?v=202701021501"></script>
-  <script src="/mail.js?v=202701021501"></script>
-  <script src="/entete.js?v=202701021501"></script>
-  <script src="/badges.js?v=202701021501"></script>
-  <script src="/qcf.js?v=202701021501"></script>
-  <script src="/impression.js?v=202701021501"></script>
-  <script src="/cartes-textes.js?v=202701021501"></script>
+  <script src="/config.js?v=202701021507"></script>
+  <script src="/data-manager.js?v=202701021507"></script>
+  <script src="/mail.js?v=202701021507"></script>
+  <script src="/entete.js?v=202701021507"></script>
+  <script src="/badges.js?v=202701021507"></script>
+  <script src="/qcf.js?v=202701021507"></script>
+  <script src="/impression.js?v=202701021507"></script>
+  <script src="/cartes-textes.js?v=202701021507"></script>
 
   <script>
     var ORDRES = {};   // élève → sa ligne « ordre » (textes à refaire, data-manager.js), à part des textes
@@ -2408,11 +2409,12 @@
         + '.rg{font-size:9.5pt;margin-top:.6mm;white-space:nowrap}'
         + '.encadre{margin-top:5mm;height:26mm;border:.25mm solid #1a1712;padding:2mm 3mm;break-inside:avoid}'
         + '.encadre-titre{font-family:"Cormorant SC",serif;letter-spacing:1px;font-weight:600;color:#5a5244}'
+        + '.sans-sign :is(.encadre,.sign){display:none}'
         + '.sign{display:flex;justify-content:space-between;gap:10mm;margin-top:12mm;font-family:"Cormorant SC",serif;color:#5a5244;letter-spacing:1px;break-inside:avoid}'
         + '.sign div{flex:1;text-align:center;padding-bottom:16mm;border-bottom:.2mm solid #1a1712}';
       var html = '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>' + esc(nomFichier) + '</title>'
         + '<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">'
-        + '<style>' + css + '</style></head><body class="' + (opts.paysage ? 'paysage' : '') + (opts.compact ? ' compact' : '') + (opts.classe || '') + '">'
+        + '<style>' + css + '</style></head><body class="' + (opts.paysage ? 'paysage' : '') + (opts.compact ? ' compact' : '') + (opts.classe || '') + (avecSign.checked ? '' : ' sans-sign') + '">'
         + (opts.annexe !== undefined ? '<section><div class="kwh-une">' : '') + tete(titre)
         + (enteteHtml && '<table><thead><tr>' + enteteHtml + '</tr></thead><tbody>' + corpsHtml + '</tbody></table>')
         + piedHtml
@@ -2449,6 +2451,7 @@
     }
 
     var TITRE_PAGE = document.title;
+    avecSign.checked = localStorage.getItem('suivi_signatures') !== 'non';   // choix retenu
     fClasse.addEventListener('change', function() { fEleve.value = ''; encart.innerHTML = ''; remplirFiltres(); afficher(); });
     fEleve.addEventListener('change', function() { encart.innerHTML = ''; afficher(); });
     ['fTexte', 'fNiveau', 'fTheme', 'fLivret'].forEach(function(id) { document.getElementById(id).addEventListener('change', afficher); });
