@@ -104,8 +104,8 @@ var AIDE = (function() {
     rendre: ['À faire', 'C\'est le texte à faire pour la prochaine séance.',
       ['Ce que je vois', af('', 'À faire', ici(1, '2'), [lien('Les ablutions'), ici(2, LIGNE), btn('Envoyer mon devoir')], '', '<div class="ar-pied"><p class="ar-rendus">' + ici(3, 'Rendu, en attente de correction : La prière') + '</p>' + ici(4, btn('Envoyer un autre devoir', 1)) + '</div>'),
         ['Le nombre de textes que je dois encore faire.', 'Le thème, et le jour où le texte m\'a été donné.', 'Les textes que j\'ai déjà rendus : le maître va les corriger.', 'Pour un devoir qui n\'est pas dans la liste : j\'écris son nom, puis j\'ajoute la photo ou le fichier.']],
-      ['« Numérique »', 'Si ce mot est écrit à côté du titre, je ne reçois pas de feuille : je clique sur le titre et je lis le texte ici.'],
-      envoyer('', 'À faire', 'Envoyer mon devoir', RENDU), imprimer('', 'À faire', 'Envoyer mon devoir')],
+      envoyer('', 'À faire', 'Envoyer mon devoir', RENDU), imprimer('', 'À faire', 'Envoyer mon devoir'),
+      ['« Numérique »', 'Si ce mot est écrit à côté du titre, je ne reçois pas de feuille : je clique sur le titre, je lis le texte ici et j\'écris mes réponses sur une feuille à moi.']],
     rattraper: ['À rattraper', 'Ce sont les textes que je n\'ai pas encore faits, ou pas reçus. Je peux les imprimer d\'ici, et les rendre à la prochaine séance.',
       ['Ce que je vois', '<section class="af ratt"><div class="af-tete"><span>À rattraper</span><span class="af-nb">' + ici(1, '7') + '</span></div><div class="af-corps"><p class="rf-t">Commence par celui-ci</p>'
           + ici(2, '<div class="rf-premier"><div class="ar-ligne"><i class="rf-n">1</i><div>' + lien('Les ablutions') + '<small>Fiqh · à terminer</small></div>' + btn('Envoyer ma copie', 1) + '</div></div>', 1)
