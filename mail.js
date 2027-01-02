@@ -76,9 +76,11 @@ var MAIL = (function() {
     }
     return paquet().catch(function() { res.erreur = 'le script Google ne répond pas'; return res; });
   }
-  // Secours : nouveau message Gmail déjà rempli (sans la mise en page)
+  // À dire après l'envoi si le script n'a pas pu écrire au nom de l'adresse du site (« Envoyer en tant que » pas réglé dans son compte Google)
+  function mauvaiseAdresse(res) { return res.de ? '' : ' ⚠ Parti de votre adresse personnelle, pas de ' + C.email + ' : à régler dans Gmail, « Envoyer des e-mails en tant que ».'; }
+  // Secours : nouveau message Gmail déjà rempli (sans la mise en page), dans le compte du site s'il est ouvert dans ce navigateur
   function gmail(adresses, objet, corps, cachees) {
-    return window.open('https://mail.google.com/mail/?view=cm&fs=1' + (adresses.length ? (cachees ? '&bcc=' : '&to=') + encodeURIComponent(adresses.join(',')) : '')
+    return window.open('https://mail.google.com/mail/?authuser=' + encodeURIComponent(C.email) + '&view=cm&fs=1' + (adresses.length ? (cachees ? '&bcc=' : '&to=') + encodeURIComponent(adresses.join(',')) : '')
       + '&su=' + encodeURIComponent(objet) + '&body=' + encodeURIComponent(corps), '_blank');
   }
   // Courriers : l'e-mail à relire, puis Envoyer. envois : [{ eleve, nom, email, element, objet, m }] ; texteSeul et enClasse : pour le secours Gmail
@@ -101,10 +103,10 @@ var MAIL = (function() {
       b.disabled = true; $('.ml-etat').textContent = 'Envoi…';
       envoyer(l, function(n) { $('.ml-etat').textContent = 'Envoi… ' + n + ' / ' + l.length; }).then(function(res) {
         var rates = l.filter(function(x) { return !(res.resultats[x.id] || {}).ok; }), n = l.length - rates.length;
-        $('.ml-etat').textContent = (n ? n + ' envoyé' + (n > 1 ? 's' : '') + ' ✓ ' : '') + (rates.length ? 'Non envoyé : ' + (res.manque ? 'le script Google Code.gs V16 n\'est pas installé.' : rates.map(function(x) { return x.nom + ' (' + ((res.resultats[x.id] || {}).message || res.erreur) + ')'; }).join(', ')) : '');
+        $('.ml-etat').textContent = (n ? n + ' envoyé' + (n > 1 ? 's' : '') + ' ✓ ' + mauvaiseAdresse(res) + ' ' : '') + (rates.length ? 'Non envoyé : ' + (res.manque ? 'le script Google Code.gs V16 n\'est pas installé.' : rates.map(function(x) { return x.nom + ' (' + ((res.resultats[x.id] || {}).message || res.erreur) + ')'; }).join(', ')) : '');
         if (rates.length) { l = rates; b.disabled = false; b.textContent = 'Réessayer'; } else { b.hidden = true; $('[data-a=gmail]').hidden = true; $('[data-a=annuler]').textContent = 'Fermer'; }
       });
     });
   }
-  return { fenetre: fenetre, html: html, texte: texte, lien: lien, id: id, envoyer: envoyer, gmail: gmail };
+  return { fenetre: fenetre, html: html, texte: texte, lien: lien, id: id, envoyer: envoyer, gmail: gmail, mauvaiseAdresse: mauvaiseAdresse };
 })();

@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202701021507', false);
+    xhr.open('GET', '/header.html?v=202701021521', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -105,14 +105,14 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202701021507"></script>
-  <script src="/data-manager.js?v=202701021507"></script>
-  <script src="/mail.js?v=202701021507"></script>
-  <script src="/entete.js?v=202701021507"></script>
-  <script src="/badges.js?v=202701021507"></script>
-  <script src="/qcf.js?v=202701021507"></script>
-  <script src="/impression.js?v=202701021507"></script>
-  <script src="/cartes-textes.js?v=202701021507"></script>
+  <script src="/config.js?v=202701021521"></script>
+  <script src="/data-manager.js?v=202701021521"></script>
+  <script src="/mail.js?v=202701021521"></script>
+  <script src="/entete.js?v=202701021521"></script>
+  <script src="/badges.js?v=202701021521"></script>
+  <script src="/qcf.js?v=202701021521"></script>
+  <script src="/impression.js?v=202701021521"></script>
+  <script src="/cartes-textes.js?v=202701021521"></script>
 
   <script>
     var ORDRES = {};   // élève → sa ligne « ordre » (textes à refaire, data-manager.js), à part des textes
@@ -866,7 +866,7 @@
         var ok = l.filter(function(r) { var x = res.resultats[r.id]; return x && x.ok; }), rates = l.filter(function(r) { return ok.indexOf(r) === -1; });
         ok.forEach(function(r) { delete etat.ids[r.eleve]; etat.exclus[r.eleve] = l.length > 1; EMAILS = (EMAILS || []).concat({ date: new Date().toISOString(), eleve: r.eleve, element: r.element, objet: r.objet }); });
         if (res.manque) mailAncien = true;
-        var bilan = (ok.length ? ok.length + ' e-mail' + (ok.length > 1 ? 's envoyés' : ' envoyé') + ' ✓' + (res.de ? '' : ' (réponses vers ' + CONFIG.CONTACT.email + ')') : '')
+        var bilan = (ok.length ? ok.length + ' e-mail' + (ok.length > 1 ? 's envoyés' : ' envoyé') + ' ✓' + MAIL.mauvaiseAdresse(res) : '')
           + (rates.length ? (ok.length ? ' · ' : '') + rates.length + ' non envoyé' + (rates.length > 1 ? 's' : '') + ' : ' + rates.slice(0, 5).map(function(r) { return affNom(r.eleve, ' ') + ' (' + ((res.resultats[r.id] || {}).message || res.erreur || '?') + ')'; }).join(', ') : '');
         afficherAvis(bilan);
         if (zone.isConnected) { majEmails(true); mlEtat.textContent = bilan; if (!rates.length) mlEnvoyer.disabled = true; }
