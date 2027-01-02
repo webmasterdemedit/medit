@@ -81,9 +81,21 @@ var BADGES_CLASSE = {
   progres: { c: ['#d06a22', '#ffe5d1'], nom: 'Belle ascension', quoi: 'Le plus grand progrès aux évaluations', raison: function(m) { return _bg.s(m.progres, 'point gagné', 'points gagnés') + ' entre les premières et les dernières évaluations'; },
     d: 'M8 38h7v-8h8v-8h8v-8h8M9 24L25 9M25 9h-8M25 9v8' }
 };
+// Assiduité : mesurée à l'élève de la classe qui a rendu le plus de textes (demandé) : bronze la moitié, argent les trois quarts, or 9 sur 10.
+// m.classe = { max, moy, rang, sur } (classeTravail dans le Suivi ; l'espace n'a que max et moy, par Code.gs). Sans classe (« En ligne ») : 5, 15, 30 textes
+function paliersAssiduite(m) { var n = m.classe && Math.max(3, m.classe.max, m.faits); return n ? [Math.ceil(n * .5), Math.ceil(n * .75), Math.ceil(n * .9)] : [5, 15, 30]; }
+// mesures de toute une classe → chacune reçoit .classe (sauf si personne d'autre n'a commencé)
+function comparerClasse(mesures) {
+  var l = mesures.filter(function(m) { return m.faits || m.nf; }).map(function(m) { return m.faits; });
+  if (l.length > 1) mesures.forEach(function(m) {
+    var r = 1 + l.filter(function(n) { return n > m.faits; }).length;
+    m.classe = { max: Math.max.apply(null, l), moy: Math.round(l.reduce(function(a, b) { return a + b; }, 0) / l.length * 10) / 10, rang: m.faits ? r + (r === 1 ? 'er' : 'e') : '', sur: mesures.length };
+  });
+  return mesures;
+}
 // Travail global. v : valeur ; paliers : bronze, argent, or ; manque(n) : ce qui reste avant le palier suivant
 var BADGES_PERSO = {
-  assiduite: { c: ['#3b74b8', '#dde8f8'], nom: 'Assiduité', quoi: 'Les textes rendus', v: function(m) { return m.faits; }, paliers: [5, 15, 30], raison: function(m) { return _bg.s(m.faits, 'texte rendu', 'textes rendus') + ' cette année'; }, manque: function(n) { return 'encore ' + _bg.s(n, 'texte') + ' à rendre'; },
+  assiduite: { c: ['#3b74b8', '#dde8f8'], nom: 'Assiduité', quoi: 'Les textes rendus, comparés à sa classe', v: function(m) { return m.faits; }, paliers: paliersAssiduite, raison: function(m) { var c = m.classe; return _bg.s(m.faits, 'texte rendu', 'textes rendus') + (c && c.rang ? ', ' + c.rang + ' sur ' + c.sur : '') + (c ? ' (classe : ' + _bg.n(c.moy) + ' en moyenne, ' + c.max + ' au plus)' : ' cette année'); }, manque: function(n) { return 'encore ' + _bg.s(n, 'texte') + ' à rendre'; },
     d: 'M14 8h15l7 7v25H14zM29 8v7h7M19 21h12M19 27h12M19 33h7' },
   tresbien: { c: ['#c98a0a', '#fff0c8'], nom: 'Très bien', quoi: 'Les TB', v: function(m) { return m.tb; }, paliers: [3, 10, 20], raison: function(m) { return _bg.n(m.tb) + ' « Très bien » cette année'; }, manque: function(n) { return 'encore ' + n + ' TB'; },
     d: 'M24 9l3 6.3 7 .9-5.1 4.8 1.3 6.9L24 24.5l-6.2 3.4 1.3-6.9L14 16.2l7-.9zM12 33h24M17 38h14' },
@@ -117,8 +129,8 @@ function titreBadge(x) { return (x.genre === 'livret' ? 'Livret ' : '') + x.b.no
 // m : mesures de l'élève depuis la rentrée → [{ k, b, niveau (0 à 3), dit, reste, part }]
 function travailDe(m) {
   return Object.keys(BADGES_PERSO).map(function(k) {
-    var b = BADGES_PERSO[k], v = b.v(m), n = b.paliers.filter(function(p) { return v >= p; }).length, p = b.paliers[n];
-    return { k: k, b: b, niveau: n, v: v, dit: v ? _bg.maj(b.raison(m)) : '—', reste: p ? NIVEAUX_BADGES[n] + ' : ' + b.manque(Math.ceil(p - v), p) : 'Tout est atteint', part: p ? Math.min(1, v / p) : 1 };
+    var b = BADGES_PERSO[k], v = b.v(m), pal = typeof b.paliers === 'function' ? b.paliers(m) : b.paliers, n = pal.filter(function(p) { return v >= p; }).length, p = pal[n];
+    return { k: k, b: b, niveau: n, v: v, dit: v || k === 'assiduite' ? _bg.maj(b.raison(m)) : '—', reste: p ? NIVEAUX_BADGES[n] + ' : ' + b.manque(Math.ceil(p - v), p) : 'Tout est atteint', part: p ? Math.min(1, v / p) : 1 };
   });
 }
 function palierTravail(n) { return '<span class="tv-n tv-n' + n + '">' + (n ? NIVEAUX_BADGES[n - 1] : '—') + '</span>'; }

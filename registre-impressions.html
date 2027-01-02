@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202701021302', false);
+    xhr.open('GET', '/header.html?v=202701021311', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -77,7 +77,7 @@
         <p class="suivi-astuce" id="astuceEleve">Choisissez une classe ou un élève en haut de la page : ses documents apparaissent ici.</p>
         <div id="pdfEleve" class="suivi-pdf-groupe">
           <div class="suivi-outils-titre" id="titreEleve"></div>
-          <button class="k-btn" onclick="releveDeNotes()" title="Toutes les pages ci-dessous, une signature à la fin">Relevé de notes</button>
+          <button class="k-btn" onclick="releveDeNotes()" title="Page 1 : textes, évaluations et signatures. Page 2 : tout le reste, en petit">Relevé de notes</button>
           <button class="k-btn" onclick="releveDeNotes('Évaluations')">Évaluations</button>
           <button class="k-btn" onclick="releveDeNotes('Mes textes')">Mes textes</button>
           <button class="k-btn" onclick="releveDeNotes('Suivi des livrets')">Suivi des livrets</button>
@@ -104,14 +104,14 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202701021302"></script>
-  <script src="/data-manager.js?v=202701021302"></script>
-  <script src="/mail.js?v=202701021302"></script>
-  <script src="/entete.js?v=202701021302"></script>
-  <script src="/badges.js?v=202701021302"></script>
-  <script src="/qcf.js?v=202701021302"></script>
-  <script src="/impression.js?v=202701021302"></script>
-  <script src="/cartes-textes.js?v=202701021302"></script>
+  <script src="/config.js?v=202701021311"></script>
+  <script src="/data-manager.js?v=202701021311"></script>
+  <script src="/mail.js?v=202701021311"></script>
+  <script src="/entete.js?v=202701021311"></script>
+  <script src="/badges.js?v=202701021311"></script>
+  <script src="/qcf.js?v=202701021311"></script>
+  <script src="/impression.js?v=202701021311"></script>
+  <script src="/cartes-textes.js?v=202701021311"></script>
 
   <script>
     var ORDRES = {};   // élève → sa ligne « ordre » (textes à refaire, data-manager.js), à part des textes
@@ -1658,7 +1658,14 @@
     // ---------------- Badges (règles et dessins : badges.js) ----------------
     // Les chapitres de livret ne comptent pas
     function lignesBadges(el) { return toutes.filter(function(e) { return e.eleve === el && !livretDe(e); }); }
-    function mesuresTravail(el) { return mesuresBadges(lignesBadges(el), debutBadges()); }
+    // Mesures de toute la classe, comparées entre elles : { nom: mesures }
+    function travailClasse(c) {
+      var noms = elevesDeClasse(c), m = noms.map(function(nom) { return mesuresBadges(lignesBadges(nom), debutBadges()); }), r = {};
+      if (c !== 'En ligne') comparerClasse(m);
+      noms.forEach(function(nom, i) { r[nom] = m[i]; });
+      return r;
+    }
+    function mesuresTravail(el) { return travailClasse(classeDe(el))[el] || mesuresBadges(lignesBadges(el), debutBadges()); }
     function classesBadges() { return eleves.map(function(e) { return e.classe; }).filter(function(c, i, a) { return c && a.indexOf(c) === i; }).sort(function(a, b) { return String(a).localeCompare(String(b), 'fr', { numeric: true }); }); }
     function badgesRecus(el) { return DISTRIBUTIONS.filter(function(l) { return l.eleve === el && lireBadges(l).length; }).sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); }); }
     // Distributions d'une classe, la dernière d'abord : { cle, date, lignes (élèves qui ont eu un badge), ids (toutes les lignes, pour annuler) }
@@ -1769,14 +1776,14 @@
     // ---- Travail global (ancien « badges personnels », demandé en tableau) : l'élève choisi, puis toute sa classe, une ligne par élève ----
     function ouvrirTravail(c) {
       var cs = classesBadges(); c = c || classeChoisie() || cs[0]; if (!c) { alert('Aucune classe dans l\'onglet « Élèves ».'); return; }
-      var el = fEleve.value && classeDe(fEleve.value) === c ? fEleve.value : '';
+      var el = fEleve.value && classeDe(fEleve.value) === c ? fEleve.value : '', M = travailClasse(c), cl = (M[elevesDeClasse(c)[0]] || {}).classe;
       encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">Travail global <button class="r-suppr" title="Fermer" onclick="encart.innerHTML=\'\'">×</button></div>'
-        + (el ? '<h3 class="bg-h">' + esc(affNom(el, ' ')) + '</h3>' + tableauTravail(mesuresTravail(el)) + '<h3 class="bg-h">Sa classe</h3>' : '')
+        + (el ? '<h3 class="bg-h">' + esc(affNom(el, ' ')) + '</h3>' + tableauTravail(M[el] || mesuresTravail(el)) + '<h3 class="bg-h">Sa classe</h3>' : '')
         + '<div class="bg-haut"><label class="ml-champ"><select aria-label="Classe" onchange="ouvrirTravail(this.value)">' + cs.map(function(x) { return '<option value="' + esc(x) + '"' + (x === c ? ' selected' : '') + '>' + esc(libClasseBadges(x)) + '</option>'; }).join('') + '</select></label></div>'
         + '<div class="bg-defile"><table class="cx-table bg-table tv-classe"><thead><tr><th>Élève</th>' + Object.keys(BADGES_PERSO).map(function(k) { return '<th title="' + esc(BADGES_PERSO[k].quoi) + '">' + BADGES_PERSO[k].nom + '</th>'; }).join('') + '</tr></thead><tbody>'
         + elevesDeClasse(c).map(function(nom) {
-          return '<tr' + (nom === el ? ' class="ici"' : '') + '><td><b>' + esc(affNom(nom, ' ')) + '</b></td>' + travailDe(mesuresTravail(nom)).map(function(x) { return '<td title="' + esc(x.reste) + '">' + palierTravail(x.niveau) + '<small>' + x.dit.replace(' cette année', '') + '</small></td>'; }).join('') + '</tr>';
-        }).join('') + '</tbody></table></div><p class="bg-aide">Depuis la rentrée, sans les chapitres de livret. Chacun est mesuré à son propre travail : bronze, argent, puis or.</p></div>';
+          return '<tr' + (nom === el ? ' class="ici"' : '') + '><td><b>' + esc(affNom(nom, ' ')) + '</b></td>' + travailDe(M[nom]).map(function(x) { return '<td title="' + esc(x.reste) + '">' + palierTravail(x.niveau) + '<small>' + x.dit.replace(/ cette année| \(classe.*/, '') + '</small></td>'; }).join('') + '</tr>';
+        }).join('') + '</tbody></table></div><p class="bg-aide">Depuis la rentrée, sans les chapitres de livret. Assiduité : comparée aux textes rendus par les autres' + (cl ? ' (' + String(cl.moy).replace('.', ',') + ' en moyenne, ' + cl.max + ' au plus)' : '') + ' ; or dès 9 textes sur 10 de celui qui en a rendu le plus, argent les trois quarts, bronze la moitié.</p></div>';
     }
     // ---- PDF des badges ----
     function prenomDe(nom) { var e = eleves.filter(function(x) { return x.nomComplet === nom; })[0] || {}; return e.prenom || nom; }
@@ -2177,9 +2184,8 @@
           + appr.map(function(e) { return '<div class="lv-appr">' + esc(sansNum(e.titre)) + ' : <i>' + esc(e.appreciation) + '</i>' + marqueRevoir(e) + '</div>'; }).join('') + '</div>';
       }).join('');
     }
-    // Relevé de notes : une partie par page, chacune avec son en-tête ; tout d'un coup, ou une seule partie (seule = son titre, un bouton chacune).
-    // Une seule signature, à la fin du document. Parties :
-    // évaluations (notes sur 20 ; moyenne, rang), textes (tout le reste), livrets, progression par thème, fiches non reçues
+    // Relevé de notes (demandé) : page 1 = textes, puis évaluations, appréciation et signatures ; page 2 = tout le reste, discret et en petit.
+    // Ou une seule partie, signée (seule = son titre, un bouton chacune)
     function releveDeNotes(seule) {
       var el = fEleve.value, toutesL = lignesEleve(), lignes = toutesL.filter(function(e) { return !enLivret(e); });   // les chapitres de livret ont leur page
       var manquantes = blocManquantes(el), livrets = blocLivrets(el, toutesL);
@@ -2200,8 +2206,8 @@
           + '<td class="n">' + mentionHtml(p.lignes) + '</td></tr>';
       }).join('');
       var parties = [
-        ['Évaluations', evals.length && tableau(evals) + syntheseEvals(evals, el)],
         ['Mes textes', autres.length && tableau(autres) + tableSynthese(colonnesTextes(autres, el)) + '<p class="note-bas">' + LEGENDE_TEXTES],
+        ['Évaluations', evals.length && tableau(evals) + syntheseEvals(evals, el)],
         ['Suivi des livrets', livrets && livrets + '<div class="legende-barre"><span><i class="lv-ok"></i> validé</span><span><i class="lv-cours"></i> en cours</span><span><i class="b-piste"></i> à venir</span></div>'],
         ['Progression par thème', themesL && '<table class="themes"><thead><tr><th>Thème</th><th>Progression</th><th class="n">Reçus</th><th class="n">Éval. /20</th><th class="n">Classe</th><th class="n">Textes</th></tr></thead><tbody>' + themesL + '</tbody></table>' + LEGENDE_BARRE],
         ['Travail global', lignes.length && tableauTravail(mesuresTravail(el))],
@@ -2211,8 +2217,11 @@
         ['Textes non reçus', manquantes]
       ].filter(function(p) { return p[1] && (!seule || p[0] === seule); });
       if (!parties.length) { alert(seule ? seule + ' : rien à imprimer pour cet élève.' : 'Aucun texte pour cet élève.'); return; }
-      parties[parties.length - 1][1] += SIGNATURES_ELEVE;
-      documentPdf(parties[0][0], affNom(el, ' ') + ' - ' + (seule || 'Relevé de notes'), ficheEleve(el, periodeDe(lignes)), '', '', parties[0][1], { suite: parties.slice(1) });
+      var nom = affNom(el, ' '), corps = function(l) { return l.map(function(p) { return '<h2>' + p[0] + '</h2>' + p[1]; }).join(''); };
+      if (seule) { documentPdf(seule, nom + ' - ' + seule, ficheEleve(el, periodeDe(lignes)), '', '', parties[0][1] + SIGNATURES_ELEVE); return; }
+      var devant = parties.filter(function(p) { return p[0] === 'Mes textes' || p[0] === 'Évaluations'; }), reste = parties.slice(devant.length);
+      documentPdf('Relevé de notes', nom + ' - Relevé de notes', ficheEleve(el, periodeDe(lignes)), '', '', corps(devant) + SIGNATURES_ELEVE, { compact: true, classe: ' releve',
+        annexe: reste.length && '<div class="an-tete"><b>' + esc(nom) + '</b> · ' + esc(libClasse(c)) + ' · en complément du relevé de notes</div>' + corps(reste) });
     }
 
     // ---------------- PDF d'un livret ----------------
@@ -2372,7 +2381,11 @@
         // Livret de plus de 16 chapitres : lignes serrées, pour rester sur une page
         + '.deux tbody td{padding:.45mm 1.6mm;font-size:9.6pt;line-height:1.25}.deux .ar{font-size:9pt;line-height:1;white-space:nowrap}.deux .t{font-size:8pt}.deux .synthese td{padding:1mm 2mm}.deux .encadre{margin-top:3mm;height:21mm}.deux .sign{margin-top:3mm}.deux .sign div{padding-bottom:14mm}.deux .histo{margin-top:3mm}'
         + '.cinq th,.cinq td{width:20%}.cinq th{font-size:9pt;letter-spacing:.3px;padding:1.8mm 1mm;white-space:nowrap}'
-        + '.histo{margin-top:4mm;break-inside:avoid}.partie{break-before:page}'
+        + '.histo{margin-top:4mm;break-inside:avoid}'
+        // Relevé : page 1 (textes, évaluations, signatures), page 2 en petit et discret ; chacune réduite s'il le faut pour tenir (tenirSurUnePage)
+        + '.releve h2{margin:4mm 0 1mm}.releve .kwh-une:after{content:"";display:block;clear:both}.releve .synthese{margin-top:2.5mm}.releve .synthese :is(th,td){padding:.8mm 2mm}.releve .note-bas{margin:1.5mm 0 0}.kwh-une.serre{line-height:1.15}.kwh-une.serre tbody td{padding:.25mm 2mm}.kwh-une.serre .ent{margin-bottom:1mm}.kwh-une.serre .fiche{margin-bottom:2mm;padding:1mm 0}'
+        + '.kwh-annexe{break-before:page;color:#5a5244}.kwh-annexe :is(b,td.fait){color:#4a4438}.kwh-annexe h2{font-size:12pt;color:#7a705f;border-bottom:.15mm solid #ddd5c3}.kwh-annexe table{border-width:.15mm;border-color:#ddd5c3}.kwh-annexe th{border-color:#ddd5c3}'
+        + '.an-tete{text-align:center;font-style:italic;color:#7a705f}.kwh-annexe .lv{margin-bottom:3mm}.kwh-annexe .lv-tete b{font-size:11pt}.kwh-annexe .t-badges .md{width:6mm}'
         // Livrets du relevé : une case par chapitre
         + '.lv{margin-bottom:7mm;break-inside:avoid}.lv-tete{display:flex;align-items:baseline;gap:3mm;margin-bottom:1mm;font-family:"Cormorant SC",serif}.lv-tete b{font-size:13pt;letter-spacing:.8px}'
         + '.lv-theme{color:#7a705f;font-size:9.5pt}.lv-nb{margin-left:auto;font-weight:700;font-size:12pt;color:#2d6a4f}.lv .barre{height:1.6mm;margin-bottom:1mm}'
@@ -2387,12 +2400,19 @@
       var html = '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>' + esc(nomFichier) + '</title>'
         + '<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@500;600;700&family=Amiri&display=swap" rel="stylesheet">'
         + '<style>' + css + '</style></head><body class="' + (opts.paysage ? 'paysage' : '') + (opts.compact ? ' compact' : '') + (opts.classe || '') + '">'
-        + tete(titre)
+        + (opts.annexe !== undefined ? '<section><div class="kwh-une">' : '') + tete(titre)
         + (enteteHtml && '<table><thead><tr>' + enteteHtml + '</tr></thead><tbody>' + corpsHtml + '</tbody></table>')
         + piedHtml
-        + (opts.suite || []).map(function(p) { return '<section class="partie">' + tete(p[0]) + p[1] + '</section>'; }).join('')   // [titre, contenu] : chacune sur sa page
+        + (opts.annexe !== undefined ? '</div></section>' : '') + (opts.annexe ? '<section class="kwh-annexe"><div data-zoom=".8">' + opts.annexe + '</div></section>' : '')
         + '</body></html>';
       imprimerDocument(html, nomFichier);
+    }
+    // Relevé : chaque page est réduite, pas plus bas que lisible, pour tenir sur une feuille (A4 moins les marges)
+    function tenirSurUnePage(doc) {
+      var l = doc.querySelectorAll('.kwh-une, .kwh-annexe>div'); if (!l.length) return;
+      doc.body.style.width = '178mm';
+      l.forEach(function(d) { for (var z = +d.dataset.zoom || 1, min = .6; d.style.zoom = z, d.classList.toggle('serre', z < .84), d.parentNode.getBoundingClientRect().height > 262 * 96 / 25.4 && z > min; z = Math.round((z - .02) * 100) / 100); });
+      doc.body.style.width = '';
     }
     function imprimerDocument(html, nomFichier) {
       var f = document.createElement('iframe');
@@ -2407,7 +2427,7 @@
         var remis = false, minuterie;
         function remettre() { if (remis) return; remis = true; clearTimeout(minuterie); document.title = TITRE_PAGE; f.remove(); window._remettreTitre = null; }
         window._remettreTitre = remettre;
-        document.title = nomFichier;
+        document.title = nomFichier; tenirSurUnePage(f.contentWindow.document);
         f.contentWindow.addEventListener('afterprint', function() { setTimeout(remettre, 300); });
         f.contentWindow.focus(); f.contentWindow.print();
         minuterie = setTimeout(remettre, 60000);
