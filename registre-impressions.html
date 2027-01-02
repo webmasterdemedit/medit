@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202701021222', false);
+    xhr.open('GET', '/header.html?v=202701021238', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -104,14 +104,14 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202701021222"></script>
-  <script src="/data-manager.js?v=202701021222"></script>
-  <script src="/mail.js?v=202701021222"></script>
-  <script src="/entete.js?v=202701021222"></script>
-  <script src="/badges.js?v=202701021222"></script>
-  <script src="/qcf.js?v=202701021222"></script>
-  <script src="/impression.js?v=202701021222"></script>
-  <script src="/cartes-textes.js?v=202701021222"></script>
+  <script src="/config.js?v=202701021238"></script>
+  <script src="/data-manager.js?v=202701021238"></script>
+  <script src="/mail.js?v=202701021238"></script>
+  <script src="/entete.js?v=202701021238"></script>
+  <script src="/badges.js?v=202701021238"></script>
+  <script src="/qcf.js?v=202701021238"></script>
+  <script src="/impression.js?v=202701021238"></script>
+  <script src="/cartes-textes.js?v=202701021238"></script>
 
   <script>
     var ORDRES = {};   // élève → sa ligne « ordre » (textes à refaire, data-manager.js), à part des textes
@@ -1927,7 +1927,7 @@
     // L'ordre enregistré, sans les textes faits ou rendus depuis
     function ordreDe(el) {
       var par = {}; textesNonFaits(el).forEach(function(x) { par[x.id] = x; });
-      return lireOrdre(ORDRES[el]).filter(function(o) { return par[o.id]; }).map(function(o) { return Object.assign({ fac: o.fac }, par[o.id]); });
+      return lireOrdre(ORDRES[el]).filter(function(o) { return par[o.id] && !(o.attente && par[o.id].etat === 'donné, pas rendu'); }).map(function(o) { return Object.assign({ fac: o.fac }, par[o.id]); });
     }
     var OR = null;   // { eleve, liste: ids rangés, fac: { id: true }, textes: { id: … } }
     function ouvrirOrdre() {
@@ -1937,8 +1937,12 @@
       encart.innerHTML = '<div class="suivi-encart ordre" tabindex="-1"><div class="suivi-encart-titre">À rattraper, dans l\'ordre · ' + esc(affNom(el, ' ')) + '<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
         + '<p class="suivi-astuce">Dans son espace, cadre « À rattraper », le premier texte qui n\'est pas facultatif est mis en avant ; une fois rendu, le suivant prend sa place. Ceux qui ne sont pas rangés restent dans leur cadre (« À faire », « À rattraper », « À terminer »).</p>'
         + '<h3>Dans l\'ordre</h3><ol id="orListe"></ol><h3 id="orTitre">Pas rangés</h3><div id="orReste"></div>'
+        + '<label class="or-pour">Cet ordre vaut pour <select id="orPour"><option value="lui">' + esc(affNom(el, ' ')) + ' seulement</option>' + (classeDe(el) ? '<option value="classe">toute sa classe</option>' : '') + '<option value="tous">tous les élèves</option></select></label>'
+        + '<p class="suivi-astuce" id="orPourInfo">Chacun ne voit que les textes qu\'il n\'a pas faits, dans cet ordre. Un texte qu\'il reçoit normalement reste dans « À faire ».</p>'
         + '<div class="suivi-encart-actions ajout-actions"><span class="ajout-resume" id="orErreur" role="alert"></span><button class="k-btn bi-ok" id="orOk" onclick="enregistrerOrdre()" title="Ctrl + Entrée">Enregistrer</button></div></div>';
       dessinerOrdre();
+      orPour.value = localStorage.getItem('ordre_pour') || 'tous'; if (!orPour.value) orPour.value = 'tous';
+      orPour.onchange = function() { orPourInfo.hidden = orPour.value === 'lui'; }; orPour.onchange();
       encart.firstChild.focus();
     }
     function dessinerOrdre() {
@@ -1971,17 +1975,46 @@
       var vers = OR.liste.indexOf(li.dataset.id); OR.liste.splice(OR.liste.indexOf(OR.pris), 1); OR.liste.splice(vers, 0, OR.pris); OR.pris = ''; dessinerOrdre();
     });
     encart.addEventListener('dragend', function() { if (OR) OR.pris = ''; });
-    function enregistrerOrdre() {
-      var el = OR.eleve, vieux = ORDRES[el], texte = ecrireOrdre(OR.liste.map(function(id) { return { id: id, fac: !!OR.fac[id] }; }));
-      var e = vieux || { id: 'ord_' + Date.now(), date: new Date().toISOString(), compte: 'enseignant', eleve: el, classe: classeDe(el), texteId: ID_ORDRE, titre: 'Ordre des textes à rattraper', theme: '', niveau: '', mode: ID_ORDRE, note: '' };
-      if (!vieux && !OR.liste.length) { encart.innerHTML = ''; return; }
-      var ok = orOk; ok.disabled = true; orErreur.textContent = 'Un instant…';
-      appelEcole(vieux ? 'majImpression' : 'saveImpression', Object.assign({}, e, { appreciation: texte })).then(function(d) {
+    // La liste complète : celle de la fenêtre, et les textes rangés qui n'y sont pas (déjà faits, pas encore donnés), gardés à leur place pour plus tard
+    function ordreComplet(el) {
+      var l = OR.liste.map(function(id) { return { id: id, fac: !!OR.fac[id] }; }), place = function(id) { return l.findIndex(function(x) { return x.id === id; }); }, avant = '';
+      lireOrdre(ORDRES[el]).forEach(function(o) {
+        if (place(o.id) === -1 && !(OR.textes[o.id] && !o.attente)) l.splice(avant ? place(avant) + 1 : 0, 0, { id: o.id, fac: o.fac, attente: true });
+        if (place(o.id) !== -1) avant = o.id;
+      });
+      return l;
+    }
+    // Le même ordre pour un autre élève : ses textes non faits d'abord reconnus (même à un autre niveau), les autres en attente, puis ce qu'il avait déjà rangé en plus
+    function ordrePour(el, modele) {
+      var vus = {}, cle = function(id) { var t = texteParId(id); return t.id ? cleVersion(t) : id; }, siens = {};
+      textesNonFaits(el).forEach(function(x) { siens[cle(x.id)] = x.id; });
+      return modele.map(function(o) { var k = cle(o.id); vus[k] = true; return siens[k] ? { id: siens[k], fac: o.fac } : { id: o.id, fac: o.fac, attente: true }; })
+        .concat(lireOrdre(ORDRES[el]).filter(function(o) { return !vus[cle(o.id)]; }));
+    }
+    function envoyerOrdre(el, l) {
+      var vieux = ORDRES[el], texte = ecrireOrdre(l);
+      if (vieux ? vieux.appreciation === texte : !l.length) return Promise.resolve();
+      var e = vieux || { id: 'ord_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), date: new Date().toISOString(), compte: 'enseignant', eleve: el, classe: classeDe(el), texteId: ID_ORDRE, titre: 'Ordre des textes à rattraper', theme: '', niveau: '', mode: ID_ORDRE, note: '' };
+      return appelEcole(vieux ? 'majImpression' : 'saveImpression', Object.assign({}, e, { appreciation: texte })).then(function(d) {
         if (!d || !d.success) throw new Error((d && d.message) || '');
         e.appreciation = texte; ORDRES[el] = e;
+      });
+    }
+    function enregistrerOrdre() {
+      var el = OR.eleve, modele = ordreComplet(el), pour = orPour.value, ok = orOk, etatEl = orErreur, rates = [], faits = 0;
+      try { localStorage.setItem('ordre_pour', pour); } catch (e) {}
+      var autres = pour === 'lui' || !modele.length ? [] : (pour === 'classe' ? elevesDeClasse(classeDe(el)) : eleves.map(function(x) { return x.nomComplet; })).filter(function(n) { return n !== el; });
+      var file = [{ nom: el, l: modele }].concat(autres.map(function(n) { return { nom: n, l: ordrePour(n, modele) }; })), total = file.length;
+      ok.disabled = true; etatEl.textContent = 'Un instant…';
+      var suivant = function() {   // trois à la fois
+        var x = file.shift(); if (!x) return Promise.resolve();
+        return envoyerOrdre(x.nom, x.l).catch(function() { rates.push(affNom(x.nom, ' ')); }).then(function() { if (total > 1) etatEl.textContent = (++faits) + ' sur ' + total + ' élèves…'; return suivant(); });
+      };
+      Promise.all([suivant(), suivant(), suivant()]).then(function() {
+        if (rates.length) { ok.disabled = false; etatEl.textContent = 'Pas enregistré pour ' + rates.join(', ') + ' : réessayez.'; return; }
         if (ok.isConnected) encart.innerHTML = '';
-        afficherAvis('Ordre enregistré pour ' + affNom(el, ' ') + '.');
-      }).catch(function(err) { if (ok.isConnected) { ok.disabled = false; orErreur.textContent = 'Pas enregistré : ' + (err.message || 'le script Google ne répond pas') + '.'; } });
+        afficherAvis('Ordre enregistré pour ' + (total > 1 ? total + ' élèves.' : affNom(el, ' ') + '.'));
+      });
     }
 
     // ---------------- « À faire » : les fiches non reçues d'un élève, imprimées d'un coup à son nom ----------------

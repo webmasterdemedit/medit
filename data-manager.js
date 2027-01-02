@@ -148,9 +148,10 @@ function enNumerique(e) { if (!estNumerique(e)) e.id += '_num'; return e; }
 // (« ordre : post_a, post_b (facultatif) »). Comme les badges, ce n'est pas un texte : mise à part au chargement (Suivi, espace).
 var ID_ORDRE = 'ordre';
 function estOrdre(e) { return String(e.texteId) === ID_ORDRE; }
-function ecrireOrdre(l) { return 'ordre : ' + l.map(function(x) { return x.id + (x.fac ? ' (facultatif)' : ''); }).join(', '); }
+// « (attente) » : rangé d'avance pour cet élève (ordre appliqué à tous), ne compte que si le texte n'est pas fait ou jamais reçu ; donné normalement, il reste dans « À faire »
+function ecrireOrdre(l) { return 'ordre : ' + l.map(function(x) { return x.id + (x.fac ? ' (facultatif)' : '') + (x.attente ? ' (attente)' : ''); }).join(', '); }
 function lireOrdre(e) {
-    return String((e && e.appreciation) || '').replace(/^\s*ordre\s*:/i, '').split(',').map(function(x) { return { id: x.replace(/\(facultatif\)/, '').trim(), fac: /\(facultatif\)/.test(x) }; }).filter(function(x) { return x.id; });
+    return String((e && e.appreciation) || '').replace(/^\s*ordre\s*:/i, '').split(',').map(function(x) { return { id: x.replace(/\(.*$/, '').trim(), fac: /\(facultatif\)/.test(x), attente: /\(attente\)/.test(x) }; }).filter(function(x) { return x.id; });
 }
 function couleurDuTheme(themes, cat) {
     var i = (themes || []).map(function(x) { return x.titre; }).indexOf(cat), c = i < 0 ? '' : themes[i].couleur;
