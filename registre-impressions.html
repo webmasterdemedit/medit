@@ -7,7 +7,7 @@
   <title>Suivi des élèves</title>
   <script>
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/header.html?v=202701021318', false);
+    xhr.open('GET', '/header.html?v=202701021501', false);
     try { xhr.send(); if (xhr.status === 200) localStorage.setItem('kwh_header', xhr.responseText); }
     catch (e) { xhr = { status: 200, responseText: localStorage.getItem('kwh_header') || '' }; }  // hors ligne : dernière copie
     if (xhr.status === 200) { document.write(xhr.responseText); }
@@ -104,14 +104,14 @@
     </div>
   </div>
 
-  <script src="/config.js?v=202701021318"></script>
-  <script src="/data-manager.js?v=202701021318"></script>
-  <script src="/mail.js?v=202701021318"></script>
-  <script src="/entete.js?v=202701021318"></script>
-  <script src="/badges.js?v=202701021318"></script>
-  <script src="/qcf.js?v=202701021318"></script>
-  <script src="/impression.js?v=202701021318"></script>
-  <script src="/cartes-textes.js?v=202701021318"></script>
+  <script src="/config.js?v=202701021501"></script>
+  <script src="/data-manager.js?v=202701021501"></script>
+  <script src="/mail.js?v=202701021501"></script>
+  <script src="/entete.js?v=202701021501"></script>
+  <script src="/badges.js?v=202701021501"></script>
+  <script src="/qcf.js?v=202701021501"></script>
+  <script src="/impression.js?v=202701021501"></script>
+  <script src="/cartes-textes.js?v=202701021501"></script>
 
   <script>
     var ORDRES = {};   // élève → sa ligne « ordre » (textes à refaire, data-manager.js), à part des textes
@@ -401,7 +401,7 @@
 
     function appliquerDonnees(elevesSheet, classesSheet, distantes) {
       distantes = distantes && distantes.map(lireRevoir);
-      eleves = elevesSheet || [];
+      eleves = trierEleves(elevesSheet);
       infosClasses = classesSheet || {};
       // Impressions du Sheet + celles de ce navigateur pas encore envoyées
       var parId = {};
@@ -611,10 +611,8 @@
             return '<tr><td>' + esc(new Date(c.debut).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + (enLigne(c) ? ' <span class="cx-vert">en ligne</span>' : '') + '</td><td>' + duree(c.minutes) + '</td><td>' + esc(c.appareil) + '</td><td>' + esc(c.textes || '—') + '</td></tr>';
           }).join('') + '</table>' : '<p class="suivi-vide">Aucune connexion.</p>');
       } else {
-        // Une ligne par élève (de la classe choisie dans les filtres), les plus récents d'abord ; jamais connectés à la fin
+        // Une ligne par élève (de la classe choisie dans les filtres), par prénom
         var el = eleves.filter(function(e) { return !fClasse.value || e.classe === fClasse.value; }).map(function(e) { return { e: e, l: de(e.nomComplet) }; });
-        var fin = function(x) { return x.l.length ? x.l[0].fin : ''; };
-        el.sort(function(a, b) { return fin(b).localeCompare(fin(a)); });
         corps = '<table class="cx-table"><tr><th>Élève</th><th>Classe</th><th>Dernière visite</th><th>7 jours</th><th>30 jours</th></tr>' + el.map(function(x) {
           return '<tr><td><button class="cx-nom" data-e="' + esc(x.e.nomComplet) + '" onclick="ouvrirConnexions(this.dataset.e)">' + esc(affNom(x.e.nomComplet)) + '</button></td><td>' + esc(libClasse(x.e.classe)) + '</td><td>'
             + (x.l.length ? quandVisite(x.l[0]) : '<i class="cx-jamais">jamais connecté</i>') + '</td><td>' + depuis(x.l, 7) + '</td><td>' + depuis(x.l, 30) + '</td></tr>';
@@ -776,7 +774,7 @@
       encart.innerHTML = '<div class="suivi-encart"><div class="suivi-encart-titre">E-mails aux familles<button class="r-suppr" onclick="encart.innerHTML=\'\'">×</button></div>'
         + '<div class="ml-corps"><div class="ml-gauche"><label class="ml-champ">À <select id="mlQui" onchange="ML.decoches={};ML.exclus={};majEmails()"><option value="">Choisir…</option>'
         + '<optgroup label="Une classe">' + cl.map(function(c) { return opt('c:' + c, libClasse(c)); }).join('') + opt('*', 'Tous les élèves') + '</optgroup>'
-        + '<optgroup label="Un élève">' + eleves.slice().sort(function(a, b) { return affNom(a.nomComplet).localeCompare(affNom(b.nomComplet), 'fr'); }).map(function(e) { return opt('e:' + e.nomComplet, affNom(e.nomComplet)); }).join('') + '</optgroup></select></label>'
+        + '<optgroup label="Un élève">' + eleves.map(function(e) { return opt('e:' + e.nomComplet, affNom(e.nomComplet)); }).join('') + '</optgroup></select></label>'
         + '<div class="ml-quoi" id="mlQuoi"></div>'
         + '<label class="ml-champ">Objet <input id="mlObjet" maxlength="150" oninput="apercuEmail()"></label>'
         + '<label class="ml-champ">Message <textarea id="mlTexte" rows="6" oninput="apercuEmail()"></textarea></label>'
@@ -961,8 +959,18 @@
       var inf = numerosFiches().num[e.id], td = tr.querySelector('.r-typefiche');
       if (td) { td.textContent = enLivret(e) ? 'Livret' : libType(inf); td.className = 'r-typefiche' + (inf ? ' tf-' + inf.type : ''); }
     }
+    // Le jour le plus récent d'abord ; dans un même jour, texte par texte, et pour un texte les élèves par prénom (demandé)
+    function parJourEtPrenom(liste) {
+      var rang = {}, fin = {}; eleves.forEach(function(e, i) { rang[e.nomComplet] = i; });
+      var l = liste.map(function(e) {
+        var d = new Date(e.date), j = d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(), k = j + '|' + e.texteId;
+        fin[k] = Math.max(fin[k] || 0, d.getTime() || 0);
+        return { e: e, j: j || 0, k: k, r: rang[e.eleve] === undefined ? 1e6 : rang[e.eleve] };
+      });
+      return l.sort(function(a, b) { return b.j - a.j || fin[b.k] - fin[a.k] || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0) || a.r - b.r; }).map(function(x) { return x.e; });
+    }
     function afficher() {
-      var liste = filtrees();
+      var liste = parJourEtPrenom(filtrees());
       majCompte();
       majUrl();
       // Boutons propres à l'élève
@@ -1606,10 +1614,9 @@
       }).catch(function() {});
     }
 
-    // Élèves d'une classe (Sheet « Élèves »), triés
+    // Élèves d'une classe (Sheet « Élèves »), par prénom (eleves est trié au chargement)
     function elevesDeClasse(c) {
-      return eleves.filter(function(e) { return e.classe === c; }).map(function(e) { return e.nomComplet; })
-        .sort(function(a, b) { return affNom(a).localeCompare(affNom(b), 'fr', { sensitivity: 'base' }); });
+      return eleves.filter(function(e) { return e.classe === c; }).map(function(e) { return e.nomComplet; });
     }
     function classeChoisie() { return fClasse.value || (fEleve.value ? classeDe(fEleve.value) : ''); }
     function lignesClasse(c) {
@@ -2310,7 +2317,9 @@
 
     // Tableau affiché (avec les filtres choisis) en PDF
     function tableauPdf() {
-      var liste = filtrees().sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
+      var liste = parJourEtPrenom(filtrees()), jours = [];   // comme à l'écran, le jour le plus ancien d'abord
+      liste.forEach(function(e) { var d = dateFr(e.date, true), j = jours[0]; if (!j || j.d !== d) jours.unshift(j = { d: d, l: [] }); j.l.push(e); });
+      liste = [].concat.apply([], jours.map(function(j) { return j.l; }));
       if (!liste.length) { alert('Aucune ligne à mettre en PDF.'); return; }
       var filtres = [['Classe', fClasse.value ? libClasse(fClasse.value) : ''], ['Élève', fEleve.value ? affNom(fEleve.value, ' ') : ''], ['Texte', fTexte.value ? fTexte.options[fTexte.selectedIndex].text : ''],
                      ['Niveau', fNiveau.value], ['Thème', fTheme.value], ['Livret', fLivret.value.split('//')[1]]].filter(function(f) { return f[1]; });

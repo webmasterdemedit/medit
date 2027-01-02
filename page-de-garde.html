@@ -64,10 +64,10 @@
   </div>
   <div id="pages"></div>
 
-  <script src="/config.js?v=202701021318"></script>
-  <script src="/session.js?v=202701021318"></script>
-  <script src="/data-manager.js?v=202701021318"></script>
-  <script src="/entete.js?v=202701021318"></script>
+  <script src="/config.js?v=202701021501"></script>
+  <script src="/session.js?v=202701021501"></script>
+  <script src="/data-manager.js?v=202701021501"></script>
+  <script src="/entete.js?v=202701021501"></script>
   <script>
     document.head.insertAdjacentHTML('afterbegin', '<style>' + ENTETE_CSS + '</style>');
     var THEMES = [], ELEVES = [], CLASSES = {};
@@ -123,7 +123,7 @@
     var code = localStorage.getItem('code_classes');
     if (code) fetch(CONFIG.SCRIPT_URL + '?action=getEleves&code=' + encodeURIComponent(code)).then(function(r) { return r.json(); }).then(function(d) {
       if (!d || !d.success) return;
-      ELEVES = d.eleves || []; CLASSES = d.classes || {};
+      ELEVES = (d.eleves || []).sort(function(a, b) { return (a.prenom + ' ' + a.nom).trim().localeCompare((b.prenom + ' ' + b.nom).trim(), 'fr', { sensitivity: 'base' }); }); CLASSES = d.classes || {};
       document.getElementById('gListe').innerHTML = ELEVES.map(function(e) { return '<option value="' + esc((e.prenom + ' ' + e.nom).trim() || e.nomComplet) + '">' + esc(nomClasse(e.classe)) + '</option>'; }).join('');
       var ids = []; ELEVES.forEach(function(e) { if (ids.indexOf(e.classe) === -1) ids.push(e.classe); });
       ids.sort(function(a, b) { return a.localeCompare(b, 'fr', { numeric: true }); });

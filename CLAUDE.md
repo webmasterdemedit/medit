@@ -570,7 +570,7 @@ Dossier `medit/fonts/` = copie de la police Janna, seulement parce qu'`impressio
   `classes`), synthèse en 3 colonnes, signatures, pied de page numéroté.
   Style académique : en-tête centré, filets fins, tableaux à filets (épais en haut/bas), sans fond ni bordure latérale ; couleur seulement pour le programme, l’ornement et les lettres.
 - Feuilles imprimées pour une classe : **prénom** de l'élève (colonne `prenom`).
-- Listes de choix d'élève : « Prénom · NOM », triées par prénom (`nomPrenomPremier`).
+- **Toute liste d'élèves, partout : ordre alphabétique des prénoms** (demandé ; `trierEleves`, header.html, appliqué dès le chargement ; « Prénom · NOM », `nomPrenomPremier`). Tableau du Suivi et son PDF : par jour, puis par texte, puis par prénom (`parJourEtPrenom`).
 - Colonne **Type** (1re colonne, page et PDF), devinée par la note : chiffre = Évaluation,
   lettre = Texte ; Nf ou vide = type des autres élèves pour ce texte, sans numéro (« — » dans la partie « Mes textes » du relevé).
   Numéroté par élève et par type dans l'ordre chronologique (Texte 1, 2, Évaluation 1…).

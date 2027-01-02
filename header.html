@@ -5,9 +5,9 @@
 <link rel="apple-touch-icon" href="/icones/icone-192.png" />
 <script>
   // Application installable (Chrome / Edge : « Installer qiraat.fr ») + pages consultables sans internet
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js?v=202701021318', { scope: '/' }).catch(function() {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js?v=202701021501', { scope: '/' }).catch(function() {});
 </script>
-<link rel="stylesheet" href="/site.css?v=202701021318" />
+<link rel="stylesheet" href="/site.css?v=202701021501" />
 
 <script>
   // Site simplifié : tout le site est épuré (pas d'en-tête, menus au survol des bords).
@@ -31,7 +31,7 @@
     window._stockageBloque = true;
   })();
 </script>
-<script src="/session.js?v=202701021318"></script>
+<script src="/session.js?v=202701021501"></script>
 <script>
   (function() {
     try {
@@ -72,8 +72,8 @@ function chargerScript(src) {
 
 function assurerDataManager() {
   if (window.DataManager) return Promise.resolve();
-  return (window.CONFIG ? Promise.resolve() : chargerScript('/config.js?v=202701021318'))
-    .then(function() { return window.DataManager ? null : chargerScript('/data-manager.js?v=202701021318'); });
+  return (window.CONFIG ? Promise.resolve() : chargerScript('/config.js?v=202701021501'))
+    .then(function() { return window.DataManager ? null : chargerScript('/data-manager.js?v=202701021501'); });
 }
 
 
@@ -532,13 +532,19 @@ function nomPrenomPremier(e, sep) {
   return e.prenom ? e.prenom + (sep == null ? ' · ' : sep) + (e.nom || '') : (e.nomComplet || '');
 }
 
+// Toute liste d'élèves : ordre alphabétique des prénoms, puis des noms (demandé) ; à appliquer dès qu'elle arrive du Sheet
+function trierEleves(l) {
+  var cle = function(e) { return String(e.prenom || e.nomComplet || '').trim(); }, c = function(a, b) { return a.localeCompare(b, 'fr', { sensitivity: 'base' }); };
+  return (l || []).slice().sort(function(a, b) { return c(cle(a), cle(b)) || c(String(a.nom || '').trim(), String(b.nom || '').trim()); });
+}
+
 // Élèves de l'école (Sheet « Élèves », lecture seule, code secret)
 var _elevesPromesse = null;
 function chargerElevesEcole() {
   if (!_elevesPromesse) {
     _elevesPromesse = appelEcole('getEleves').then(function(d) {
       if (!d || !d.success) throw new Error((d && d.message) || '');
-      return d.eleves || [];
+      return trierEleves(d.eleves);
     }).catch(function() { _elevesPromesse = null; return []; });
   }
   return _elevesPromesse;
@@ -687,7 +693,7 @@ function imprimerPourClasse(texteId, titre, classe, date) {
     + '<div class="bi-texte"><span>Préparation des feuilles…</span></div></div>';
   appelEcole('getElevesClasse', { classe: classe }).then(function(d) {
     if (!d || !d.success) throw new Error((d && d.message) || 'Élèves indisponibles');
-    var eleves = d.eleves || [];
+    var eleves = trierEleves(d.eleves);
     if (!eleves.length) throw new Error('Aucun élève dans cette classe');
     return imprimerCopiesEleves(texteId, titre, eleves.map(function(e) { e.classe = classe; return e; }), 'pour la classe ' + classe, date);
   }).catch(function(err) {
@@ -792,7 +798,7 @@ function ouvrirImpressionDestinataire() {
   $('biPourClasse').onclick = function() { choisir(true); };
   $('biPapier').onchange = papier; papier(); choisir(false);
   chargerElevesEcole().then(function(eleves) {
-    liste = eleves.slice().sort(function(x, y) { return nomPrenomPremier(x).localeCompare(nomPrenomPremier(y), 'fr', { sensitivity: 'base' }); });
+    liste = eleves;
     if (!$('biListeEleves')) return;
     $('biListeEleves').innerHTML = liste.map(function(e) {
       return '<option value="' + echapSom(nomPrenomPremier(e)) + '">' + echapSom(e.classe ? 'Classe ' + e.classe : '') + '</option>';
@@ -821,7 +827,7 @@ function ouvrirImpressionDestinataire() {
     (pourClasse ? appelEcole('getElevesClasse', { classe: v }).then(function(d) {
       if (!d || !d.success) throw new Error((d && d.message) || 'élèves indisponibles');
       if (!(d.eleves || []).length) throw new Error('aucun élève dans la classe ' + v);
-      return d.eleves.map(function(e) { return { nomComplet: e.nomComplet, prenom: e.prenom, classe: v }; });
+      return trierEleves(d.eleves).map(function(e) { return { nomComplet: e.nomComplet, prenom: e.prenom, classe: v }; });
     }) : Promise.resolve(trouves)).then(function(eleves) {
       return dejaDonneA(texteId).then(function(deja) {
         var neufs = eleves.filter(function(e) { return !deja[cleEleve(e.nomComplet)]; }), ont = eleves.length - neufs.length;
@@ -855,7 +861,6 @@ function demanderElevePourImpression(texteId, titre, mode) {
     var sel = document.getElementById('biEleve'); if (!sel) return;
     var parClasse = {};
     eleves.forEach(function(e) { (parClasse[e.classe] = parClasse[e.classe] || []).push(e); });
-    Object.keys(parClasse).forEach(function(c) { parClasse[c].sort(function(x, y) { return nomPrenomPremier(x).localeCompare(nomPrenomPremier(y), 'fr', { sensitivity: 'base' }); }); });
     sel.innerHTML = '<option value="">— Choisir un élève —</option>' + Object.keys(parClasse)
       .sort(function(a, b) { return a.localeCompare(b, 'fr', { numeric: true }); })
       .map(function(c) {
